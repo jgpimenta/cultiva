@@ -6,8 +6,8 @@ public class Project : BaseEntity
 {
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
-    public CulturalSegment Segment { get; set; }
-    public ProjectStatus Status { get; set; } = ProjectStatus.Draft;
+    public SegmentoCultural Segment { get; set; }
+    public ProjetoStatus Status { get; set; } = ProjetoStatus.Incluido;
     public decimal? TotalBudget { get; set; }
     public DateTime? StartDate { get; set; }
     public DateTime? EndDate { get; set; }

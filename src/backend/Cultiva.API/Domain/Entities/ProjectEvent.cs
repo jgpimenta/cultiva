@@ -6,7 +6,7 @@ public class ProjectEvent : BaseEntity
 {
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
-    public EventType Type { get; set; }
+    public TipoEvento Type { get; set; }
     public DateTime EventDate { get; set; }
     public DateTime? EndDate { get; set; }          // para eventos com duração
     public string? Location { get; set; }            // endereço físico ou link (online)

@@ -5,8 +5,8 @@ namespace Cultiva.API.Domain.Entities;
 public class ProjectStatusHistory : BaseEntity
 {
     public Guid ProjectId { get; set; }
-    public ProjectStatus FromStatus { get; set; }
-    public ProjectStatus ToStatus { get; set; }
+    public ProjetoStatus FromStatus { get; set; }
+    public ProjetoStatus ToStatus { get; set; }
     public string? Comment { get; set; }
     public Guid ChangedById { get; set; }
 

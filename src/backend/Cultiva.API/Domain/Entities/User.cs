@@ -9,7 +9,7 @@ public class User : BaseEntity
     public string Email { get; set; } = string.Empty;
     public string? GoogleId { get; set; }
     public string? AvatarUrl { get; set; }
-    public UserRole Role { get; set; } = UserRole.Producer;
+    public UserRole Role { get; set; } = UserRole.Produtor;
     public Guid? OrganizationId { get; set; }
 
     // Navegação

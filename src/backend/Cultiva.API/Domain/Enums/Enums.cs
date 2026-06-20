@@ -2,81 +2,81 @@
 
 public enum UserRole
 {
-    PlatformAdmin = 1,
-    OrganizationManager = 2,
-    Producer = 3,
-    Collaborator = 4,
-    Viewer = 5
+    Administrador = 1,
+    Gestor = 2,
+    Produtor = 3,
+    Colaborador = 4,
+    Visualizador = 5
 }
 
-public enum ProjectRole
+public enum ProjetoRole
 {
-    Owner = 1,
-    Manager = 2,
-    Collaborator = 3,
-    Viewer = 4
+    Proprietario = 1,
+    Gestor = 2,
+    Colaborador = 3,
+    Visualizador = 4
 }
 
-public enum ProjectStatus
+public enum ProjetoStatus
 {
-    Draft = 1,
-    UnderReview = 2,
-    Approved = 3,
-    InProgress = 4,
-    AccountRendering = 5,   // Prestação de contas
-    Completed = 6,
-    Cancelled = 7
+    Incluido = 1,
+    EmAvaliacao = 2,
+    Aprovado = 3,
+    EmAndamento = 4,
+    PrestacaoContas = 5,
+    Concluido = 6,
+    Cancelado = 7
 }
 
-public enum EventType
+public enum TipoEvento
 {
-    Rehearsal = 1,       // Ensaio
-    Recording = 2,       // Gravação
-    Presentation = 3,    // Apresentação / Show / Espetáculo
-    Exhibition = 4,      // Exposição
-    Workshop = 5,        // Oficina / Workshop
-    Meeting = 6,         // Reunião de equipe
-    PressConference = 7, // Coletiva de imprensa
-    Deadline = 8,        // Prazo (entrega, prestação de contas, etc.)
-    Other = 99
+    Ensaio = 1,
+    Gravacao = 2,
+    Apresentacao = 3,
+    Exposicao = 4,
+    Oficina = 5,
+    Reuniao = 6,
+    ColetivaImprensa = 7,
+    Prazo = 8,
+    Outro = 99
 }
 
-public enum CulturalSegment
+public enum SegmentoCultural
 {
-    Music = 1,
+    Musica = 1,
     Audiovisual = 2,
-    VisualArts = 3,
-    Literature = 4,
-    Heritage = 5,
-    Circus = 6,
-    Dance = 7,
-    Theater = 8,
-    Other = 99
+    ArtesVisuais = 3,
+    Literatura = 4,
+    PatrimonioCultural = 5,
+    Circo = 6,
+    Danca = 7,
+    Teatro = 8,
+    Outro = 99
 }
 
-public enum TaskStatus
+public enum TarefaStatus
 {
-    Todo = 1,
-    InProgress = 2,
-    Blocked = 3,
-    Done = 4,
-    Cancelled = 5
+    Criado = 1,
+    EmAndamento = 2,
+    Bloqueado = 3,
+    Concluido = 4,
+    Cancelado = 5
 }
 
-public enum TaskPriority
+public enum TarefaPrioridade
 {
-    Low = 1,
-    Medium = 2,
-    High = 3,
-    Critical = 4
+    Baixa = 1,
+    Media = 2,
+    Alta = 3,
+    Critica = 4
 }
 
-public enum DocumentType
+public enum TipoDocumento
 {
-    WorkPlan = 1,        // Plano de trabalho
-    Budget = 2,          // Orçamento
-    Contract = 3,        // Contrato
-    AccountRendering = 4,// Prestação de contas
-    Media = 5,           // Material de divulgação
-    Other = 99
+    PlanoTrabalho = 1,
+    Orcamento = 2,
+    Contrato = 3,
+    PrestacaoContas = 4,
+    MaterialDivulgacao = 5,
+    Outro = 99
 }

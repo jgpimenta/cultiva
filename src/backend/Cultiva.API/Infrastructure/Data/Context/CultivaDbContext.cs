@@ -14,6 +14,7 @@ public class CultivaDbContext : DbContext
     public DbSet<ProjectTask> Tasks => Set<ProjectTask>();
     public DbSet<ProjectDocument> Documents => Set<ProjectDocument>();
     public DbSet<ProjectStatusHistory> StatusHistory => Set<ProjectStatusHistory>();
+    public DbSet<ProjectEvent> Events => Set<ProjectEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

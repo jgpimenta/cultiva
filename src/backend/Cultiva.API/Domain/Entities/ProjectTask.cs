@@ -6,8 +6,8 @@ public class ProjectTask : BaseEntity
 {
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
-    public Enums.TaskStatus Status { get; set; } = Enums.TaskStatus.Todo;
-    public TaskPriority Priority { get; set; } = TaskPriority.Medium;
+    public TarefaStatus Status { get; set; } = TarefaStatus.Criado;
+    public TarefaPrioridade Priority { get; set; } = TarefaPrioridade.Media;
     public DateTime? DueDate { get; set; }
     public int? EstimatedHours { get; set; }
     public bool WasAiGenerated { get; set; } = false;
