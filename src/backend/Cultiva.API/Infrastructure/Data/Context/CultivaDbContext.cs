@@ -7,8 +7,8 @@ public class CultivaDbContext : DbContext
 {
     public CultivaDbContext(DbContextOptions<CultivaDbContext> options) : base(options) { }
 
-    public DbSet<User> Users => Set<User>();
-    public DbSet<Organization> Organizations => Set<Organization>();
+    public DbSet<Usuario> Usuarios => Set<Usuario>();
+    public DbSet<Empresa> Empresas => Set<Empresa>();
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
     public DbSet<ProjectTask> Tasks => Set<ProjectTask>();
@@ -31,7 +31,7 @@ public class CultivaDbContext : DbContext
             .HasPrecision(18, 2);
 
         // Índices
-        modelBuilder.Entity<User>()
+        modelBuilder.Entity<Usuario>()
             .HasIndex(u => u.Email)
             .IsUnique();
 
@@ -42,29 +42,29 @@ public class CultivaDbContext : DbContext
             .HasIndex(p => p.OrganizationId);
 
         // Soft delete — filtros consistentes em toda a hierarquia
-        modelBuilder.Entity<User>()
-            .HasQueryFilter(u => u.IsActive);
+        modelBuilder.Entity<Usuario>()
+            .HasQueryFilter(u => u.Ativo);
 
         modelBuilder.Entity<Project>()
-            .HasQueryFilter(p => p.IsActive);
+            .HasQueryFilter(p => p.Ativo);
 
-        modelBuilder.Entity<Organization>()
-            .HasQueryFilter(o => o.IsActive);
+        modelBuilder.Entity<Empresa>()
+            .HasQueryFilter(o => o.Ativo);
 
         modelBuilder.Entity<ProjectDocument>()
-            .HasQueryFilter(d => d.IsActive && d.Project.IsActive);
+            .HasQueryFilter(d => d.Ativo && d.Project.Ativo);
 
         modelBuilder.Entity<ProjectMember>()
-            .HasQueryFilter(m => m.IsActive && m.Project.IsActive);
+            .HasQueryFilter(m => m.Ativo && m.Project.Ativo);
 
         modelBuilder.Entity<ProjectTask>()
-            .HasQueryFilter(t => t.IsActive && t.Project.IsActive);
+            .HasQueryFilter(t => t.Ativo && t.Project.Ativo);
 
         modelBuilder.Entity<ProjectEvent>()
-            .HasQueryFilter(e => e.IsActive && e.CreatedBy.IsActive);
+            .HasQueryFilter(e => e.Ativo && e.CreatedBy.Ativo);
 
         modelBuilder.Entity<ProjectStatusHistory>()
-            .HasQueryFilter(h => h.IsActive && h.ChangedBy.IsActive);
+            .HasQueryFilter(h => h.Ativo && h.ChangedBy.Ativo);
 
         // ✅ Correção dos ciclos de cascade delete
 

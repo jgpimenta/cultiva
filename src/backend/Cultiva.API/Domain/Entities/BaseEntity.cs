@@ -3,7 +3,7 @@
 public abstract class BaseEntity
 {
     public Guid Id { get; set; } = Guid.NewGuid();
-    public DateTime DtCriada { get; set; } = DateTime.UtcNow;
-    public DateTime? UpdatedAt { get; set; }
-    public bool IsActive { get; set; } = true;
+    public DateTime DtCriacao { get; set; } = DateTime.UtcNow;
+    public DateTime? DtAtualizacao { get; set; }
+    public bool Ativo { get; set; } = true;
 }

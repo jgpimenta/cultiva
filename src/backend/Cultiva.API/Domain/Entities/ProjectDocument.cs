@@ -16,5 +16,5 @@ public class ProjectDocument : BaseEntity
 
     // Navegação
     public Project Project { get; set; } = null!;
-    public User UploadedBy { get; set; } = null!;
+    public Usuario UploadedBy { get; set; } = null!;
 }

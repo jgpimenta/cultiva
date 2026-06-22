@@ -41,7 +41,7 @@ public enum TipoEvento
     Outro = 99
 }
 
-public enum SegmentoCultural
+public enum Segmento
 {
     Musica = 1,
     Audiovisual = 2,
@@ -51,6 +51,7 @@ public enum SegmentoCultural
     Circo = 6,
     Danca = 7,
     Teatro = 8,
+    Esporte = 9,
     Outro = 99
 }
 
@@ -79,4 +80,11 @@ public enum TipoDocumento
     PrestacaoContas = 4,
     MaterialDivulgacao = 5,
     Outro = 99
+}
+
+public enum TipoEmpresa
+{
+    Cultural = 1,
+    Esportiva = 2,
+    Outra = 99
 }

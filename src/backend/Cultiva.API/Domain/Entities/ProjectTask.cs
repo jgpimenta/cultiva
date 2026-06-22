@@ -17,7 +17,7 @@ public class ProjectTask : BaseEntity
 
     // Navegação
     public Project Project { get; set; } = null!;
-    public User? Assignee { get; set; }
+    public Usuario? Assignee { get; set; }
     public ProjectTask? ParentTask { get; set; }
     public ICollection<ProjectTask> SubTasks { get; set; } = new List<ProjectTask>();
 }

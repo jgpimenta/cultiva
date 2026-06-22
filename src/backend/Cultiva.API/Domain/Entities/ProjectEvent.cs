@@ -19,5 +19,5 @@ public class ProjectEvent : BaseEntity
 
     // Navegação
     public Project Project { get; set; } = null!;
-    public User CreatedBy { get; set; } = null!;
+    public Usuario CreatedBy { get; set; } = null!;
 }

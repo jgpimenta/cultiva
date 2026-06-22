@@ -12,5 +12,5 @@ public class ProjectStatusHistory : BaseEntity
 
     // Navegação
     public Project Project { get; set; } = null!;
-    public User ChangedBy { get; set; } = null!;
+    public Usuario ChangedBy { get; set; } = null!;
 }

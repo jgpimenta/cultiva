@@ -10,5 +10,5 @@ public class ProjectMember : BaseEntity
 
     // Navegação
     public Project Project { get; set; } = null!;
-    public User User { get; set; } = null!;
+    public Usuario User { get; set; } = null!;
 }

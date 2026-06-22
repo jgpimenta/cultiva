@@ -6,7 +6,7 @@ public class Project : BaseEntity
 {
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
-    public SegmentoCultural Segment { get; set; }
+    public Segmento Segment { get; set; }
     public ProjetoStatus Status { get; set; } = ProjetoStatus.Incluido;
     public decimal? TotalBudget { get; set; }
     public DateTime? StartDate { get; set; }
@@ -19,8 +19,8 @@ public class Project : BaseEntity
     public Guid OwnerId { get; set; }
 
     // Navegação
-    public Organization Organization { get; set; } = null!;
-    public User Owner { get; set; } = null!;
+    public Empresa Organization { get; set; } = null!;
+    public Usuario Owner { get; set; } = null!;
     public ICollection<ProjectMember> Members { get; set; } = new List<ProjectMember>();
     public ICollection<ProjectTask> Tasks { get; set; } = new List<ProjectTask>();
     public ICollection<ProjectDocument> Documents { get; set; } = new List<ProjectDocument>();
