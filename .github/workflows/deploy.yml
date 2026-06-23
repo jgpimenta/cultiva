@@ -20,7 +20,7 @@ jobs:
       - name: Configurar .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '8.0.x'
 
       - name: Restaurar dependências
         run: dotnet restore ./src/backend/Cultiva.API/Cultiva.API.csproj
@@ -60,11 +60,16 @@ jobs:
             --project ./src/backend/Cultiva.API/Cultiva.API.csproj \
             --context CultivaDbContext
 
-      - name: Commitar migration gerada
+      - name: Configurar credenciais git
         if: steps.check_migrations.outputs.has_pending == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin https://x-access-token:${{ secrets.GH_PAT }}@github.com/jgpimenta/cultiva.git
+
+      - name: Commitar migration gerada
+        if: steps.check_migrations.outputs.has_pending == 'true'
+        run: |
           git add .
           git commit -m "ci: migration automática - ${{ steps.migration_name.outputs.name }}"
           git push origin main
