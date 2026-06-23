@@ -1,6 +1,6 @@
 ﻿namespace Cultiva.API.Domain.Enums;
 
-public enum UserRole
+public enum TipoUsuario
 {
     Administrador = 1,
     Gestor = 2,
@@ -9,7 +9,7 @@ public enum UserRole
     Visualizador = 5
 }
 
-public enum ProjetoRole
+public enum FuncaoNoProjeto
 {
     Proprietario = 1,
     Gestor = 2,
@@ -87,4 +87,21 @@ public enum TipoEmpresa
     Cultural = 1,
     Esportiva = 2,
     Outra = 99
+}
+
+public enum ResponsabilidadeUsuario
+{
+    Tecnico = 1,
+    Artisitico = 2,
+    Gerencial = 3,
+    Outro = 99
+}
+
+public enum Genero
+{
+    Feminino = 1,
+    Masculino = 2,
+    NaoBinario = 3,
+    PrefiroNaoInformar = 4,
+    Outro = 99
 }
