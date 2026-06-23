@@ -17,6 +17,9 @@ public class CultivaDbContext : DbContext
     public DbSet<ProjetoHistoricoStatus> HistoricoStatus => Set<ProjetoHistoricoStatus>();
     public DbSet<ProjetoEvento> Eventos => Set<ProjetoEvento>();
 
+    public DbSet<Cidade> Cidades => Set<Cidade>();
+    public DbSet<IndicadorCidade> IndicadorCidades => Set<IndicadorCidade>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
