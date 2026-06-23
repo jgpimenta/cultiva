@@ -13,6 +13,9 @@ jobs:
     steps:
       - name: Checkout do código
         uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GH_PAT }}
+          fetch-depth: 0
 
       - name: Configurar .NET
         uses: actions/setup-dotnet@v4
@@ -27,6 +30,44 @@ jobs:
 
       - name: Instalar dotnet-ef
         run: dotnet tool install --global dotnet-ef
+
+      - name: Verificar migrations pendentes
+        id: check_migrations
+        run: |
+          PENDING=$(dotnet ef migrations has-pending-model-changes \
+            --project ./src/backend/Cultiva.API/Cultiva.API.csproj \
+            --context CultivaDbContext 2>&1 || true)
+
+          if echo "$PENDING" | grep -q "pending"; then
+            echo "has_pending=true" >> $GITHUB_OUTPUT
+          else
+            echo "has_pending=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Gerar nome da migration a partir do commit
+        if: steps.check_migrations.outputs.has_pending == 'true'
+        id: migration_name
+        run: |
+          COMMIT_MSG=$(git log -1 --pretty=%s)
+          SAFE_NAME=$(echo "$COMMIT_MSG" | sed 's/[^a-zA-Z0-9]/_/g' | cut -c1-50)
+          TIMESTAMP=$(date +%Y%m%d%H%M%S)
+          echo "name=${SAFE_NAME}_${TIMESTAMP}" >> $GITHUB_OUTPUT
+
+      - name: Criar migration
+        if: steps.check_migrations.outputs.has_pending == 'true'
+        run: |
+          dotnet ef migrations add "${{ steps.migration_name.outputs.name }}" \
+            --project ./src/backend/Cultiva.API/Cultiva.API.csproj \
+            --context CultivaDbContext
+
+      - name: Commitar migration gerada
+        if: steps.check_migrations.outputs.has_pending == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -m "ci: migration automática - ${{ steps.migration_name.outputs.name }}"
+          git push origin main
 
       - name: Aplicar migrations no banco do Azure
         run: |
