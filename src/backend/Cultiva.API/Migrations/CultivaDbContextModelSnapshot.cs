@@ -22,6 +22,56 @@ namespace Cultiva.API.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Cidade", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Area")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("CodigoIBGE")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("nchar(7)")
+                        .IsFixedLength();
+
+                    b.Property<DateTime?>("DtAtualizacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DtCriacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Regiao")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UF")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CodigoIBGE")
+                        .IsUnique();
+
+                    b.HasIndex("UF");
+
+                    b.HasIndex("Nome", "UF")
+                        .IsUnique();
+
+                    b.ToTable("Cidade", (string)null);
+                });
+
             modelBuilder.Entity("Cultiva.API.Domain.Entities.Empresa", b =>
                 {
                     b.Property<Guid>("Id")
@@ -34,6 +84,9 @@ namespace Cultiva.API.Migrations
                     b.Property<string>("CNPJ")
                         .HasMaxLength(14)
                         .HasColumnType("nvarchar(14)");
+
+                    b.Property<Guid?>("CidadeId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("DtAtualizacao")
                         .HasColumnType("datetime2");
@@ -103,11 +156,108 @@ namespace Cultiva.API.Migrations
                         .IsUnique()
                         .HasFilter("[CNPJ] IS NOT NULL");
 
+                    b.HasIndex("CidadeId");
+
                     b.HasIndex("Email")
                         .IsUnique()
                         .HasFilter("[Email] IS NOT NULL");
 
                     b.ToTable("Empresa", (string)null);
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.IndicadorCidade", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AnoReferencia")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("CidadeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("DensidadeDemografica")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("DtAtualizacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DtCriacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FonteDados")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("IDHM")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("IndiceDeficitCultural")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("IndicePotencialCultural")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("PercPopulacao0a14")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("PercPopulacao15a24")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("PercPopulacao25a44")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("PercPopulacao45a64")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("PercPopulacao65mais")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<long>("Populacao")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("QtdArenas")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QtdBibliotecas")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QtdCasasShow")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QtdCentrosCulturais")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QtdCinemas")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QtdEspacosMulticulturais")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QtdEstadios")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QtdGinasios")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QtdMuseus")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QtdTeatros")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("RendaMediaPerCapita")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CidadeId");
+
+                    b.ToTable("IndicadorCidade");
                 });
 
             modelBuilder.Entity("Cultiva.API.Domain.Entities.Projeto", b =>
@@ -118,6 +268,9 @@ namespace Cultiva.API.Migrations
 
                     b.Property<bool>("Ativo")
                         .HasColumnType("bit");
+
+                    b.Property<Guid?>("CidadeId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Descricao")
                         .HasColumnType("nvarchar(max)");
@@ -181,6 +334,8 @@ namespace Cultiva.API.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CidadeId");
 
                     b.HasIndex("EmpresaId");
 
@@ -465,6 +620,9 @@ namespace Cultiva.API.Migrations
                     b.Property<string>("Celular")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<Guid?>("CidadeId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Departamento")
                         .HasColumnType("nvarchar(max)");
 
@@ -521,6 +679,8 @@ namespace Cultiva.API.Migrations
                     b.HasIndex("CPF")
                         .IsUnique();
 
+                    b.HasIndex("CidadeId");
+
                     b.HasIndex("Email")
                         .IsUnique();
 
@@ -529,8 +689,30 @@ namespace Cultiva.API.Migrations
                     b.ToTable("Usuario", (string)null);
                 });
 
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Empresa", b =>
+                {
+                    b.HasOne("Cultiva.API.Domain.Entities.Cidade", null)
+                        .WithMany("Empresas")
+                        .HasForeignKey("CidadeId");
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.IndicadorCidade", b =>
+                {
+                    b.HasOne("Cultiva.API.Domain.Entities.Cidade", "Cidade")
+                        .WithMany("Indicadores")
+                        .HasForeignKey("CidadeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Cidade");
+                });
+
             modelBuilder.Entity("Cultiva.API.Domain.Entities.Projeto", b =>
                 {
+                    b.HasOne("Cultiva.API.Domain.Entities.Cidade", null)
+                        .WithMany("Projetos")
+                        .HasForeignKey("CidadeId");
+
                     b.HasOne("Cultiva.API.Domain.Entities.Empresa", "Empresa")
                         .WithMany("Projetos")
                         .HasForeignKey("EmpresaId")
@@ -655,11 +837,26 @@ namespace Cultiva.API.Migrations
 
             modelBuilder.Entity("Cultiva.API.Domain.Entities.Usuario", b =>
                 {
+                    b.HasOne("Cultiva.API.Domain.Entities.Cidade", null)
+                        .WithMany("Usuarios")
+                        .HasForeignKey("CidadeId");
+
                     b.HasOne("Cultiva.API.Domain.Entities.Empresa", "Empresa")
                         .WithMany("Usuarios")
                         .HasForeignKey("EmpresaId");
 
                     b.Navigation("Empresa");
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Cidade", b =>
+                {
+                    b.Navigation("Empresas");
+
+                    b.Navigation("Indicadores");
+
+                    b.Navigation("Projetos");
+
+                    b.Navigation("Usuarios");
                 });
 
             modelBuilder.Entity("Cultiva.API.Domain.Entities.Empresa", b =>
