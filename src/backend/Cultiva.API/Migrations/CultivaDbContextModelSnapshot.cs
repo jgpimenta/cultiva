@@ -257,7 +257,7 @@ namespace Cultiva.API.Migrations
 
                     b.HasIndex("CidadeId");
 
-                    b.ToTable("IndicadorCidade");
+                    b.ToTable("IndicadorCidades");
                 });
 
             modelBuilder.Entity("Cultiva.API.Domain.Entities.Projeto", b =>
