@@ -21,7 +21,7 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
-    c.SwaggerDoc("v1", new() { Title = "Cultiva API", Version = "1.0.0" });
+    c.SwaggerDoc("v1", new() { Title = "Cultiva API", Version = "1.0.1" });
 });
 
 // CORS para o Angular
