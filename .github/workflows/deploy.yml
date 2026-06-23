@@ -1,16 +1,17 @@
-name: Deploy Cultiva API to Azure
+name: Deploy Cultiva para Azure
 
 on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout código
+      - name: Checkout do código
         uses: actions/checkout@v4
 
       - name: Configurar .NET
@@ -27,9 +28,13 @@ jobs:
       - name: Publish
         run: dotnet publish ./src/backend/Cultiva.API/Cultiva.API.csproj --configuration Release --output ./publish
 
+      - name: Login no Azure
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
       - name: Deploy para Azure
         uses: azure/webapps-deploy@v3
         with:
           app-name: cultiva-api
-          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
           package: ./publish
