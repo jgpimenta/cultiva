@@ -55,6 +55,10 @@ namespace Cultiva.API.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Teste")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("UF")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
@@ -181,7 +185,8 @@ namespace Cultiva.API.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("DensidadeDemografica")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
 
                     b.Property<DateTime?>("DtAtualizacao")
                         .HasColumnType("datetime2");
@@ -194,28 +199,36 @@ namespace Cultiva.API.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("IDHM")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
 
                     b.Property<decimal?>("IndiceDeficitCultural")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
 
                     b.Property<decimal?>("IndicePotencialCultural")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
 
                     b.Property<decimal>("PercPopulacao0a14")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
 
                     b.Property<decimal>("PercPopulacao15a24")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
 
                     b.Property<decimal>("PercPopulacao25a44")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
 
                     b.Property<decimal>("PercPopulacao45a64")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
 
                     b.Property<decimal>("PercPopulacao65mais")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
 
                     b.Property<long>("Populacao")
                         .HasColumnType("bigint");
@@ -251,13 +264,14 @@ namespace Cultiva.API.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal>("RendaMediaPerCapita")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("CidadeId");
 
-                    b.ToTable("IndicadorCidades");
+                    b.ToTable("IndicadorCidade", (string)null);
                 });
 
             modelBuilder.Entity("Cultiva.API.Domain.Entities.Projeto", b =>

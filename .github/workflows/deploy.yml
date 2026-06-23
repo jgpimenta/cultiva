@@ -11,69 +11,70 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # ─── 1. Checkout ───────────────────────────────────────────────
       - name: Checkout do código
         uses: actions/checkout@v4
         with:
           token: ${{ secrets.GH_PAT }}
           fetch-depth: 0
 
+      # ─── 2. Configurar .NET ────────────────────────────────────────
       - name: Configurar .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
 
+      # ─── 3. Restaurar dependências ─────────────────────────────────
       - name: Restaurar dependências
         run: dotnet restore ./src/backend/Cultiva.API/Cultiva.API.csproj
 
+      # ─── 4. Build ──────────────────────────────────────────────────
       - name: Build
         run: dotnet build ./src/backend/Cultiva.API/Cultiva.API.csproj --configuration Release --no-restore
 
+      # ─── 5. Instalar dotnet-ef ─────────────────────────────────────
       - name: Instalar dotnet-ef
         run: dotnet tool install --global dotnet-ef
 
+      # ─── 6. Verificar migrations pendentes ────────────────────────
       - name: Verificar migrations pendentes
         id: check_migrations
         run: |
-          PENDING=$(dotnet ef migrations has-pending-model-changes \
+          OUTPUT=$(dotnet ef migrations has-pending-model-changes \
             --project ./src/backend/Cultiva.API/Cultiva.API.csproj \
             --context CultivaDbContext 2>&1 || true)
 
-          if echo "$PENDING" | grep -q "pending"; then
+          echo "Output do EF: $OUTPUT"
+
+          if echo "$OUTPUT" | grep -qi "pending"; then
             echo "has_pending=true" >> $GITHUB_OUTPUT
           else
             echo "has_pending=false" >> $GITHUB_OUTPUT
           fi
 
-      - name: Gerar nome da migration a partir do commit
+      # ─── 7. Criar migration automática (se houver pendências) ──────
+      - name: Criar migration automática
         if: steps.check_migrations.outputs.has_pending == 'true'
-        id: migration_name
         run: |
           COMMIT_MSG=$(git log -1 --pretty=%s)
           SAFE_NAME=$(echo "$COMMIT_MSG" | sed 's/[^a-zA-Z0-9]/_/g' | cut -c1-50)
           TIMESTAMP=$(date +%Y%m%d%H%M%S)
-          echo "name=${SAFE_NAME}_${TIMESTAMP}" >> $GITHUB_OUTPUT
+          MIGRATION_NAME="${SAFE_NAME}_${TIMESTAMP}"
 
-      - name: Criar migration
-        if: steps.check_migrations.outputs.has_pending == 'true'
-        run: |
-          dotnet ef migrations add "${{ steps.migration_name.outputs.name }}" \
+          echo "Criando migration: $MIGRATION_NAME"
+
+          dotnet ef migrations add "$MIGRATION_NAME" \
             --project ./src/backend/Cultiva.API/Cultiva.API.csproj \
             --context CultivaDbContext
 
-      - name: Configurar credenciais git
-        if: steps.check_migrations.outputs.has_pending == 'true'
-        run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git remote set-url origin https://x-access-token:${{ secrets.GH_PAT }}@github.com/jgpimenta/cultiva.git
-
-      - name: Commitar migration gerada
-        if: steps.check_migrations.outputs.has_pending == 'true'
-        run: |
           git add .
-          git commit -m "ci: migration automática - ${{ steps.migration_name.outputs.name }}"
+          git commit -m "ci: migration automática - $MIGRATION_NAME"
           git push origin main
 
+      # ─── 8. Aplicar migrations no banco do Azure ───────────────────
       - name: Aplicar migrations no banco do Azure
         run: |
           dotnet ef database update \
@@ -81,14 +82,19 @@ jobs:
             --context CultivaDbContext \
             --connection "${{ secrets.AZURE_CONNECTION_STRING }}"
 
+      # ─── 9. Publish ────────────────────────────────────────────────
       - name: Publish
-        run: dotnet publish ./src/backend/Cultiva.API/Cultiva.API.csproj --configuration Release --output ./publish
+        run: dotnet publish ./src/backend/Cultiva.API/Cultiva.API.csproj \
+          --configuration Release \
+          --output ./publish
 
+      # ─── 10. Login no Azure ────────────────────────────────────────
       - name: Login no Azure
         uses: azure/login@v2
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
+      # ─── 11. Deploy para Azure ─────────────────────────────────────
       - name: Deploy para Azure
         uses: azure/webapps-deploy@v3
         with:
