@@ -84,9 +84,7 @@ jobs:
 
       # ─── 9. Publish ────────────────────────────────────────────────
       - name: Publish
-        run: dotnet publish ./src/backend/Cultiva.API/Cultiva.API.csproj \
-          --configuration Release \
-          --output ./publish
+        run: dotnet publish ./src/backend/Cultiva.API/Cultiva.API.csproj --configuration Release --output ./publish
 
       # ─── 10. Login no Azure ────────────────────────────────────────
       - name: Login no Azure
