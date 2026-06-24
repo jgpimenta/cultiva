@@ -40,13 +40,14 @@ jobs:
       - name: Verificar migrations pendentes
         id: check_migrations
         run: |
-          OUTPUT=$(dotnet ef migrations has-pending-model-changes \
-            --project ./src/backend/Cultiva.API/Cultiva.API.csproj \
-            --context CultivaDbContext 2>&1 || true)
+          set +e
+          dotnet ef migrations has-pending-model-changes --project ./src/backend/Cultiva.API/Cultiva.API.csproj --context CultivaDbContext
+          EXIT_CODE=$?
+          set -e
 
-          echo "Output do EF: $OUTPUT"
+          echo "Exit code do EF: $EXIT_CODE"
 
-          if echo "$OUTPUT" | grep -qi "pending"; then
+          if [ $EXIT_CODE -ne 0 ]; then
             echo "has_pending=true" >> $GITHUB_OUTPUT
           else
             echo "has_pending=false" >> $GITHUB_OUTPUT
