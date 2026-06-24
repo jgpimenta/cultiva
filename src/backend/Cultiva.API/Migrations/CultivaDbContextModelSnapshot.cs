@@ -29,8 +29,8 @@ namespace Cultiva.API.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("Area")
-                        .HasPrecision(10, 2)
-                        .HasColumnType("decimal(10,2)");
+                        .HasPrecision(12, 4)
+                        .HasColumnType("decimal(12,4)");
 
                     b.Property<bool>("Ativo")
                         .HasColumnType("bit");
@@ -42,7 +42,8 @@ namespace Cultiva.API.Migrations
                     b.Property<string>("CodigoIBGE")
                         .IsRequired()
                         .HasMaxLength(7)
-                        .HasColumnType("nchar(7)")
+                        .IsUnicode(false)
+                        .HasColumnType("char(7)")
                         .IsFixedLength();
 
                     b.Property<DateTime?>("DtAtualizacao")
