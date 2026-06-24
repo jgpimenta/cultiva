@@ -20,7 +20,7 @@ jobs:
 
       # ─── 2. Configurar .NET ────────────────────────────────────────
       - name: Configurar .NET
-        uses: actions/setup-dotnet@v4.3.1
+        uses: actions/setup-dotnet@v4.1.0
         with:
           dotnet-version: '10.0.x' #não é apenas uma informação de versão, tem que ser a mesma versão que usamos
           key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
