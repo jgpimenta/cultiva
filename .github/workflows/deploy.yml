@@ -75,13 +75,6 @@ jobs:
           git commit -m "ci: migration automática - $MIGRATION_NAME [skip ci]"
           git push origin main
           
-      # ─── 7.1 Pull após criar migration ────────────────────────────
-      - name: Pull após criar migration
-        if: steps.check_migrations.outputs.has_pending == 'true'
-        run: |
-          git remote set-url origin https://x-access-token:${{ secrets.GH_PAT }}@github.com/jgpimenta/cultiva.git
-          git pull origin main --rebase
-
       # ─── 8. Aplicar migrations no banco do Azure ───────────────────
       - name: Aplicar migrations no banco do Azure
         if: steps.check_migrations.outputs.has_pending == 'true'
