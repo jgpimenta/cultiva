@@ -35,6 +35,10 @@ namespace Cultiva.API.Migrations
                     b.Property<bool>("Ativo")
                         .HasColumnType("bit");
 
+                    b.Property<string>("CampoNovo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("CodigoIBGE")
                         .IsRequired()
                         .HasMaxLength(7)
@@ -52,10 +56,6 @@ namespace Cultiva.API.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Regiao")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("TesteCorrida")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
@@ -453,9 +453,6 @@ namespace Cultiva.API.Migrations
                     b.Property<Guid>("ProjetoId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("ProjetotId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<long>("TamanhoArquivo")
                         .HasColumnType("bigint");
 
@@ -585,29 +582,15 @@ namespace Cultiva.API.Migrations
                     b.Property<Guid>("UsuarioId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<bool>("Ativo")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime?>("DtAtualizacao")
-                        .HasColumnType("datetime2");
-
                     b.Property<DateTime>("DtCriacao")
                         .HasColumnType("datetime2");
-
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("Role")
                         .HasColumnType("int");
 
-                    b.Property<Guid?>("UsuarioId1")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("ProjetoId", "UsuarioId");
 
                     b.HasIndex("UsuarioId");
-
-                    b.HasIndex("UsuarioId1");
 
                     b.ToTable("ProjetoUsuario", (string)null);
                 });
@@ -730,13 +713,13 @@ namespace Cultiva.API.Migrations
                     b.HasOne("Cultiva.API.Domain.Entities.Empresa", "Empresa")
                         .WithMany("Projetos")
                         .HasForeignKey("EmpresaId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Cultiva.API.Domain.Entities.Usuario", "Proprietario")
                         .WithMany()
                         .HasForeignKey("UsuarioId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Empresa");
@@ -754,7 +737,7 @@ namespace Cultiva.API.Migrations
                     b.HasOne("Cultiva.API.Domain.Entities.Projeto", "Projeto")
                         .WithMany("AtividadesDoProjeto")
                         .HasForeignKey("ProjetoId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Cultiva.API.Domain.Entities.Usuario", "Responsavel")
@@ -774,7 +757,7 @@ namespace Cultiva.API.Migrations
                     b.HasOne("Cultiva.API.Domain.Entities.Projeto", "Projeto")
                         .WithMany("Documentos")
                         .HasForeignKey("ProjetoId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Cultiva.API.Domain.Entities.Usuario", "Usuario")
@@ -793,7 +776,7 @@ namespace Cultiva.API.Migrations
                     b.HasOne("Cultiva.API.Domain.Entities.Projeto", "Projeto")
                         .WithMany("Eventos")
                         .HasForeignKey("ProjetoId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Cultiva.API.Domain.Entities.Usuario", "Usuario")
@@ -812,7 +795,7 @@ namespace Cultiva.API.Migrations
                     b.HasOne("Cultiva.API.Domain.Entities.Projeto", "Projeto")
                         .WithMany("HistoricoDoStatus")
                         .HasForeignKey("ProjetoId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Cultiva.API.Domain.Entities.Usuario", "Usuario")
@@ -835,14 +818,10 @@ namespace Cultiva.API.Migrations
                         .IsRequired();
 
                     b.HasOne("Cultiva.API.Domain.Entities.Usuario", "Usuario")
-                        .WithMany()
+                        .WithMany("ProjetoUsuarios")
                         .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("Cultiva.API.Domain.Entities.Usuario", null)
-                        .WithMany("ProjetoUsuarios")
-                        .HasForeignKey("UsuarioId1");
 
                     b.Navigation("Projeto");
 
