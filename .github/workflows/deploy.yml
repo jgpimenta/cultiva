@@ -60,7 +60,7 @@ jobs:
           COMMIT_MSG=$(git log -1 --pretty=%s)
           SAFE_NAME=$(echo "$COMMIT_MSG" | sed 's/[^a-zA-Z0-9]/_/g' | cut -c1-50)
           TIMESTAMP=$(date +%Y%m%d%H%M%S)
-          MIGRATION_NAME="${SAFE_NAME}_${TIMESTAMP}"
+          MIGRATION_NAME="${SAFE_NAME}"
 
           echo "Criando migration: $MIGRATION_NAME"
 
