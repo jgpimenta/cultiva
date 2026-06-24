@@ -19,7 +19,6 @@ public class CidadeConfiguration : IEntityTypeConfiguration<Cidade>
         builder.HasIndex(c => c.UF);
         builder.HasIndex(c => new { c.Nome, c.UF }).IsUnique();
         
-
         builder.HasQueryFilter(c => c.Ativo);
     }
 }
