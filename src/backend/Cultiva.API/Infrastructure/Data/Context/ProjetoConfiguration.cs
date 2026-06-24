@@ -26,7 +26,7 @@ public class ProjetoConfiguration : IEntityTypeConfiguration<Projeto>
 
         builder.HasMany(p => p.UsuariosDoProjeto)
             .WithOne(pm => pm.Projeto)
-            .HasForeignKey(pm => pm.UsuarioId)
+            .HasForeignKey(pm => pm.ProjetoId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasMany(p => p.AtividadesDoProjeto)

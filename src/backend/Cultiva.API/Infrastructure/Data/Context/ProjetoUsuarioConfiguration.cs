@@ -10,6 +10,8 @@ public class ProjetoUsuarioConfiguration : IEntityTypeConfiguration<ProjetoUsuar
 
         builder.HasKey(pu => new { pu.ProjetoId, pu.UsuarioId });
 
+        builder.HasQueryFilter(pu => pu.Projeto.Ativo);
+
         builder.HasOne(pu => pu.Projeto)
             .WithMany(p => p.UsuariosDoProjeto)
             .HasForeignKey(pu => pu.ProjetoId)
