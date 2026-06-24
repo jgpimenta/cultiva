@@ -55,7 +55,7 @@ namespace Cultiva.API.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("Teste")
+                    b.Property<string>("TesteCorrida")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
