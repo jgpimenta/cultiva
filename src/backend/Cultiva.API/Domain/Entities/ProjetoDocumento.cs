@@ -11,7 +11,7 @@ public class ProjetoDocumento : BaseEntity
     public string? TextoExtraidoIA { get; set; }           // texto extraído pela IA
     public string? AnaliseIA { get; set; }                // análise gerada pelo GPT
     public bool ProcessadoIA { get; set; } = false;
-    public Guid ProjetotId { get; set; }
+    public Guid ProjetoId { get; set; }
     public Guid UsuarioId { get; set; }
 
     // Navegação

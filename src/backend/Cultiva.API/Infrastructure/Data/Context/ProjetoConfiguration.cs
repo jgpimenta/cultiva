@@ -14,9 +14,40 @@ public class ProjetoConfiguration : IEntityTypeConfiguration<Projeto>
 
         builder.HasQueryFilter(p => p.Ativo);
 
+        builder.HasOne(p => p.Empresa)
+            .WithMany(e => e.Projetos)
+            .HasForeignKey(p => p.EmpresaId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(p => p.Proprietario)
+            .WithMany()
+            .HasForeignKey(p => p.UsuarioId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasMany(p => p.UsuariosDoProjeto)
             .WithOne(pm => pm.Projeto)
             .HasForeignKey(pm => pm.ProjetoId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasMany(p => p.AtividadesDoProjeto)
+            .WithOne(pm => pm.Projeto)
+            .HasForeignKey(pm => pm.ProjetoId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasMany(p => p.Documentos)
+            .WithOne(pm => pm.Projeto)
+            .HasForeignKey(pm => pm.ProjetoId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasMany(p => p.Eventos)
+            .WithOne(pm => pm.Projeto)
+            .HasForeignKey(pm => pm.ProjetoId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasMany(p => p.HistoricoDoStatus)
+            .WithOne(pm => pm.Projeto)
+            .HasForeignKey(pm => pm.ProjetoId)
+            .OnDelete(DeleteBehavior.Restrict);
+
     }
 }
