@@ -18,7 +18,7 @@ public class ProjetoUsuarioConfiguration : IEntityTypeConfiguration<ProjetoUsuar
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(pu => pu.Usuario)
-            .WithMany()
+            .WithMany(u => u.ProjetoUsuarios)
             .HasForeignKey(pu => pu.UsuarioId)
             .OnDelete(DeleteBehavior.Restrict);
     }
