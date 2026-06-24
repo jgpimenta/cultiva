@@ -13,14 +13,14 @@ jobs:
     steps:
       # ─── 1. Checkout ───────────────────────────────────────────────
       - name: Checkout do código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.2.2
         with:
           token: ${{ secrets.GH_PAT }}
           fetch-depth: 1 #o valor 0 baixa todo o histórico de commit e deixa mais lento
 
       # ─── 2. Configurar .NET ────────────────────────────────────────
       - name: Configurar .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v4.3.1
         with:
           dotnet-version: '10.0.x' #não é apenas uma informação de versão, tem que ser a mesma versão que usamos
           key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
@@ -91,13 +91,13 @@ jobs:
 
       # ─── 10. Login no Azure ────────────────────────────────────────
       - name: Login no Azure
-        uses: azure/login@v2
+        uses: azure/login@v2.3.0
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
       # ─── 11. Deploy para Azure ─────────────────────────────────────
       - name: Deploy para Azure
-        uses: azure/webapps-deploy@v3
+        uses: azure/webapps-deploy@v3.0.1
         with:
           app-name: cultiva-api
           package: ./publish
