@@ -288,10 +288,11 @@ namespace Cultiva.API.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Descricao")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
-                    b.Property<DateTime?>("DtAprovacao")
-                        .HasColumnType("datetime2");
+                    b.Property<DateOnly?>("DtAprovacao")
+                        .HasColumnType("date");
 
                     b.Property<DateTime?>("DtAtualizacao")
                         .HasColumnType("datetime2");
@@ -299,11 +300,11 @@ namespace Cultiva.API.Migrations
                     b.Property<DateTime>("DtCriacao")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime?>("DtPrevistaFim")
-                        .HasColumnType("datetime2");
+                    b.Property<DateOnly?>("DtPrevistaFim")
+                        .HasColumnType("date");
 
-                    b.Property<DateTime?>("DtPrevistaInicio")
-                        .HasColumnType("datetime2");
+                    b.Property<DateOnly?>("DtPrevistaInicio")
+                        .HasColumnType("date");
 
                     b.Property<Guid>("EmpresaId")
                         .HasColumnType("uniqueidentifier");
@@ -312,13 +313,15 @@ namespace Cultiva.API.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Metodologia")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
                     b.Property<string>("Modalidades")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("NumeroSalic")
-                        .HasColumnType("nvarchar(450)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("Objetivo")
                         .HasColumnType("nvarchar(max)");
@@ -343,7 +346,8 @@ namespace Cultiva.API.Migrations
 
                     b.Property<string>("Titulo")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<Guid>("UsuarioId")
                         .HasColumnType("uniqueidentifier");
@@ -352,15 +356,21 @@ namespace Cultiva.API.Migrations
 
                     b.HasIndex("CidadeId");
 
+                    b.HasIndex("DtPrevistaInicio");
+
                     b.HasIndex("EmpresaId");
 
                     b.HasIndex("NumeroSalic")
                         .IsUnique()
                         .HasFilter("[NumeroSalic] IS NOT NULL");
 
+                    b.HasIndex("Prioridade");
+
                     b.HasIndex("Status");
 
                     b.HasIndex("UsuarioId");
+
+                    b.HasIndex("EmpresaId", "Status");
 
                     b.ToTable("Projeto", (string)null);
                 });
