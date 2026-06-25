@@ -21,8 +21,6 @@ public class ProjetoConfiguration : IEntityTypeConfiguration<Projeto>
         builder.HasIndex(p => p.Prioridade);
         builder.HasIndex(p => new { p.EmpresaId, p.Status });
 
-        builder.Property(p => p.Status).HasConversion(s => s.Value, v => ProjetoStatus.FromValue(v)).HasColumnName("Status");
-
         builder.HasQueryFilter(p => p.Ativo);
 
         builder.HasOne(p => p.Empresa)

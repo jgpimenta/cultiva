@@ -19,16 +19,16 @@ public enum FuncaoNoProjeto
     Visualizador = 4
 }
 
-//public enum ProjetoStatus
-//{
-//    [Description("Incluído")] Incluido = 1,
-//    [Description("Em Avaliação")] EmAvaliacao = 2,
-//    Aprovado = 3,
-//    [Description("Em Andamento")] EmAndamento = 4,
-//    [Description("Prestação de Contas")] PrestacaoContas = 5,
-//    [Description("Concluído")] Concluido = 6,
-//    Cancelado = 7
-//}
+public enum ProjetoStatus
+{
+    [Description("Incluído")] Incluido = 1,
+    [Description("Em Avaliação")] EmAvaliacao = 2,
+    Aprovado = 3,
+    [Description("Em Andamento")] EmAndamento = 4,
+    [Description("Prestação de Contas")] PrestacaoContas = 5,
+    [Description("Concluído")] Concluido = 6,
+    Cancelado = 7
+}
 
 public enum TipoEvento
 {
