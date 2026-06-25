@@ -1,4 +1,6 @@
-﻿namespace Cultiva.API.Domain.Enums;
+﻿using System.ComponentModel;
+
+namespace Cultiva.API.Domain.Enums;
 
 public enum TipoUsuario
 {
@@ -11,45 +13,45 @@ public enum TipoUsuario
 
 public enum FuncaoNoProjeto
 {
-    Proprietario = 1,
+    [Description("Proprietário")] Proprietario = 1,
     Gestor = 2,
     Colaborador = 3,
     Visualizador = 4
 }
 
-public enum ProjetoStatus
-{
-    Incluido = 1,
-    EmAvaliacao = 2,
-    Aprovado = 3,
-    EmAndamento = 4,
-    PrestacaoContas = 5,
-    Concluido = 6,
-    Cancelado = 7
-}
+//public enum ProjetoStatus
+//{
+//    [Description("Incluído")] Incluido = 1,
+//    [Description("Em Avaliação")] EmAvaliacao = 2,
+//    Aprovado = 3,
+//    [Description("Em Andamento")] EmAndamento = 4,
+//    [Description("Prestação de Contas")] PrestacaoContas = 5,
+//    [Description("Concluído")] Concluido = 6,
+//    Cancelado = 7
+//}
 
 public enum TipoEvento
 {
     Ensaio = 1,
-    Gravacao = 2,
-    Apresentacao = 3,
-    Exposicao = 4,
+    [Description("Gravação")] Gravacao = 2,
+    [Description("Apresentação")] Apresentacao = 3,
+    [Description("Exposição")] Exposicao = 4,
     Oficina = 5,
-    Reuniao = 6,
-    ColetivaImprensa = 7,
+    [Description("Reunião")] Reuniao = 6,
+    [Description("Coletiva de Imprensa")] ColetivaImprensa = 7,
     Prazo = 8,
     Outro = 99
 }
 
 public enum Segmento
 {
-    Musica = 1,
+    [Description("Música")] Musica = 1,
     Audiovisual = 2,
-    ArtesVisuais = 3,
+    [Description("Artes Visuais")] ArtesVisuais = 3,
     Literatura = 4,
-    PatrimonioCultural = 5,
+    [Description("Patrimônio Cultural")] PatrimonioCultural = 5,
     Circo = 6,
-    Danca = 7,
+    [Description("Dança")] Danca = 7,
     Teatro = 8,
     Esporte = 9,
     Outro = 99
@@ -58,27 +60,27 @@ public enum Segmento
 public enum TarefaStatus
 {
     Criado = 1,
-    EmAndamento = 2,
+    [Description("Em Andamento")] EmAndamento = 2,
     Bloqueado = 3,
-    Concluido = 4,
+    [Description("Concluído")] Concluido = 4,
     Cancelado = 5
 }
 
 public enum TarefaPrioridade
 {
     Baixa = 1,
-    Media = 2,
+    [Description("Média")] Media = 2,
     Alta = 3,
-    Critica = 4
+    [Description("Crítica")] Critica = 4
 }
 
 public enum TipoDocumento
 {
-    PlanoTrabalho = 1,
-    Orcamento = 2,
+    [Description("Plano de Trabalho")] PlanoTrabalho = 1,
+    [Description("Orçamento")] Orcamento = 2,
     Contrato = 3,
-    PrestacaoContas = 4,
-    MaterialDivulgacao = 5,
+    [Description("Prestação de Contas")] PrestacaoContas = 4,
+    [Description("Material de Divulgação")] MaterialDivulgacao = 5,
     Outro = 99
 }
 
@@ -91,8 +93,8 @@ public enum TipoEmpresa
 
 public enum ResponsabilidadeUsuario
 {
-    Tecnico = 1,
-    Artisitico = 2,
+    [Description("Técnico")] Tecnico = 1,
+    [Description("Artístico")] Artistico = 2,
     Gerencial = 3,
     Outro = 99
 }
@@ -101,7 +103,7 @@ public enum Genero
 {
     Feminino = 1,
     Masculino = 2,
-    NaoBinario = 3,
-    PrefiroNaoInformar = 4,
+    [Description("Não Binário")] NaoBinario = 3,
+    [Description("Prefiro não informar")] PrefiroNaoInformar = 4,
     Outro = 99
 }

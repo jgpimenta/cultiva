@@ -1,5 +1,4 @@
 ﻿using Cultiva.API.Domain.Enums;
-using MediatR.NotificationPublishers;
 
 namespace Cultiva.API.Domain.Entities;
 
@@ -16,9 +15,9 @@ public class Projeto : BaseEntity
     public Segmento Segmento { get; set; }
     public ProjetoStatus Status { get; set; } = ProjetoStatus.Incluido;
     public TarefaPrioridade Prioridade { get; set; } = TarefaPrioridade.Media;
-    public DateTime? DtPrevistaInicio { get; set; }
-    public DateTime? DtPrevistaFim { get; set; }
-    public DateTime? DtAprovacao { get; set; }
+    public DateOnly? DtPrevistaInicio { get; set; }
+    public DateOnly? DtPrevistaFim { get; set; }
+    public DateOnly? DtAprovacao { get; set; }
     public int? PublicoEstimado { get; set; }
     public string? ResumoIA { get; set; } // resumo gerado pela IA
     public Guid EmpresaId { get; set; }
