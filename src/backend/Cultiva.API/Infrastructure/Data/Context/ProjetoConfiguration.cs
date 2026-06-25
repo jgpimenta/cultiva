@@ -12,6 +12,7 @@ public class ProjetoConfiguration : IEntityTypeConfiguration<Projeto>
         builder.Property(p => p.Titulo).HasMaxLength(200).IsRequired();
         builder.Property(p => p.NumeroSalic).HasMaxLength(50);
         builder.Property(p => p.Descricao).HasMaxLength(2000);
+        builder.Property(p => p.Metodologia).HasMaxLength(2000);
 
         builder.HasIndex(p => p.NumeroSalic).IsUnique();
         builder.HasIndex(p => p.Status);
