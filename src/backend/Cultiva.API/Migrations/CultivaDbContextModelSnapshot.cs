@@ -606,6 +606,50 @@ namespace Cultiva.API.Migrations
                     b.ToTable("ProjetoUsuario", (string)null);
                 });
 
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.SalicProjeto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("DtAtualizacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DtCriacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("IngestedAt")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("ingested_at");
+
+                    b.Property<string>("Municipio")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("municipio");
+
+                    b.Property<string>("Nome")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("nome");
+
+                    b.Property<string>("PRONAC")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("PRONAC");
+
+                    b.Property<string>("Proponente")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("proponente");
+
+                    b.Property<string>("Situacao")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("situacao");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TB_SALIC_PROJETOS", (string)null);
+                });
+
             modelBuilder.Entity("Cultiva.API.Domain.Entities.Usuario", b =>
                 {
                     b.Property<Guid>("Id")
