@@ -178,7 +178,7 @@ if __name__ == "__main__":
             campos = [c for c in ["nome", "PRONAC", "proponente", "municipio", "situacao", "ingested_at"] if c in df.columns]
             
             #Area de exportação            
-            export_to_excel(df[campos], filepath="projetos_salic.xlsx")
+            export_to_excel(df[campos], filepath="excel/projetos_salic.xlsx", sheet_name="salic", include_index=True)
             
             #Azure
             #engine = get_sql_engine(
@@ -190,31 +190,31 @@ if __name__ == "__main__":
             #)
             
             #Local
-            engine = get_sql_engine(
-                server="localhost",
-                database="CultivaDB",
-                username="sa",
-                password="lower*94Kcc",
-                trusted_connection=False
-            )            
+            # engine = get_sql_engine(
+                # server="localhost",
+                # database="CultivaDB",
+                # username="sa",
+                # password="lower*94Kcc",
+                # trusted_connection=False
+            # )            
             
             # ── 2. Exportar para tabela EXISTENTE (campos predeterminados) ──────
-            export_to_existing_table(
-                df=df[campos],
-                engine=engine,
-                table_name="TB_SALIC_PROJETOS",  # tabela já criada no SQL Server
-                schema="dbo",
-                if_exists="append"               # "append" ou "replace"
-            )
+            # export_to_existing_table(
+                # df=df[campos],
+                # engine=engine,
+                # table_name="TB_SALIC_PROJETOS",  # tabela já criada no SQL Server
+                # schema="dbo",
+                # if_exists="append"               # "append" ou "replace"
+            # )
             
             # ── 3. Criar tabela DINÂMICA e exportar ─────────────────────────────
-            export_to_dynamic_table(
-                df=df[campos],
-                engine=engine,
-                table_name="TB_SALIC_PROJETOS_DYN",  # nome livre para a nova tabela
-                schema="python",
-                drop_if_exists=True                  # True = recria se já existir
-            )            
+            # export_to_dynamic_table(
+                # df=df[campos],
+                # engine=engine,
+                # table_name="TB_SALIC_PROJETOS_DYN",  # nome livre para a nova tabela
+                # schema="python",
+                # drop_if_exists=True                  # True = recria se já existir
+            # )            
 
             # Mostra exatamente a quantidade solicitada
             #print(df[campos].head(limit) if campos else df.head(limit))
