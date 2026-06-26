@@ -2,9 +2,13 @@ import os
 import pyodbc
 import sqlalchemy
 import uuid
+import pandas as pd
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from sqlalchemy import create_engine, text
+from openpyxl.utils import get_column_letter
+from openpyxl import load_workbook
+from openpyxl.styles import Font, PatternFill, Border, Side, Alignment
 
 # ─────────────────────────────────────────────
 # CONFIGURAÇÃO DE CONEXÃO SQL SERVER
@@ -74,6 +78,59 @@ def export_to_excel(
         df_export[col] = df_export[col].dt.tz_localize(None)
 
     df_export.to_excel(filepath, sheet_name=sheet_name, index=include_index)
+
+    #Formatação do arquivo do excel
+    wb = load_workbook(filepath)
+    ws = wb[sheet_name]
+
+    header_fill = PatternFill("solid", fgColor="1F4E78")   # azul escuro
+    header_font = Font(color="FFFFFF", bold=True, size=12)  # branco, negrito
+    body_font = Font(color="000000", size=11)
+
+    thin_side = Side(style="thin", color="B7B7B7")
+    border = Border(left=thin_side, right=thin_side, top=thin_side, bottom=thin_side)
+
+    header_alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    body_alignment = Alignment(vertical="center", wrap_text=True)
+
+    zebra_fill = PatternFill("solid", fgColor="F7F9FC")  # cinza bem claro
+
+    # ─────────────────────────────────────────
+    # CABEÇALHO
+    # ─────────────────────────────────────────
+    for cell in ws[1]:
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.border = border
+        cell.alignment = header_alignment
+    ws.row_dimensions[1].height = 22  
+
+    # ─────────────────────────────────────────
+    # CORPO DA TABELA
+    # ─────────────────────────────────────────
+    for row in ws.iter_rows(min_row=2, max_row=ws.max_row, min_col=1, max_col=ws.max_column):
+        row_index = row[0].row
+
+        for cell in row:
+            cell.font = body_font
+            cell.border = border
+            cell.alignment = body_alignment
+
+            # efeito zebrado nas linhas pares
+            if row_index % 2 == 0:
+                cell.fill = zebra_fill
+
+        ws.row_dimensions[row_index].height = 45  
+
+    # ─────────────────────────────────────────
+    # AJUSTE AUTOMÁTICO DE COLUNAS
+    # ─────────────────────────────────────────
+    for col_cells in ws.columns:
+        max_len = max(len(str(c.value or "")) for c in col_cells)
+        ws.column_dimensions[get_column_letter(col_cells[0].column)].width = min(max_len + 4, 50)  
+
+    wb.save(filepath)
+    #Formatação do arquivo do excel
 
     abs_path = os.path.abspath(filepath)
     print(f"✅ Excel exportado com sucesso: {abs_path}")
@@ -219,12 +276,10 @@ def export_to_dynamic_table(
         tabela_completa = f"[{schema}].[{table_name}]"
 
         # Verifica se a tabela já existe
-        existe = conn.execute(text(f"""
-            SELECT COUNT(*)
-            FROM INFORMATION_SCHEMA.TABLES
-            WHERE TABLE_SCHEMA = '{schema}'
-              AND TABLE_NAME   = '{table_name}'
-        """)).scalar()
+        existe = conn.execute(
+            text("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = :s AND TABLE_NAME = :t"),
+            {"s": schema, "t": table_name}
+        ).scalar()
 
         if existe:
             if drop_if_exists:

@@ -178,7 +178,7 @@ if __name__ == "__main__":
             campos = [c for c in ["nome", "PRONAC", "proponente", "municipio", "situacao", "ingested_at"] if c in df.columns]
             
             #Area de exportação            
-            export_to_excel(df[campos], filepath="excel/projetos_salic.xlsx", sheet_name="salic", include_index=True)
+            export_to_excel(df[campos], filepath="excel/projetos_salic.xlsx", sheet_name="Salic", include_index=True)
             
             #Azure
             #engine = get_sql_engine(
