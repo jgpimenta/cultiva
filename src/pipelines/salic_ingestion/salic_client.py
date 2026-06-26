@@ -189,7 +189,7 @@ if __name__ == "__main__":
             
             # ── 2. Exportar para tabela EXISTENTE (campos predeterminados) ──────
             export_to_existing_table(
-                df=df,
+                df=df[campos],
                 engine=engine,
                 table_name="TB_SALIC_PROJETOS",  # tabela já criada no SQL Server
                 schema="dbo",
@@ -197,13 +197,13 @@ if __name__ == "__main__":
             )
             
             # ── 3. Criar tabela DINÂMICA e exportar ─────────────────────────────
-            export_to_dynamic_table(
-                df=df[campos],
-                engine=engine,
-                table_name="TB_SALIC_PROJETOS_DYN",  # nome livre para a nova tabela
-                schema="python",
-                drop_if_exists=True                  # True = recria se já existir
-            )            
+            #export_to_dynamic_table(
+            #    df=df[campos],
+            #    engine=engine,
+            #    table_name="TB_SALIC_PROJETOS_DYN",  # nome livre para a nova tabela
+            #    schema="python",
+            #    drop_if_exists=True                  # True = recria se já existir
+            #)            
 
             # Mostra exatamente a quantidade solicitada
             #print(df[campos].head(limit) if campos else df.head(limit))

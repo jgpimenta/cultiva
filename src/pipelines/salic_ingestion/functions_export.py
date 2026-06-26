@@ -1,6 +1,9 @@
 import os
 import pyodbc
 import sqlalchemy
+import uuid
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from sqlalchemy import create_engine, text
 
 # ─────────────────────────────────────────────
@@ -85,21 +88,16 @@ def export_to_excel(
 # Mapeamento dos campos predeterminados da tabela existente
 # Ajuste os nomes das colunas conforme a tabela já criada no seu banco
 CAMPOS_TABELA_PROJETOS = [
-    "PRONAC",
-    "ano",
+    "Id",
     "nome",
-    "cgccpf",
+    "PRONAC",
     "proponente",
-    "segmento",
-    "area",
     "municipio",
-    "UF",
     "situacao",
-    "mecanismo",
-    "enquadramento",
-    "acessibilidade",
-    "objetivos",
     "ingested_at",
+    "DtCriacao",
+    "DtAtualizacao",
+    "Ativo",
 ]
 
 def export_to_existing_table(
@@ -125,6 +123,12 @@ def export_to_existing_table(
     """
     if df is None or df.empty:
         raise ValueError("DataFrame está vazio. Nada a exportar.")
+        
+    agora = datetime.now(tz=ZoneInfo("America/Sao_Paulo")).replace(tzinfo=None)
+    df["Id"]             = [str(uuid.uuid4()) for _ in range(len(df))]
+    df["DtCriacao"]      = agora
+    df["Ativo"]          = 1
+    df["DtAtualizacao"]  = None   # NULL no banco        
 
     colunas_alvo = campos if campos else CAMPOS_TABELA_PROJETOS
 
