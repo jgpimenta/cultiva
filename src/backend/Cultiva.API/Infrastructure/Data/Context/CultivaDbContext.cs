@@ -22,6 +22,13 @@ public class CultivaDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
+
+        //Comando para migration não criar a tabela no banco de dados, pois ela é criada por um script externo.
+        //modelBuilder.Entity<DadosPython>()
+        //    .ToTable("tabela_xpto", schema: "python_data")
+        //    .Metadata.SetIsTableExcludedFromMigrations(true);
+
+
         base.OnModelCreating(modelBuilder);
     }
 }
