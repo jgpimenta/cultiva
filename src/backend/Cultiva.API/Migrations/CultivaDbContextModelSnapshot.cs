@@ -660,11 +660,13 @@ namespace Cultiva.API.Migrations
                         .HasColumnType("bit");
 
                     b.Property<string>("AvatarUrl")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
 
                     b.Property<string>("CPF")
                         .IsRequired()
-                        .HasColumnType("nvarchar(450)");
+                        .HasMaxLength(11)
+                        .HasColumnType("nvarchar(11)");
 
                     b.Property<string>("Cargo")
                         .HasColumnType("nvarchar(max)");
@@ -686,7 +688,8 @@ namespace Cultiva.API.Migrations
 
                     b.Property<string>("Email")
                         .IsRequired()
-                        .HasColumnType("nvarchar(450)");
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
 
                     b.Property<Guid?>("EmpresaId")
                         .HasColumnType("uniqueidentifier");
@@ -698,7 +701,8 @@ namespace Cultiva.API.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("GoogleId")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("Instagram")
                         .HasColumnType("nvarchar(max)");
@@ -708,7 +712,8 @@ namespace Cultiva.API.Migrations
 
                     b.Property<string>("Nome")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("NomeSocial")
                         .IsRequired()
@@ -729,7 +734,8 @@ namespace Cultiva.API.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CPF")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[CPF] IS NOT NULL AND [CPF] <> ''");
 
                     b.HasIndex("CidadeId");
 
@@ -737,6 +743,10 @@ namespace Cultiva.API.Migrations
                         .IsUnique();
 
                     b.HasIndex("EmpresaId");
+
+                    b.HasIndex("GoogleId")
+                        .IsUnique()
+                        .HasFilter("[GoogleId] IS NOT NULL");
 
                     b.ToTable("Usuario", (string)null);
                 });
