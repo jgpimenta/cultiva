@@ -9,6 +9,10 @@ from functions_export import (
     export_to_existing_table,
     export_to_dynamic_table,
 )
+from functions import (
+    somar,
+    minha_funcao
+)
 
 BASE_URL = "https://api.salic.cultura.gov.br/api/v1"
 
@@ -134,6 +138,32 @@ def print_structure(data, indent=0):
     
 if __name__ == "__main__":
 
+    resultado = minha_funcao("jaime", 2, 3.23, True, None, [6,7,8], {"nome": "jaime", "idade": 30})
+    for a in range(0,6):
+        print(resultado[a])
+
+    raise Exception("Descrição do erro")
+
+    exit()
+    
+    #Azure
+    #engine = get_sql_engine(
+    #    server="cultiva-sqlserver.database.windows.net",
+    #    database="CultivaDB",
+    #    username="prop_cultiva",
+    #    password="lower*94Kcc",
+    #    trusted_connection=False
+    #)
+    
+    #Local
+    engine = get_sql_engine(
+        server="localhost",
+        database="CultivaDB",
+        username="sa",
+        password="lower*94Kcc",
+        trusted_connection=False
+    )      
+    
     print("=== Áreas disponíveis na API Salic ===")
     try:
         areas = fetch_areas()
@@ -160,6 +190,14 @@ if __name__ == "__main__":
             # Mostra campos mais relevantes se existirem
             campos_dp = [c for c in ["nome", "cgccpf", "total_captado", "municipio", "ingested_at"] if c in dp.columns]
 
+            # export_to_dynamic_table(
+            #     df=dp[campos_dp],
+            #     engine=engine,
+            #     table_name="TB_PROPONENTE_DYN",  # nome livre para a nova tabela
+            #     schema="python",
+            #     drop_if_exists=True                  # True = recria se já existir
+            # ) 
+
             # Mostra exatamente a quantidade solicitada
             print(dp[campos_dp].head() if campos_dp else dp.head())
 
@@ -180,24 +218,6 @@ if __name__ == "__main__":
             #Area de exportação            
             export_to_excel(df[campos], filepath="excel/projetos_salic.xlsx", sheet_name="Salic", include_index=True)
             
-            #Azure
-            #engine = get_sql_engine(
-            #    server="cultiva-sqlserver.database.windows.net",
-            #    database="CultivaDB",
-            #    username="prop_cultiva",
-            #    password="lower*94Kcc",
-            #    trusted_connection=False
-            #)
-            
-            #Local
-            # engine = get_sql_engine(
-                # server="localhost",
-                # database="CultivaDB",
-                # username="sa",
-                # password="lower*94Kcc",
-                # trusted_connection=False
-            # )            
-            
             # ── 2. Exportar para tabela EXISTENTE (campos predeterminados) ──────
             # export_to_existing_table(
                 # df=df[campos],
@@ -209,11 +229,11 @@ if __name__ == "__main__":
             
             # ── 3. Criar tabela DINÂMICA e exportar ─────────────────────────────
             # export_to_dynamic_table(
-                # df=df[campos],
-                # engine=engine,
-                # table_name="TB_SALIC_PROJETOS_DYN",  # nome livre para a nova tabela
-                # schema="python",
-                # drop_if_exists=True                  # True = recria se já existir
+            #     df=dp[campos_dp],
+            #     engine=engine,
+            #     table_name="TB_SALIC_PROJETOS_DYN",  # nome livre para a nova tabela
+            #     schema="python",
+            #     drop_if_exists=True                  # True = recria se já existir
             # )            
 
             # Mostra exatamente a quantidade solicitada
@@ -221,4 +241,6 @@ if __name__ == "__main__":
             print(df[campos] if campos else df)
     except Exception as e:
         print(f"Erro: {e}")
+
+    
         
