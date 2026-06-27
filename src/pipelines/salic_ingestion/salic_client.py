@@ -11,7 +11,8 @@ from functions_export import (
 )
 from functions import (
     somar,
-    minha_funcao
+    minha_funcao,
+    cria_chave
 )
 
 BASE_URL = "https://api.salic.cultura.gov.br/api/v1"
@@ -142,7 +143,9 @@ if __name__ == "__main__":
     for a in range(0,6):
         print(resultado[a])
 
-    raise Exception("Descrição do erro")
+    print(cria_chave())
+
+    #raise Exception("Descrição do erro")
 
     exit()
     
