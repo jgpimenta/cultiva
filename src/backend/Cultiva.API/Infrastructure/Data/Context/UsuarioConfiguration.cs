@@ -16,7 +16,7 @@ public class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
             .HasFilter("[CPF] IS NOT NULL AND [CPF] <> ''");
 
         builder.HasIndex(e => e.Email).IsUnique();
-        builder.HasIndex(e => e.GoogleId).IsUnique();  // novo índice para busca eficiente
+        builder.HasIndex(e => e.GoogleId).IsUnique();
 
         builder.Property(e => e.Nome).IsRequired().HasMaxLength(200);
         builder.Property(e => e.Email).IsRequired().HasMaxLength(254);
