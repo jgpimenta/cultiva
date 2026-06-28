@@ -26,7 +26,8 @@
     </PackageReference>
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.2.1" />
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerGen" Version="10.2.3" />
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.2.3" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.19.1" />
   </ItemGroup>
 
@@ -37,6 +38,7 @@
     <Folder Include="Infrastructure\Data\Migrations\" />
     <Folder Include="Infrastructure\Messaging\" />
     <Folder Include="Infrastructure\ExternalServices\" />
+    <Folder Include="wwwroot\" />
   </ItemGroup>
 
 <ItemGroup>

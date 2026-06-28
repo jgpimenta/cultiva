@@ -1,12 +1,22 @@
+using Cultiva.API.Application.Services;
+using Cultiva.API.Infrastructure.Auth;
 using Cultiva.API.Infrastructure.Data.Context;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.OpenApi; // Necessário para AddOpenApi() e MapOpenApi()
 using Microsoft.EntityFrameworkCore;
-using Microsoft.OpenApi;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi; // Necessário para os tipos OpenApi.Models
 using Serilog;
-using System.Reflection;
+using System.IO; // Necessário para File.Exists
+using System.Reflection; // Necessário para Assembly.GetExecutingAssembly() se for usar XML Comments
+using System.Text;
+using Swashbuckle.AspNetCore.SwaggerGen;
+using Swashbuckle.AspNetCore.Swagger;
+using Swashbuckle.AspNetCore.SwaggerUI;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Logging
+// ─── Logging com Serilog ─────────────────────────────────────────────────────
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
     .WriteTo.File("logs/cultiva-.txt", rollingInterval: RollingInterval.Day)
@@ -14,33 +24,122 @@ Log.Logger = new LoggerConfiguration()
 
 builder.Host.UseSerilog();
 
-// Banco de dados
+// ─── Banco de Dados ──────────────────────────────────────────────────────────
 builder.Services.AddDbContext<CultivaDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Controllers e Swagger
+// ─── Autenticação JWT ────────────────────────────────────────────────────────
+// Lemos a SecretKey agora para falhar logo na inicialização se não estiver configurada,
+// em vez de falhar silenciosamente na primeira requisição.
+var secretKey = builder.Configuration["Jwt:SecretKey"]
+    ?? throw new InvalidOperationException("Jwt:SecretKey não configurada.");
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+        ValidIssuer = builder.Configuration["Jwt:Issuer"],
+        ValidAudience = builder.Configuration["Jwt:Audience"],
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
+        // ClockSkew zero: o token expira exatamente no horário configurado,
+        // sem a tolerância de 5 minutos que o ASP.NET Core aplica por padrão.
+        ClockSkew = TimeSpan.Zero
+    };
+
+    options.Events = new JwtBearerEvents
+    {
+        OnAuthenticationFailed = context =>
+        {
+            var logger = context.HttpContext.RequestServices
+                .GetRequiredService<ILogger<Program>>();
+            logger.LogWarning(
+                "Falha na validação do JWT: {Erro}", context.Exception.Message);
+            return Task.CompletedTask;
+        },
+        OnTokenValidated = context =>
+        {
+            var logger = context.HttpContext.RequestServices
+                .GetRequiredService<ILogger<Program>>();
+            var email = context.Principal?.FindFirst("email")?.Value ?? "desconhecido";
+            logger.LogDebug("Token validado para: {Email}", email);
+            return Task.CompletedTask;
+        }
+    };
+});
+
+// ─── Políticas de Autorização ────────────────────────────────────────────────
+// Além do [Authorize(Roles = "...")] simples, você pode usar políticas nomeadas
+// com [Authorize(Policy = "GestorOuSuperior")] nos controllers.
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("ApenasAdministrador", policy =>
+        policy.RequireRole("Administrador"));
+
+    options.AddPolicy("GestorOuSuperior", policy =>
+        policy.RequireRole("Administrador", "Gestor"));
+
+    options.AddPolicy("ProdutorOuSuperior", policy =>
+        policy.RequireRole("Administrador", "Gestor", "Produtor"));
+});
+
+// ─── Serviços da Aplicação ───────────────────────────────────────────────────
+builder.Services.AddScoped<JwtTokenService>();
+builder.Services.AddScoped<AuthService>();
+
+// ─── Controllers e OpenAPI ──────────────────────────────────────────────────
 builder.Services.AddControllers();
-builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddEndpointsApiExplorer(); // Necessário para o OpenAPI
+
+// Configuração do OpenAPI nativo do .NET
+builder.Services.AddOpenApi();
+
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new()
     {
         Title = "Cultiva API",
-        Version = "1.0.4",
-        Description = "API para gestão cultural e esportiva, somos a Cultiva",
+        Version = "1.0.5",
+        Description = "API para gestão cultural e esportiva",
         Contact = new() { Name = "jgpimenta@yahoo.com.br", Email = "jgpimenta@yahoo.com.br" }
     });
 
-    // Incluir comentários XML dos controllers
-    //var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
-    //var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
-    //c.IncludeXmlComments(xmlPath);
+    // Habilitar o botão "Authorize" no Swagger para enviar o JWT
+    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "Bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Insira o token JWT assim: Bearer {seu_token}"
+    });
 
-    // Suporte a JWT no Swagger (se usar autenticação)
-    //c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme { ... });
+    //c.AddSecurityRequirement(new OpenApiSecurityRequirement
+    //{
+    //    {
+    //        new OpenApiSecurityScheme
+    //        {
+    //            Reference = new OpenApiReference
+    //            {
+    //                Type = ReferenceType.SecurityScheme,
+    //                Id = "Bearer"
+    //            }
+    //        },
+    //        Array.Empty<string>()
+    //    }
+    //});
 });
 
-// CORS para o Angular
+// ─── CORS ────────────────────────────────────────────────────────────────────
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAngular", policy =>
@@ -56,18 +155,38 @@ builder.Services.AddCors(options =>
     });
 });
 
+// ─── Pipeline HTTP ───────────────────────────────────────────────────────────
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
+    app.UseExceptionHandler("/Home/Error");
+    app.UseHsts();
+
+    // Mapeia o endpoint OpenAPI para gerar o JSON (ex: /openapi/v1.json)
+    app.MapOpenApi();
+
+    // Configura a UI do Swagger para consumir o JSON gerado pelo MapOpenApi()
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "Cultiva API v1");
+        options.RoutePrefix = "swagger"; // Define a rota para acessar a UI (ex: /swagger)
+    });
 }
 
 app.UseCors("AllowAngular");
 app.UseHttpsRedirection();
+
+// ESSA LINHA É CRUCIAL: Habilita o serviço de arquivos estáticos
+app.UseStaticFiles();
+
+// A ORDEM ABAIXO É OBRIGATÓRIA.
+// UseAuthentication lê o token do header e popula o User (ClaimsPrincipal).
+// UseAuthorization usa o User populado para verificar as permissões.
+// Se inverter, o [Authorize] não encontra o usuário e rejeita tudo com 401.
 app.UseAuthentication();
 app.UseAuthorization();
+
 app.MapControllers();
 
 app.Run();
