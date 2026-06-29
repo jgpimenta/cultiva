@@ -18,6 +18,13 @@ public class AuthController : ControllerBase
         _logger = logger;
     }
 
+    [HttpGet("apenas-admin")]
+    [Authorize(Roles = "Administrador")]
+    public IActionResult ApenasAdmin()
+    {
+        return Ok(new { mensagem = "Você é administrador!" });
+    }
+
     /// <summary>
     /// Realiza login com um token ID do Google e retorna um JWT do Cultiva.
     /// Para obter um token de teste, use o Google OAuth2 Playground em
@@ -64,7 +71,7 @@ public class AuthController : ControllerBase
                      ?? User.FindFirst("sub")?.Value;
         var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value
                  ?? User.FindFirst("email")?.Value;
-        var nome = User.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value
+        var nome = User.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value[]
                 ?? User.FindFirst("name")?.Value;
         var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
 
