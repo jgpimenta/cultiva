@@ -4,15 +4,16 @@ using Cultiva.API.Infrastructure.Data.Context;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.OpenApi; // Necessário para AddOpenApi() e MapOpenApi()
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi; // Necessário para os tipos OpenApi.Models
 using Serilog;
+using Swashbuckle.AspNetCore.Swagger;
+using Swashbuckle.AspNetCore.SwaggerGen;
+using Swashbuckle.AspNetCore.SwaggerUI;
 using System.IO; // Necessário para File.Exists
 using System.Reflection; // Necessário para Assembly.GetExecutingAssembly() se for usar XML Comments
 using System.Text;
-using Swashbuckle.AspNetCore.SwaggerGen;
-using Swashbuckle.AspNetCore.Swagger;
-using Swashbuckle.AspNetCore.SwaggerUI;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -123,18 +124,11 @@ builder.Services.AddSwaggerGen(c =>
         Description = "Insira o token JWT assim: Bearer {seu_token}"
     });
 
-    //c.AddSecurityRequirement(new OpenApiSecurityRequirement
+    //c.AddSecurityRequirement(doc => new OpenApiSecurityRequirement
     //{
     //    {
-    //        new OpenApiSecurityScheme
-    //        {
-    //            Reference = new OpenApiReference
-    //            {
-    //                Type = ReferenceType.SecurityScheme,
-    //                Id = "Bearer"
-    //            }
-    //        },
-    //        Array.Empty<string>()
+    //        new OpenApiSecuritySchemeReference("Bearer"),
+    //        new List<string>()
     //    }
     //});
 });
