@@ -19,7 +19,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpGet("apenas-admin")]
-    //[Authorize(Roles = "Administrador")]
+    [Authorize(Roles = "Administrador")]
     public IActionResult ApenasAdmin()
     {
         return Ok(new { mensagem = "Você é administrador!" });
