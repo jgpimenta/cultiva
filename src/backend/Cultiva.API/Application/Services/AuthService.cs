@@ -4,9 +4,7 @@ using Cultiva.API.Domain.Enums;
 using Cultiva.API.Infrastructure.Auth;
 using Cultiva.API.Infrastructure.Data.Context;
 using Google.Apis.Auth;
-using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.EntityFrameworkCore;
-using System.Security.Claims;
 
 namespace Cultiva.API.Application.Services;
 
@@ -56,9 +54,7 @@ public class AuthService
         var usuario = await _context.Usuarios
             .IgnoreQueryFilters()
             .Include(u => u.Empresa)
-            .FirstOrDefaultAsync(u =>
-                u.GoogleId == payload.Subject ||
-                u.Email == payload.Email);
+            .FirstOrDefaultAsync(u => u.GoogleId == payload.Subject || u.Email == payload.Email);
 
         // ETAPA 3: Rejeitar contas desativadas explicitamente.
         if (usuario is not null && !usuario.Ativo)
