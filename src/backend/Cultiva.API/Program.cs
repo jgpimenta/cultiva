@@ -4,16 +4,15 @@ using Cultiva.API.Infrastructure.Data.Context;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.OpenApi; // Necessário para AddOpenApi() e MapOpenApi()
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi; // Necessário para os tipos OpenApi.Models
 using Serilog;
-using Swashbuckle.AspNetCore.Swagger;
-using Swashbuckle.AspNetCore.SwaggerGen;
-using Swashbuckle.AspNetCore.SwaggerUI;
 using System.IO; // Necessário para File.Exists
 using System.Reflection; // Necessário para Assembly.GetExecutingAssembly() se for usar XML Comments
 using System.Text;
+using Swashbuckle.AspNetCore.SwaggerGen;
+using Swashbuckle.AspNetCore.Swagger;
+using Swashbuckle.AspNetCore.SwaggerUI;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -101,10 +100,7 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer(); // Necessário para o OpenAPI
 
 // Configuração do OpenAPI nativo do .NET
-//builder.Services.AddOpenApi(options =>
-//{
-//    options.AddAuthenticationSchemes();
-//});
+builder.Services.AddOpenApi();
 
 builder.Services.AddSwaggerGen(c =>
 {
@@ -127,17 +123,19 @@ builder.Services.AddSwaggerGen(c =>
         Description = "Insira o token JWT assim: Bearer {seu_token}"
     });
 
-    // 2. Aplicar o requisito de segurança para usar o esquema "Bearer"
-    //c.AddSecurityRequirement(doc => new OpenApiSecurityRequirement
+    //c.AddSecurityRequirement(new OpenApiSecurityRequirement
     //{
     //    {
-    //        new OpenApiSecuritySchemeReference("Bearer"),
-    //        new List<string>()
+    //        new OpenApiSecurityScheme
+    //        {
+    //            Reference = new OpenApiReference
+    //            {
+    //                Type = ReferenceType.SecurityScheme,
+    //                Id = "Bearer"
+    //            }
+    //        },
+    //        Array.Empty<string>()
     //    }
-    //});
-    //c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
-    //{
-    //    [new OpenApiSecuritySchemeReference("bearer", document)] = []
     //});
 });
 
