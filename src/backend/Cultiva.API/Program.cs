@@ -135,10 +135,10 @@ builder.Services.AddSwaggerGen(c =>
     //        new List<string>()
     //    }
     //});
-    c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
-    {
-        [new OpenApiSecuritySchemeReference("bearer", document)] = []
-    });
+    //c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    //{
+    //    [new OpenApiSecuritySchemeReference("bearer", document)] = []
+    //});
 });
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
