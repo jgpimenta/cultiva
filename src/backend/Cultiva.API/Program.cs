@@ -124,13 +124,13 @@ builder.Services.AddSwaggerGen(c =>
         Description = "Insira o token JWT assim: Bearer {seu_token}"
     });
 
-    //c.AddSecurityRequirement(doc => new OpenApiSecurityRequirement
-    //{
-    //    {
-    //        new OpenApiSecuritySchemeReference("Bearer"),
-    //        new List<string>()
-    //    }
-    //});
+    c.AddSecurityRequirement(doc => new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecuritySchemeReference("Bearer"),
+            new List<string>()
+        }
+    });
 });
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
