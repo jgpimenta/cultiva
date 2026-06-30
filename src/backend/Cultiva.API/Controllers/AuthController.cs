@@ -1,6 +1,7 @@
 ﻿using Cultiva.API.Application.DTOs.Auth;
 using Cultiva.API.Application.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Cultiva.API.Controllers;
@@ -97,5 +98,38 @@ public class AuthController : ControllerBase
     public IActionResult SomenteAdministrador()
     {
         return Ok(new { mensagem = "Acesso confirmado. Você é Administrador." });
+    }
+
+    // --- NOVO ENDPOINT para registro com outros emails ---
+    [HttpPost("register-outros-emails")]
+    public async Task<IActionResult> Register([FromBody] RegistroRequest request)
+    {
+        _logger.LogInformation("Tentativa de registro de novo usuário: {Email}", request.Email);
+
+        var authResponse = await _authService.RegistroUsuarioAsync(request);
+
+        if (authResponse == null)
+        {
+            // Isso pode ser um e-mail já existente ou outra falha de registro
+            return BadRequest("Não foi possível registrar o usuário. O e-mail pode já estar em uso.");
+        }
+
+        return Ok(authResponse);
+    }
+
+    // --- NOVO ENDPOINT para login com outros emails ---
+    [HttpPost("login-outros-emails")]
+    public async Task<IActionResult> LocalLogin([FromBody] LoginEmailRequest request)
+    {
+        _logger.LogInformation("Tentativa de login local para usuário: {Email}", request.Email);
+
+        var authResponse = await _authService.OutrosLoginAsync(request);
+
+        if (authResponse == null)
+        {
+            return Unauthorized("Credenciais inválidas ou usuário não encontrado.");
+        }
+
+        return Ok(authResponse);
     }
 }

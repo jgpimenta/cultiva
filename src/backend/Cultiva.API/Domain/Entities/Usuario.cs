@@ -9,6 +9,9 @@ public class Usuario : BaseEntity
     public string CPF { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
 
+    public string? PasswordHash { get; set; } // Pode ser nulo para logins externos
+    public bool IsExternalLogin { get; set; } = false; // Indica se o login é externo (Google, etc.)
+
     public string? Departamento { get; set; }
     public string? Cargo { get; set; }
     public string? RG { get; set; }

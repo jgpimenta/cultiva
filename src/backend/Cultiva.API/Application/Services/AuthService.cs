@@ -4,7 +4,9 @@ using Cultiva.API.Domain.Enums;
 using Cultiva.API.Infrastructure.Auth;
 using Cultiva.API.Infrastructure.Data.Context;
 using Google.Apis.Auth;
+using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace Cultiva.API.Application.Services;
 
@@ -86,7 +88,7 @@ public class AuthService
                 // CPF vazio — preenchido pelo usuário ao completar o perfil
                 CPF = string.Empty,
                 // Role padrão para novos usuários
-                TipoUsuario = TipoUsuario.Produtor,
+                TipoUsuario = TipoUsuario.Visualizador,
                 Genero = Genero.PrefiroNaoInformar
             };
 
@@ -120,8 +122,7 @@ public class AuthService
         }
 
         // ETAPA 6: Gerar o JWT da aplicação Cultiva.
-        var token = _jwtTokenService.GerarToken(
-            usuario.Id, usuario.Email, usuario.Nome, usuario.TipoUsuario);
+        var token = _jwtTokenService.GerarToken(usuario.Id, usuario.Email, usuario.Nome, usuario.TipoUsuario);
 
         var expiracao = _jwtTokenService.CalcularExpiracao();
 
@@ -142,5 +143,64 @@ public class AuthService
                 PrecisaCompletarPerfil = string.IsNullOrEmpty(usuario.CPF)
             }
         };
+    }
+
+    // --- NOVO MÉTODO para Registro de Usuário Local ---
+    public async Task<AuthResponseDto> RegistroUsuarioAsync(RegistroRequest request)
+    {
+        // 1. Verificar se o usuário já existe
+        var existingUser = await _context.Usuarios.FirstOrDefaultAsync(u => u.Email == request.Email);
+        if (existingUser != null)
+        {
+            _logger.LogWarning("Tentativa de registro com e-mail já existente: {Email}", request.Email);
+            return null; // Ou lançar uma exceção específica
+        }
+
+        // 2. Hash da senha (MUITO IMPORTANTE!)
+        // Use uma biblioteca de hashing de senhas segura, como BCrypt.Net ou ASP.NET Core Identity's PasswordHasher
+        // Por simplicidade, vou usar um placeholder, mas você DEVE implementar um hashing seguro.
+        var passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password); // Exemplo com BCrypt.Net
+
+        // 3. Criar novo usuário
+        var usuario = new Usuario
+        {
+            Nome = request.Nome,
+            Email = request.Email,
+            PasswordHash = passwordHash,
+            TipoUsuario = TipoUsuario.Visualizador,
+            CPF = string.Empty, // Role padrão para novos registros
+            Genero = Genero.PrefiroNaoInformar,
+            IsExternalLogin = false // Indica que o login é local (não externo)
+        };
+
+        _context.Usuarios.Add(usuario);
+        await _context.SaveChangesAsync();
+        _logger.LogInformation("Novo usuário local registrado: {Email}", usuario.Email);
+
+        var token = _jwtTokenService.GerarToken(usuario.Id, usuario.Email, usuario.Nome, usuario.TipoUsuario);
+        return new AuthResponseDto { Token = token };
+    }
+
+    // --- NOVO MÉTODO para Login de Usuário Local ---
+    public async Task<AuthResponseDto> OutrosLoginAsync(LoginEmailRequest request)
+    {
+        var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Email == request.Email);
+
+        if (usuario == null || usuario.IsExternalLogin)
+        {
+            _logger.LogWarning("Tentativa de login local para e-mail não encontrado ou externo: {Email}", request.Email);
+            return null; // Usuário não encontrado ou é um login externo
+        }
+
+        // 1. Verificar a senha (MUITO IMPORTANTE!)
+        // Use a mesma biblioteca de hashing para verificar a senha
+        if (!BCrypt.Net.BCrypt.Verify(request.Password, usuario.PasswordHash)) // Exemplo com BCrypt.Net
+        {
+            _logger.LogWarning("Tentativa de login local com senha inválida para: {Email}", request.Email);
+            return null; // Senha inválida
+        }
+
+        var token = _jwtTokenService.GerarToken(usuario.Id, usuario.Email, usuario.Nome, usuario.TipoUsuario);
+        return new AuthResponseDto { Token = token };
     }
 }
