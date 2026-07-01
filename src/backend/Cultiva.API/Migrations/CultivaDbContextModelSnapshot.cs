@@ -707,7 +707,7 @@ namespace Cultiva.API.Migrations
                     b.Property<string>("Instagram")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<bool>("IsExternalLogin")
+                    b.Property<bool>("IsLoginExterno")
                         .HasColumnType("bit");
 
                     b.Property<string>("Linkedin")
