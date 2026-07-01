@@ -1,19 +1,18 @@
 ﻿using Cultiva.API.Application.DTOs.Auth;
 using Cultiva.API.Application.Services;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Cultiva.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class AuthController : ControllerBase
+public class AutenticacaoController : ControllerBase
 {
-    private readonly AuthService _authService;
-    private readonly ILogger<AuthController> _logger;
+    private readonly AutenticacaoService _authService;
+    private readonly ILogger<AutenticacaoController> _logger;
 
-    public AuthController(AuthService authService, ILogger<AuthController> logger)
+    public AutenticacaoController(AutenticacaoService authService, ILogger<AutenticacaoController> logger)
     {
         _authService = authService;
         _logger = logger;
@@ -33,10 +32,10 @@ public class AuthController : ControllerBase
     /// </summary>
     [HttpPost("login/google")]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(AutenticacaoResponseDTO), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> LoginComGoogle([FromBody] GoogleLoginRequestDto request)
+    public async Task<IActionResult> LoginComGoogle([FromBody] GoogleLoginRequestDTO request)
     {
         if (string.IsNullOrWhiteSpace(request.GoogleIdToken))
             return BadRequest(new { mensagem = "O token do Google é obrigatório." });
@@ -55,6 +54,25 @@ public class AuthController : ControllerBase
             _logger.LogError(ex, "Erro inesperado no login com Google.");
             return StatusCode(500, new { mensagem = "Erro interno. Tente novamente em instantes." });
         }
+    }
+
+    [HttpPost("login/externo")]
+    [ProducesResponseType(typeof(AutenticacaoResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> LoginComExterno([FromBody] ExternoLoginRequestDto request)
+    {
+        _logger.LogInformation("Tentativa de registro de novo usuário com email externo: {Email}", request.Email);
+
+        var authResponse = await _authService.LoginComExternoAsync(request);
+
+        if (authResponse == null)
+        {
+            // Isso pode ser um e-mail já existente ou outra falha de registro
+            return BadRequest("Não foi possível registrar o usuário. O e-mail pode já estar em uso.");
+        }
+
+        return Ok(authResponse);
     }
 
     /// <summary>
@@ -100,9 +118,11 @@ public class AuthController : ControllerBase
         return Ok(new { mensagem = "Acesso confirmado. Você é Administrador." });
     }
 
+
+
     // --- NOVO ENDPOINT para registro com outros emails ---
-    [HttpPost("register-outros-emails")]
-    public async Task<IActionResult> Register([FromBody] RegistroRequest request)
+    [HttpPost("registrar-outros-emails")]
+    public async Task<IActionResult> Register([FromBody] ExternoLoginRequestDto request)
     {
         _logger.LogInformation("Tentativa de registro de novo usuário: {Email}", request.Email);
 
@@ -119,7 +139,7 @@ public class AuthController : ControllerBase
 
     // --- NOVO ENDPOINT para login com outros emails ---
     [HttpPost("login-outros-emails")]
-    public async Task<IActionResult> LocalLogin([FromBody] LoginEmailRequest request)
+    public async Task<IActionResult> LocalLogin([FromBody] ExternoLoginRequestDto request)
     {
         _logger.LogInformation("Tentativa de login local para usuário: {Email}", request.Email);
 

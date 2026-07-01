@@ -2,7 +2,7 @@
 
 namespace Cultiva.API.Application.DTOs.Auth
 {
-    public class RegistroRequest
+    public class ExternoLoginRequestDto
     {
         [Required(ErrorMessage = "O e-mail é obrigatório.")]
         [EmailAddress(ErrorMessage = "Formato de e-mail inválido.")]
@@ -13,15 +13,5 @@ namespace Cultiva.API.Application.DTOs.Auth
         public string Password { get; set; }
 
         public string Nome { get; set; } = string.Empty;
-    }
-
-    public class LoginEmailRequest
-    {
-        [Required(ErrorMessage = "O e-mail é obrigatório.")]
-        [EmailAddress(ErrorMessage = "Formato de e-mail inválido.")]
-        public string Email { get; set; }
-
-        [Required(ErrorMessage = "A senha é obrigatória.")]
-        public string Password { get; set; }
     }
 }

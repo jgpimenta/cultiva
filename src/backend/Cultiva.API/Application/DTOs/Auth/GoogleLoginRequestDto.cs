@@ -1,6 +1,6 @@
 ﻿namespace Cultiva.API.Application.DTOs.Auth;
 
-public class GoogleLoginRequestDto
+public class GoogleLoginRequestDTO
 {
     /// <summary>
     /// Token ID retornado pelo Google após o usuário fazer login.

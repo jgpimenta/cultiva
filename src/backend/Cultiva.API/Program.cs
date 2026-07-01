@@ -94,7 +94,7 @@ builder.Services.AddAuthorization(options =>
 
 // ─── Serviços da Aplicação ───────────────────────────────────────────────────
 builder.Services.AddScoped<JwtTokenService>();
-builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<AutenticacaoService>();
 
 // ─── Controllers e OpenAPI ──────────────────────────────────────────────────
 builder.Services.AddControllers();
