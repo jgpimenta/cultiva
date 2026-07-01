@@ -1,4 +1,6 @@
-﻿namespace Cultiva.API.Application.DTOs.Auth;
+﻿using Cultiva.API.Domain.Enums;
+
+namespace Cultiva.API.Application.DTOs.Auth;
 
 public class AutenticacaoResponseDTO
 {
@@ -13,7 +15,7 @@ public class UsuarioAutenticadoDTO
     public string Nome { get; set; } = string.Empty;
     public string? NomeSocial { get; set; }
     public string Email { get; set; } = string.Empty;
-    public string TipoUsuario { get; set; } = string.Empty;
+    public TipoUsuario TipoUsuario { get; set; }
     public string? AvatarUrl { get; set; }
     public bool PrecisaCompletarPerfil { get; set; } 
 }

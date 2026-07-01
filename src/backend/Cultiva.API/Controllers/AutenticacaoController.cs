@@ -56,6 +56,26 @@ public class AutenticacaoController : ControllerBase
         }
     }
 
+    [HttpPost("cadastro/externo")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(AutenticacaoResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> CadastroComExterno([FromBody] ExternoLoginRequestDto request)
+    {
+        _logger.LogInformation("Tentativa de registro de novo usuário com email externo: {Email}", request.Email);
+
+        var authResponse = await _authService.CadastroEmailExternoAsync(request);
+
+        if (authResponse == null)
+        {
+            // Isso pode ser um e-mail já existente ou outra falha de registro
+            return BadRequest("Não foi possível registrar o usuário. O e-mail pode já estar em uso.");
+        }
+
+        return Ok(authResponse);
+    }
+
     [HttpPost("login/externo")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(AutenticacaoResponseDTO), StatusCodes.Status200OK)]
@@ -63,14 +83,14 @@ public class AutenticacaoController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> LoginComExterno([FromBody] ExternoLoginRequestDto request)
     {
-        _logger.LogInformation("Tentativa de registro de novo usuário com email externo: {Email}", request.Email);
+        _logger.LogInformation("Tentativa de login de novo usuário com email externo: {Email}", request.Email);
 
-        var authResponse = await _authService.LoginComExternoAsync(request);
+        var authResponse = await _authService.LoginEmailExternoAsync(request);
 
         if (authResponse == null)
         {
             // Isso pode ser um e-mail já existente ou outra falha de registro
-            return BadRequest("Não foi possível registrar o usuário. O e-mail pode já estar em uso.");
+            return BadRequest("Não foi possível fazer o login do usuário. O e-mail pode já estar em uso.");
         }
 
         return Ok(authResponse);
@@ -117,38 +137,5 @@ public class AutenticacaoController : ControllerBase
     public IActionResult SomenteAdministrador()
     {
         return Ok(new { mensagem = "Acesso confirmado. Você é Administrador." });
-    }
-
-    // --- NOVO ENDPOINT para registro com outros emails ---
-    [HttpPost("registrar-outros-emails")]
-    public async Task<IActionResult> Register([FromBody] ExternoLoginRequestDto request)
-    {
-        _logger.LogInformation("Tentativa de registro de novo usuário: {Email}", request.Email);
-
-        var authResponse = await _authService.RegistroUsuarioAsync(request);
-
-        if (authResponse == null)
-        {
-            // Isso pode ser um e-mail já existente ou outra falha de registro
-            return BadRequest("Não foi possível registrar o usuário. O e-mail pode já estar em uso.");
-        }
-
-        return Ok(authResponse);
-    }
-
-    // --- NOVO ENDPOINT para login com outros emails ---
-    [HttpPost("login-outros-emails")]
-    public async Task<IActionResult> LocalLogin([FromBody] ExternoLoginRequestDto request)
-    {
-        _logger.LogInformation("Tentativa de login local para usuário: {Email}", request.Email);
-
-        var authResponse = await _authService.OutrosLoginAsync(request);
-
-        if (authResponse == null)
-        {
-            return Unauthorized("Credenciais inválidas ou usuário não encontrado.");
-        }
-
-        return Ok(authResponse);
     }
 }

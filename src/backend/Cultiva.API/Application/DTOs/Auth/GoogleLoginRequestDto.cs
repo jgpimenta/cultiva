@@ -1,4 +1,6 @@
-﻿namespace Cultiva.API.Application.DTOs.Auth;
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace Cultiva.API.Application.DTOs.Auth;
 
 public class GoogleLoginRequestDTO
 {
@@ -9,5 +11,7 @@ public class GoogleLoginRequestDTO
     /// Para testes via Swagger, use o OAuth2 Playground do Google
     /// em developers.google.com/oauthplayground para obter um token válido.
     /// </summary>
+    [Required(ErrorMessage = "O token do Google é obrigatório.")]
+    [StringLength(2000, MinimumLength = 10)]
     public string GoogleIdToken { get; set; } = string.Empty;
 }

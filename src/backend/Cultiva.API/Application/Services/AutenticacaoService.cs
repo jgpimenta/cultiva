@@ -129,101 +129,20 @@ public class AutenticacaoService
                 Nome = usuario.Nome,
                 NomeSocial = string.IsNullOrEmpty(usuario.NomeSocial) ? null : usuario.NomeSocial,
                 Email = usuario.Email,
-                TipoUsuario = usuario.TipoUsuario.ToString(),
+                TipoUsuario = usuario.TipoUsuario,
                 AvatarUrl = usuario.AvatarUrl,
                 // Se CPF ainda não foi preenchido, sinaliza para o frontend
                 PrecisaCompletarPerfil = string.IsNullOrEmpty(usuario.CPF)
             }
         };
     }
-    public async Task<AutenticacaoResponseDTO> LoginComExternoAsync(ExternoLoginRequestDto request)
-    {
-        bool usuarioexiste = false;
-        bool usuarioativo = false;
-        bool usuariosenhacorreta = false;
 
-        var usuario = await _context.Usuarios.IgnoreQueryFilters().Include(u => u.Empresa).FirstOrDefaultAsync(u => u.Email == request.Email);
-
-        // ETAPA 2: Rejeitar contas desativadas explicitamente.
-        if (usuario is not null)
-        {
-            usuarioexiste = true;
-            if (usuario.Ativo) usuarioativo = true;
-            if (BCrypt.Net.BCrypt.Verify(request.Password, usuario.PasswordHash)) // Exemplo com BCrypt.Net
-            {
-                usuariosenhacorreta = true;
-            }
-        }
-
-        // ETAPA 3: Criar conta no primeiro acesso.
-        if (!usuarioexiste)
-        {
-            _logger.LogInformation("Primeiro acesso de {Email}. Criando conta.", request.Email);
-
-            usuario = new Usuario
-            {
-                Nome = request.Nome,
-                NomeSocial = string.Empty,
-                Email = request.Email,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
-                CPF = string.Empty,
-                TipoUsuario = TipoUsuario.Visualizador,
-                IsLoginExterno = false,
-                Genero = Genero.PrefiroNaoInformar
-            };
-
-            _context.Usuarios.Add(usuario);
-            await _context.SaveChangesAsync();
-            _logger.LogInformation("Novo usuário local registrado: {Email}", usuario.Email);
-
-            var token = _jwtTokenService.GerarToken(usuario.Id, usuario.Email, usuario.Nome, usuario.TipoUsuario);
-            return new AutenticacaoResponseDTO { Token = token };
-        }
-        else
-        {
-            if (!usuarioativo)
-            {
-                _logger.LogWarning("Tentativa de login de usuário desativado: {Email}", request.Email);
-                throw new UnauthorizedAccessException("Conta desativada. Entre em contato com o administrador.");
-            };
-
-            if(!usuariosenhacorreta)
-            {
-                _logger.LogWarning("Tentativa de login com senha inválida para: {Email}", request.Email);
-                throw new UnauthorizedAccessException("Senha inválida.");
-            }
-            else
-            {
-                await _context.SaveChangesAsync();
-
-                var token = _jwtTokenService.GerarToken(usuario.Id, usuario.Email, usuario.Nome, usuario.TipoUsuario);
-                var expiracao = _jwtTokenService.CalcularExpiracao();
-                return new AutenticacaoResponseDTO
-                {
-                    Token = token,
-                    Expiracao = expiracao,
-                    Usuario = new UsuarioAutenticadoDTO
-                    {
-                        Id = usuario.Id,
-                        Nome = usuario.Nome,
-                        NomeSocial = string.IsNullOrEmpty(usuario.NomeSocial) ? null : usuario.NomeSocial,
-                        Email = usuario.Email,
-                        TipoUsuario = usuario.TipoUsuario.ToString(),
-                        AvatarUrl = usuario.AvatarUrl,
-                        PrecisaCompletarPerfil = true
-                    }
-                };
-            }
-        }
-    }
-
-
-    // --- NOVO MÉTODO para Registro de Usuário Local ---
-    public async Task<AutenticacaoResponseDTO> RegistroUsuarioAsync(ExternoLoginRequestDto request)
+    // --- NOVO MÉTODO para cadastro de usuário 'não google' ---
+    public async Task<AutenticacaoResponseDTO> CadastroEmailExternoAsync(ExternoLoginRequestDto request)
     {
         // 1. Verificar se o usuário já existe
-        var existingUser = await _context.Usuarios.FirstOrDefaultAsync(u => u.Email == request.Email);
-        if (existingUser != null)
+        var usuarioExiste = await _context.Usuarios.AnyAsync(u => u.Email == request.Email);
+        if (usuarioExiste)
         {
             _logger.LogWarning("Tentativa de registro com e-mail já existente: {Email}", request.Email);
             throw new UnauthorizedAccessException("Tentativa de registro com e-mail já existente.");
@@ -240,10 +159,11 @@ public class AutenticacaoService
             Nome = request.Nome,
             Email = request.Email,
             PasswordHash = passwordHash,
+            EmailConfirmado = false, // Pode ser alterado para true se você implementar confirmação de e-mail
             TipoUsuario = TipoUsuario.Visualizador,
             CPF = string.Empty, // Role padrão para novos registros
             Genero = Genero.PrefiroNaoInformar,
-            IsLoginExterno = false // Indica que o login é local (não externo)
+            IsLoginExterno = true // Indica que o login é local (não externo)
         };
 
         _context.Usuarios.Add(usuario);
@@ -251,11 +171,15 @@ public class AutenticacaoService
         _logger.LogInformation("Novo usuário local registrado: {Email}", usuario.Email);
 
         var token = _jwtTokenService.GerarToken(usuario.Id, usuario.Email, usuario.Nome, usuario.TipoUsuario);
+
+        // Enviar email com link de confirmação
+        //await _emailService.EnviarConfirmacaoAsync(usuario.Email, usuario.TokenConfirmacaoEmail);
+
         return new AutenticacaoResponseDTO { Token = token };
     }
 
     // --- NOVO MÉTODO para Login de Usuário Local ---
-    public async Task<AutenticacaoResponseDTO> OutrosLoginAsync(ExternoLoginRequestDto request)
+    public async Task<AutenticacaoResponseDTO> LoginEmailExternoAsync(ExternoLoginRequestDto request)
     {
         var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Email == request.Email);
 
