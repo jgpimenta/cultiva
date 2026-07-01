@@ -10,7 +10,7 @@ public class Usuario : BaseEntity
     public string Email { get; set; } = string.Empty;
 
     public string? PasswordHash { get; set; } // Pode ser nulo para logins externos
-    public bool IsLoginExterno { get; set; } = false; // Indica se o login é externo (Google, etc.)
+    public bool IsLoginExterno1 { get; set; } = false; // Indica se o login é externo (Google, etc.)
 
     public string? Departamento { get; set; }
     public string? Cargo { get; set; }
