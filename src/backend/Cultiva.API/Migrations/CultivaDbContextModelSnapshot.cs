@@ -691,6 +691,9 @@ namespace Cultiva.API.Migrations
                         .HasMaxLength(254)
                         .HasColumnType("nvarchar(254)");
 
+                    b.Property<bool>("EmailConfirmado")
+                        .HasColumnType("bit");
+
                     b.Property<Guid?>("EmpresaId")
                         .HasColumnType("uniqueidentifier");
 
