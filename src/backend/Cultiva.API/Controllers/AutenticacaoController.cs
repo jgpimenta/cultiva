@@ -52,7 +52,7 @@ public class AutenticacaoController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Erro inesperado no login com Google.");
-            return StatusCode(500, new { mensagem = "Erro interno. Tente novamente em instantes." });
+            return StatusCode(500, new { mensagem = ex.Message });
         }
     }
 
@@ -118,8 +118,6 @@ public class AutenticacaoController : ControllerBase
     {
         return Ok(new { mensagem = "Acesso confirmado. Você é Administrador." });
     }
-
-
 
     // --- NOVO ENDPOINT para registro com outros emails ---
     [HttpPost("registrar-outros-emails")]

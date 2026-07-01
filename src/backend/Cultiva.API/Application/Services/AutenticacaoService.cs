@@ -117,7 +117,6 @@ public class AutenticacaoService
 
         // ETAPA 6: Gerar o JWT da aplicação Cultiva.
         var token = _jwtTokenService.GerarToken(usuario.Id, usuario.Email, usuario.Nome, usuario.TipoUsuario);
-
         var expiracao = _jwtTokenService.CalcularExpiracao();
 
         return new AutenticacaoResponseDTO
@@ -128,8 +127,7 @@ public class AutenticacaoService
             {
                 Id = usuario.Id,
                 Nome = usuario.Nome,
-                NomeSocial = string.IsNullOrEmpty(usuario.NomeSocial)
-                    ? null : usuario.NomeSocial,
+                NomeSocial = string.IsNullOrEmpty(usuario.NomeSocial) ? null : usuario.NomeSocial,
                 Email = usuario.Email,
                 TipoUsuario = usuario.TipoUsuario.ToString(),
                 AvatarUrl = usuario.AvatarUrl,
