@@ -606,6 +606,41 @@ namespace Cultiva.API.Migrations
                     b.ToTable("ProjetoUsuario", (string)null);
                 });
 
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.RegistroLogin", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("DtLogin")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DtLogout")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("IpAddress")
+                        .IsRequired()
+                        .HasMaxLength(45)
+                        .HasColumnType("nvarchar(45)");
+
+                    b.Property<string>("Observacoes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DtLogin");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("RegistroLogin", (string)null);
+                });
+
             modelBuilder.Entity("Cultiva.API.Domain.Entities.SalicProjeto", b =>
                 {
                     b.Property<Guid>("Id")
@@ -902,6 +937,17 @@ namespace Cultiva.API.Migrations
                     b.Navigation("Usuario");
                 });
 
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.RegistroLogin", b =>
+                {
+                    b.HasOne("Cultiva.API.Domain.Entities.Usuario", "Usuario")
+                        .WithMany("UsuariosLogins")
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
+                });
+
             modelBuilder.Entity("Cultiva.API.Domain.Entities.Usuario", b =>
                 {
                     b.HasOne("Cultiva.API.Domain.Entities.Cidade", null)
@@ -956,6 +1002,8 @@ namespace Cultiva.API.Migrations
                     b.Navigation("ProjetoUsuarios");
 
                     b.Navigation("ResponsavelAtividades");
+
+                    b.Navigation("UsuariosLogins");
                 });
 #pragma warning restore 612, 618
         }
