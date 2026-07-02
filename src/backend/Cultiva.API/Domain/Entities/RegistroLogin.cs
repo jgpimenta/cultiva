@@ -9,7 +9,6 @@
         public DateTime? DtLogout { get; set; }
         public string? Observacoes { get; set; }
 
-        // Navegação
         public Usuario? Usuario { get; set; } = null;
     }
 }
