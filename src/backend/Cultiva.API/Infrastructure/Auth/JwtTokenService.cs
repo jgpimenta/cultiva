@@ -17,8 +17,7 @@ public class JwtTokenService
 
     public string GerarToken(Guid usuarioId, string email, string nome, TipoUsuario tipoUsuario)
     {
-        var secretKey = _configuration["Jwt:SecretKey"]
-            ?? throw new InvalidOperationException("Jwt:SecretKey não configurada.");
+        var secretKey = _configuration["Jwt:SecretKey"] ?? throw new InvalidOperationException("Jwt:SecretKey não configurada.");
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
@@ -40,8 +39,7 @@ public class JwtTokenService
                 ClaimValueTypes.Integer64)
         };
 
-        var expiracao = DateTime.UtcNow.AddHours(
-            int.Parse(_configuration["Jwt:ExpirationHours"] ?? "8"));
+        var expiracao = DateTime.UtcNow.AddHours(int.Parse(_configuration["Jwt:ExpirationHours"] ?? "8"));
 
         var token = new JwtSecurityToken(
             issuer: _configuration["Jwt:Issuer"],

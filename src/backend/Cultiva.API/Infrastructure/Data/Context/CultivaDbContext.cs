@@ -18,6 +18,7 @@ public class CultivaDbContext : DbContext
     public DbSet<ProjetoEvento> Eventos => Set<ProjetoEvento>();
     public DbSet<Cidade> Cidades => Set<Cidade>();
     public DbSet<IndicadorCidade> IndicadorCidades => Set<IndicadorCidade>();
+    public DbSet<RegistroLogin> RegistroLogins => Set<RegistroLogin>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
