@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Cultiva.API.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("corinthians/[controller]")]
 public class AutenticacaoController : ControllerBase
 {
     private readonly AutenticacaoService _authService;
