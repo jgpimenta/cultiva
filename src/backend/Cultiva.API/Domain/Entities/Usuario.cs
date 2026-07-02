@@ -34,4 +34,72 @@ public class Usuario : BaseEntity
     public ICollection<ProjetoUsuario> ProjetoUsuarios { get; set; } = new List<ProjetoUsuario>();
     public ICollection<ProjetoAtividade> ResponsavelAtividades { get; set; } = new List<ProjetoAtividade>();
     public ICollection<RegistroLogin> UsuariosLogins { get; set; } = new List<RegistroLogin>();
+
+    // Métodos de Negócio
+    public void ConfirmarEmail()
+    {
+        if (!EmailConfirmado)
+        {
+            EmailConfirmado = true;
+            // Aqui você poderia adicionar lógica para registrar a data de confirmação, etc.
+        }
+    }
+
+    /// <summary>
+    /// Define ou atualiza o hash da senha do usuário.
+    /// Marca o usuário como não sendo de login externo se uma senha for definida.
+    /// </summary>
+    /// <param name="passwordHash">O hash da nova senha.</param>
+    public void DefinirSenha(string passwordHash)
+    {
+        if (string.IsNullOrWhiteSpace(passwordHash))
+        {
+            throw new ArgumentException("O hash da senha não pode ser nulo ou vazio.", nameof(passwordHash));
+        }
+        PasswordHash = passwordHash;
+        IsLoginExterno = true; // Se tem senha, não é email do Google é externo
+    }
+
+    /// <summary>
+    /// Associa um Google ID ao usuário.
+    /// Marca o usuário como sendo de login externo.
+    /// </summary>
+    /// <param name="googleId">O ID do Google a ser associado.</param>
+    public void AssociarGoogleId(string googleId)
+    {
+        if (string.IsNullOrWhiteSpace(googleId))
+        {
+            throw new ArgumentException("O Google ID não pode ser nulo ou vazio.", nameof(googleId));
+        }
+        GoogleId = googleId;
+        IsLoginExterno = false; // Se associou Google ID, usa email do google, não é login externo
+    }
+
+    public void DefinirTipoUsuario(TipoUsuario tipo)
+    {
+        TipoUsuario = tipo;
+    }
+
+    public void AdicionarProjeto(ProjetoUsuario projetoUsuario)
+    {
+        if (projetoUsuario == null)
+        {
+            throw new ArgumentNullException(nameof(projetoUsuario));
+        }
+        ProjetoUsuarios.Add(projetoUsuario);
+    }
+
+    public void AtualizarAvatar(string? avatarUrl)
+    {
+        AvatarUrl = avatarUrl;
+    }
+
+    public void RegistrarLogin(RegistroLogin registroLogin)
+    {
+        if (registroLogin == null)
+        {
+            throw new ArgumentNullException(nameof(registroLogin));
+        }
+        UsuariosLogins.Add(registroLogin);
+    }
 }

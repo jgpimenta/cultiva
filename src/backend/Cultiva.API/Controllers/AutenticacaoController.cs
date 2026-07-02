@@ -6,15 +6,15 @@ using Microsoft.AspNetCore.Mvc;
 namespace Cultiva.API.Controllers;
 
 [ApiController]
-[Route("corinthians/[controller]")]
+[Route("api/[controller]")]
 public class AutenticacaoController : ControllerBase
 {
-    private readonly AutenticacaoService _authService;
+    private readonly AutenticacaoService _autenticacaoService;
     private readonly ILogger<AutenticacaoController> _logger;
 
-    public AutenticacaoController(AutenticacaoService authService, ILogger<AutenticacaoController> logger)
+    public AutenticacaoController(AutenticacaoService autenticacaoService, ILogger<AutenticacaoController> logger)
     {
-        _authService = authService;
+        _autenticacaoService = autenticacaoService;
         _logger = logger;
     }
 
@@ -42,7 +42,7 @@ public class AutenticacaoController : ControllerBase
 
         try
         {
-            var resultado = await _authService.LoginComGoogleAsync(request.GoogleIdToken);
+            var resultado = await _autenticacaoService.LoginComGoogleAsync(request.GoogleIdToken);
             return Ok(resultado);
         }
         catch (UnauthorizedAccessException ex)
@@ -65,7 +65,7 @@ public class AutenticacaoController : ControllerBase
     {
         _logger.LogInformation("Tentativa de registro de novo usuário com email externo: {Email}", request.Email);
 
-        var authResponse = await _authService.CadastroEmailExternoAsync(request);
+        var authResponse = await _autenticacaoService.CadastroEmailExternoAsync(request);
 
         if (authResponse == null)
         {
@@ -85,7 +85,7 @@ public class AutenticacaoController : ControllerBase
     {
         _logger.LogInformation("Tentativa de login de novo usuário com email externo: {Email}", request.Email);
 
-        var authResponse = await _authService.LoginEmailExternoAsync(request);
+        var authResponse = await _autenticacaoService.LoginEmailExternoAsync(request);
 
         if (authResponse == null)
         {
