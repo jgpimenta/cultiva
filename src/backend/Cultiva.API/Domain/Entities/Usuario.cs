@@ -33,4 +33,5 @@ public class Usuario : BaseEntity
     public Empresa? Empresa { get; set; }
     public ICollection<ProjetoUsuario> ProjetoUsuarios { get; set; } = new List<ProjetoUsuario>();
     public ICollection<ProjetoAtividade> ResponsavelAtividades { get; set; } = new List<ProjetoAtividade>();
+    public ICollection<RegistroLogin> UsuariosLogins { get; set; } = new List<RegistroLogin>();
 }
