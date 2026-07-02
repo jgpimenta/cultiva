@@ -8,6 +8,7 @@
         public DateTime? DtLogin { get; set; }
         public DateTime? DtLogout { get; set; }
         public string? Observacoes { get; set; }
+        public string? Observacoes2 { get; set; }
 
         public Usuario? Usuario { get; set; } = null;
     }
