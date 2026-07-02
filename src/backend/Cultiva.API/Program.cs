@@ -2,6 +2,7 @@ using Cultiva.API.Application.Services;
 using Cultiva.API.Infrastructure.Auth;
 using Cultiva.API.Infrastructure.Data.Context;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.OpenApi; // Necessário para AddOpenApi() e MapOpenApi()
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -12,6 +13,7 @@ using Swashbuckle.AspNetCore.Swagger;
 using Swashbuckle.AspNetCore.SwaggerGen;
 using Swashbuckle.AspNetCore.SwaggerUI;
 using System.IO; // Necessário para File.Exists
+using System.Net;
 using System.Reflection; // Necessário para Assembly.GetExecutingAssembly() se for usar XML Comments
 using System.Text;
 
@@ -160,7 +162,62 @@ var app = builder.Build();
 
 if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
 {
-    app.UseExceptionHandler("/Home/Error");
+    //app.UseExceptionHandler("/Home/Error");
+    app.UseExceptionHandler(errorApp =>
+    {
+        errorApp.Run(async context =>
+        {
+            // Define o tipo de conteúdo da resposta como JSON
+            context.Response.ContentType = "application/json";
+
+            // Obtém os detalhes da exceção
+            var exceptionHandlerPathFeature = context.Features.Get<IExceptionHandlerPathFeature>();
+            var exception = exceptionHandlerPathFeature?.Error;
+
+            // Determina o código de status e a mensagem a ser retornada
+            int statusCode = (int)HttpStatusCode.InternalServerError; // Padrão para 500
+            string errorMessage = "Ocorreu um erro inesperado."; // Mensagem genérica padrão
+
+            if (exception != null)
+            {
+                // Se a exceção for uma UnauthorizedAccessException (ou outra exceção específica que você quer expor)
+                if (exception is UnauthorizedAccessException unauthorizedEx)
+                {
+                    statusCode = (int)HttpStatusCode.Unauthorized; // 401 Unauthorized
+                    errorMessage = unauthorizedEx.Message; // Usa a mensagem da exceção ("E-mail não encontrado")
+                }
+                // Você pode adicionar mais 'else if' para outros tipos de exceção que você quer tratar de forma específica
+                // else if (exception is SomeCustomValidationException validationEx)
+                // {
+                //     statusCode = (int)HttpStatusCode.BadRequest; // 400 Bad Request
+                //     errorMessage = validationEx.Message;
+                // }
+                else
+                {
+                    // Para outras exceções não tratadas especificamente, ainda usamos a mensagem genérica em produção
+                    // ou a mensagem da exceção se estiver em desenvolvimento.
+                    if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
+                    {
+                        errorMessage = exception.Message;
+                    }
+                }
+            }
+
+            context.Response.StatusCode = statusCode;
+
+            // Cria o objeto para a resposta JSON
+            var errorResponse = new
+            {
+                status = statusCode,
+                message = errorMessage,
+                // Em desenvolvimento, você pode incluir mais detalhes para depuração
+                details = app.Environment.IsDevelopment() || app.Environment.IsStaging() ? exception?.ToString() : null // Inclui stack trace completo em dev
+            };
+
+            // Escreve a resposta JSON
+            await context.Response.WriteAsJsonAsync(errorResponse);
+        });
+    });
     app.UseHsts();
 
     // Mapeia o endpoint OpenAPI para gerar o JSON (ex: /openapi/v1.json)

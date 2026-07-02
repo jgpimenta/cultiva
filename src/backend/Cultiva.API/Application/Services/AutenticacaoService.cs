@@ -59,8 +59,7 @@ public class AutenticacaoService
         // ETAPA 3: Rejeitar contas desativadas explicitamente.
         if (usuario is not null && !usuario.Ativo)
         {
-            _logger.LogWarning(
-                "Tentativa de login de usuário desativado: {Email}", payload.Email);
+            _logger.LogWarning("Tentativa de login de usuário desativado: {Email}", payload.Email);
             throw new UnauthorizedAccessException("Conta desativada. Entre em contato com o administrador.");
         }
 
@@ -183,7 +182,7 @@ public class AutenticacaoService
     {
         var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Email == request.Email);
 
-        if (usuario == null || usuario.IsLoginExterno)
+        if (usuario == null || !usuario.IsLoginExterno)
         {
             _logger.LogWarning("Tentativa de login externo para e-mail não encontrado ou externo: {Email}", request.Email);
             throw new UnauthorizedAccessException("E-mail não encontrado");
