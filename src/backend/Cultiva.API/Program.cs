@@ -4,6 +4,7 @@ using Cultiva.API.Infrastructure.Data.Context;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi; // Necessário para os tipos OpenApi.Models
 using Serilog;
@@ -119,6 +120,12 @@ builder.Services.AddSwaggerGen(c =>
         Description = "Digite: Bearer {seu_token}"
     });
 
+    // Adiciona a exigência de autenticação para todos os endpoints
+    // e substitui a sintaxe antiga comentada abaixo, que não estava funcionando corretamente.
+    c.AddSecurityRequirement(document => new() 
+    { 
+        [new OpenApiSecuritySchemeReference("Bearer", document)] = [] 
+    });
     //c.AddSecurityRequirement(new OpenApiSecurityRequirement
     //{
     //    {
@@ -133,6 +140,7 @@ builder.Services.AddSwaggerGen(c =>
     //        Array.Empty<string>()
     //    }
     //});
+
 });
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
