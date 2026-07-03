@@ -3,18 +3,11 @@ using Cultiva.API.Infrastructure.Auth;
 using Cultiva.API.Infrastructure.Data.Context;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.AspNetCore.OpenApi; // Necessário para AddOpenApi() e MapOpenApi()
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi; // Necessário para os tipos OpenApi.Models
 using Serilog;
-using Swashbuckle.AspNetCore.Swagger;
-using Swashbuckle.AspNetCore.SwaggerGen;
-using Swashbuckle.AspNetCore.SwaggerUI;
-using System.IO; // Necessário para File.Exists
 using System.Net;
-using System.Reflection; // Necessário para Assembly.GetExecutingAssembly() se for usar XML Comments
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -34,8 +27,7 @@ builder.Services.AddDbContext<CultivaDbContext>(options =>
 // ─── Autenticação JWT ────────────────────────────────────────────────────────
 // Lemos a SecretKey agora para falhar logo na inicialização se não estiver configurada,
 // em vez de falhar silenciosamente na primeira requisição.
-var secretKey = builder.Configuration["Jwt:SecretKey"]
-    ?? throw new InvalidOperationException("Jwt:SecretKey não configurada.");
+var secretKey = builder.Configuration["Jwt:SecretKey"] ?? throw new InvalidOperationException("Jwt:SecretKey não configurada.");
 
 builder.Services.AddAuthentication(options =>
 {
@@ -84,14 +76,11 @@ builder.Services.AddAuthentication(options =>
 // com [Authorize(Policy = "GestorOuSuperior")] nos controllers.
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy("ApenasAdministrador", policy =>
-        policy.RequireRole("Administrador"));
+    options.AddPolicy("ApenasAdministrador", policy => policy.RequireRole("Administrador"));
 
-    options.AddPolicy("GestorOuSuperior", policy =>
-        policy.RequireRole("Administrador", "Gestor"));
+    options.AddPolicy("GestorOuSuperior", policy => policy.RequireRole("Administrador", "Gestor"));
 
-    options.AddPolicy("ProdutorOuSuperior", policy =>
-        policy.RequireRole("Administrador", "Gestor", "Produtor"));
+    options.AddPolicy("ProdutorOuSuperior", policy => policy.RequireRole("Administrador", "Gestor", "Produtor"));
 });
 
 // ─── Serviços da Aplicação ───────────────────────────────────────────────────
@@ -104,41 +93,46 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer(); // Necessário para o OpenAPI
 
 // Configuração do OpenAPI nativo do .NET
-builder.Services.AddOpenApi();
+//builder.Services.AddOpenApi();
 
 builder.Services.AddSwaggerGen(c =>
 {
-    c.SwaggerDoc("v1", new()
+    c.SwaggerDoc("v1", new OpenApiInfo
     {
         Title = "Cultiva API",
         Version = "1.0.5",
         Description = "API para gestão cultural e esportiva",
-        Contact = new() { Name = "jgpimenta@yahoo.com.br", Email = "jgpimenta@yahoo.com.br" }
+        Contact = new OpenApiContact
+        {
+            Name = "jgpimenta@yahoo.com.br",
+            Email = "jgpimenta@yahoo.com.br"
+        }
     });
 
-    // Habilitar o botão "Authorize" no Swagger para enviar o JWT
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",
         Type = SecuritySchemeType.Http,
-        Scheme = "Bearer",
+        Scheme = "bearer",
         BearerFormat = "JWT",
         In = ParameterLocation.Header,
-        Description = "Insira o token JWT assim: Bearer {seu_token}"
+        Description = "Digite: Bearer {seu_token}"
     });
 
-    //c.AddSecurityRequirement(doc => new OpenApiSecurityRequirement
+    //c.AddSecurityRequirement(new OpenApiSecurityRequirement
     //{
     //    {
-    //        new OpenApiSecuritySchemeReference("Bearer"),
-    //        new List<string>()
+    //        new OpenApiSecurityScheme
+    //        {
+    //            Reference = new OpenApiReference
+    //            {
+    //                Type = ReferenceType.SecurityScheme,
+    //                Id = "Bearer"
+    //            }
+    //        },
+    //        Array.Empty<string>()
     //    }
     //});
-
-    c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
-    {
-        [new OpenApiSecuritySchemeReference("bearer", document)] = []
-    });
 });
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
@@ -221,13 +215,14 @@ if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
     app.UseHsts();
 
     // Mapeia o endpoint OpenAPI para gerar o JSON (ex: /openapi/v1.json)
-    app.MapOpenApi();
+    //app.MapOpenApi();
 
+    app.UseSwagger();
     // Configura a UI do Swagger para consumir o JSON gerado pelo MapOpenApi()
     app.UseSwaggerUI(options =>
     {
-        options.SwaggerEndpoint("/openapi/v1.json", "Cultiva API v1");
-        options.RoutePrefix = "swagger"; // Define a rota para acessar a UI (ex: /swagger)
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "Cultiva API 1.0.5");
+        options.RoutePrefix = "swagger";
     });
 }
 
