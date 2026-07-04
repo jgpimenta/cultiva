@@ -5,6 +5,7 @@ using Cultiva.API.Infrastructure.Auth;
 using Cultiva.API.Infrastructure.Data.Context;
 using Google.Apis.Auth;
 using Microsoft.EntityFrameworkCore;
+using static Cultiva.API.Application.DTOs.Auth.AutenticacaoDTO;
 
 namespace Cultiva.API.Application.Services;
 
@@ -26,6 +27,49 @@ public class AutenticacaoService
         _configuration = configuration;
         _logger = logger;
     }
+
+    public async Task<AutenticacaoResponseDTO> NovoUsuarioAsync(AutenticaoUsuarioRequestDTO request)
+    {
+        // 1. Verificar se o usuário já existe
+        var usuarioExiste = await _context.Usuarios.AnyAsync(u => u.Email == request.Email);
+        if (usuarioExiste)
+        {
+            _logger.LogWarning("Tentativa de registro com e-mail já existente: {Email}", request.Email);
+            throw new UnauthorizedAccessException("Tentativa de registro com e-mail já existente.");
+        }
+
+        // 2. Hash da senha (MUITO IMPORTANTE!)
+        // Use uma biblioteca de hashing de senhas segura, como BCrypt.Net ou ASP.NET Core Identity's PasswordHasher
+        // Por simplicidade, vou usar um placeholder, mas você DEVE implementar um hashing seguro.
+        var passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
+
+        // 3. Criar novo usuário
+        var usuario = new Usuario
+        {
+            Nome = request.Nome,
+            Email = request.Email,
+            PasswordHash = passwordHash,
+            EmailConfirmado = false, // Pode ser alterado para true se você implementar confirmação de e-mail
+            TipoUsuario = TipoUsuario.Visualizador,
+            CPF = string.Empty, // Role padrão para novos registros
+            Genero = Genero.PrefiroNaoInformar,
+            UsuarioGoogle = false // Indica que o login é local (não externo)
+        };
+
+        _context.Usuarios.Add(usuario);
+        await _context.SaveChangesAsync();
+        _logger.LogInformation("Novo usuário local registrado: {Email}", usuario.Email);
+
+        var token = _jwtTokenService.GerarToken(usuario.Id, usuario.Email, usuario.Nome, usuario.TipoUsuario);
+
+        // Enviar email com link de confirmação
+        //await _emailService.EnviarConfirmacaoAsync(usuario.Email, usuario.TokenConfirmacaoEmail);
+
+        return new AutenticacaoResponseDTO { Token = token };
+    }
+
+
+    /////////////////////////////////////////////////////////////////////////////////////////////////////////
 
     public async Task<AutenticacaoResponseDTO> LoginComGoogleAsync(string googleIdToken)
     {
@@ -136,53 +180,12 @@ public class AutenticacaoService
         };
     }
 
-    // --- NOVO MÉTODO para cadastro de usuário 'não google' ---
-    public async Task<AutenticacaoResponseDTO> CadastroEmailExternoAsync(ExternoLoginRequestDto request)
-    {
-        // 1. Verificar se o usuário já existe
-        var usuarioExiste = await _context.Usuarios.AnyAsync(u => u.Email == request.Email);
-        if (usuarioExiste)
-        {
-            _logger.LogWarning("Tentativa de registro com e-mail já existente: {Email}", request.Email);
-            throw new UnauthorizedAccessException("Tentativa de registro com e-mail já existente.");
-        }
-
-        // 2. Hash da senha (MUITO IMPORTANTE!)
-        // Use uma biblioteca de hashing de senhas segura, como BCrypt.Net ou ASP.NET Core Identity's PasswordHasher
-        // Por simplicidade, vou usar um placeholder, mas você DEVE implementar um hashing seguro.
-        var passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
-
-        // 3. Criar novo usuário
-        var usuario = new Usuario
-        {
-            Nome = request.Nome,
-            Email = request.Email,
-            PasswordHash = passwordHash,
-            EmailConfirmado = false, // Pode ser alterado para true se você implementar confirmação de e-mail
-            TipoUsuario = TipoUsuario.Visualizador,
-            CPF = string.Empty, // Role padrão para novos registros
-            Genero = Genero.PrefiroNaoInformar,
-            IsLoginExterno = true // Indica que o login é local (não externo)
-        };
-
-        _context.Usuarios.Add(usuario);
-        await _context.SaveChangesAsync();
-        _logger.LogInformation("Novo usuário local registrado: {Email}", usuario.Email);
-
-        var token = _jwtTokenService.GerarToken(usuario.Id, usuario.Email, usuario.Nome, usuario.TipoUsuario);
-
-        // Enviar email com link de confirmação
-        //await _emailService.EnviarConfirmacaoAsync(usuario.Email, usuario.TokenConfirmacaoEmail);
-
-        return new AutenticacaoResponseDTO { Token = token };
-    }
-
     // --- NOVO MÉTODO para Login de Usuário Local ---
-    public async Task<AutenticacaoResponseDTO> LoginEmailExternoAsync(ExternoLoginRequestDto request)
+    public async Task<AutenticacaoResponseDTO> LoginEmailExternoAsync(AutenticaoUsuarioRequestDTO request)
     {
         var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Email == request.Email);
 
-        if (usuario == null || !usuario.IsLoginExterno)
+        if (usuario == null || !usuario.UsuarioGoogle)
         {
             _logger.LogWarning("Tentativa de login externo para e-mail não encontrado ou externo: {Email}", request.Email);
             throw new UnauthorizedAccessException("E-mail não encontrado");

@@ -34,7 +34,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Application\Validators\" />
     <Folder Include="Domain\Interfaces\" />
     <Folder Include="Infrastructure\Data\Mappings\" />
     <Folder Include="Infrastructure\Data\Migrations\" />

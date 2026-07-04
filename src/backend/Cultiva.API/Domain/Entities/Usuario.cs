@@ -12,7 +12,7 @@ public class Usuario : BaseEntity
     public bool EmailConfirmado { get; set; } = false;
 
     public string? PasswordHash { get; set; } // Pode ser nulo para logins externos
-    public bool IsLoginExterno { get; set; } = false; // Indica se o login é externo (Google, etc.)
+    public bool UsuarioGoogle { get; set; } = false; // Indica se o login é externo (Google, etc.)
 
     public string? Departamento { get; set; }
     public string? Cargo { get; set; }
@@ -25,7 +25,7 @@ public class Usuario : BaseEntity
     public string? Facebook { get; set; }
     public string? Linkedin { get; set; }
     public string? AvatarUrl { get; set; }
-    public TipoUsuario TipoUsuario { get; set; } = TipoUsuario.Produtor;
+    public TipoUsuario TipoUsuario { get; set; } = TipoUsuario.Visualizador;
     public Genero Genero { get; set; }
     public Guid? EmpresaId { get; set; }
 
@@ -41,7 +41,6 @@ public class Usuario : BaseEntity
         if (!EmailConfirmado)
         {
             EmailConfirmado = true;
-            // Aqui você poderia adicionar lógica para registrar a data de confirmação, etc.
         }
     }
 
@@ -57,7 +56,7 @@ public class Usuario : BaseEntity
             throw new ArgumentException("O hash da senha não pode ser nulo ou vazio.", nameof(passwordHash));
         }
         PasswordHash = passwordHash;
-        IsLoginExterno = true; // Se tem senha, não é email do Google é externo
+        UsuarioGoogle = false; // Se tem senha, não é email do Google é externo
     }
 
     /// <summary>
@@ -72,7 +71,7 @@ public class Usuario : BaseEntity
             throw new ArgumentException("O Google ID não pode ser nulo ou vazio.", nameof(googleId));
         }
         GoogleId = googleId;
-        IsLoginExterno = false; // Se associou Google ID, usa email do google, não é login externo
+        UsuarioGoogle = true; // Se associou Google ID, usa email do google, não é login externo
     }
 
     public void DefinirTipoUsuario(TipoUsuario tipo)

@@ -2,6 +2,7 @@
 using Cultiva.API.Application.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using static Cultiva.API.Application.DTOs.Auth.AutenticacaoDTO;
 
 namespace Cultiva.API.Controllers;
 
@@ -17,6 +18,28 @@ public class AutenticacaoController : ControllerBase
         _autenticacaoService = autenticacaoService;
         _logger = logger;
     }
+
+    [HttpPost("cadastro/usuario")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(AutenticacaoResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> NovoUsuario([FromBody] AutenticaoUsuarioRequestDTO request)
+    {
+        _logger.LogInformation("Criação de novo usuário (não-google): {Email}", request.Email);
+
+        var authResponse = await _autenticacaoService.NovoUsuarioAsync(request);
+
+        if (authResponse == null)
+        {
+            // Isso pode ser um e-mail já existente ou outra falha de registro
+            return BadRequest("Não foi possível registrar o usuário. O e-mail pode já estar em uso.");
+        }
+
+        return Ok(authResponse);
+    }
+
+    //////////////////////////////////////////////////////////////////////////////////////////////////////////
 
     [HttpGet("apenas-admin")]
     //[Authorize(Roles = "Administrador")]
@@ -56,32 +79,12 @@ public class AutenticacaoController : ControllerBase
         }
     }
 
-    [HttpPost("cadastro/externo")]
-    [AllowAnonymous]
-    [ProducesResponseType(typeof(AutenticacaoResponseDTO), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> CadastroComExterno([FromBody] ExternoLoginRequestDto request)
-    {
-        _logger.LogInformation("Tentativa de registro de novo usuário com email externo: {Email}", request.Email);
-
-        var authResponse = await _autenticacaoService.CadastroEmailExternoAsync(request);
-
-        if (authResponse == null)
-        {
-            // Isso pode ser um e-mail já existente ou outra falha de registro
-            return BadRequest("Não foi possível registrar o usuário. O e-mail pode já estar em uso.");
-        }
-
-        return Ok(authResponse);
-    }
-
     [HttpPost("login/externo")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(AutenticacaoResponseDTO), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> LoginComExterno([FromBody] ExternoLoginRequestDto request)
+    public async Task<IActionResult> LoginComExterno([FromBody] AutenticaoUsuarioRequestDTO request)
     {
         _logger.LogInformation("Tentativa de login de novo usuário com email externo: {Email}", request.Email);
 

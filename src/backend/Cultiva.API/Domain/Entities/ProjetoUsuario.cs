@@ -7,7 +7,7 @@ public class ProjetoUsuario
     public Guid ProjetoId { get; set; }
     public Guid UsuarioId { get; set; }
     public FuncaoNoProjeto Role { get; set; } = FuncaoNoProjeto.Visualizador;
-    public DateTime DtCriacao { get; set; } = DateTime.UtcNow;
+    public DateTime DtAssociacao { get; set; } = DateTime.UtcNow;
 
     // Navegação
     public Projeto Projeto { get; set; } = null!;

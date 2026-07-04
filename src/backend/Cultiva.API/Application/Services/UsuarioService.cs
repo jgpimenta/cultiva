@@ -25,6 +25,177 @@ public class UsuarioService
         _logger = logger;
     }
 
+    /// <summary>
+    /// Cria um novo usuário no sistema.
+    /// </summary>
+    /// <param name="usuario">O objeto Usuario a ser criado.</param>
+    /// <param name="senha">A senha do usuário (será hashed).</param>
+    /// <returns>O usuário criado, ou null se já existir um usuário com o mesmo email.</returns>
+    public async Task<Usuario?> NovoUsuarioAsync(Usuario usuario, string? senha = null)
+    {
+        if (await _context.Usuarios.AnyAsync(u => u.Email == usuario.Email))
+        {
+            _logger.LogWarning("Tentativa de criar usuário com email já existente: {Email}", usuario.Email);
+            return null;
+        }
+
+        if (!string.IsNullOrWhiteSpace(senha))
+        {
+            var passwordHash = BCrypt.Net.BCrypt.HashPassword(senha);
+            usuario.DefinirSenha(passwordHash);
+            usuario.UsuarioGoogle = false;
+        }
+        else
+        {
+            // Email do Google
+            usuario.UsuarioGoogle = true;
+        }
+
+        _context.Usuarios.Add(usuario);
+        await _context.SaveChangesAsync();
+        _logger.LogInformation("Usuário criado com sucesso: {UsuarioId}", usuario.Id);
+        return usuario;
+    }
+
+    /// <summary>
+    /// Atualiza os dados de um usuário existente.
+    /// </summary>
+    /// <param name="usuarioAtualizado">O objeto Usuario com os dados a serem atualizados.</param>
+    /// <returns>True se o usuário foi atualizado com sucesso, False caso contrário.</returns>
+    public async Task<bool> AtualizarUsuarioAsync(Usuario usuarioAtualizado)
+    {
+        var usuarioExistente = await _context.Usuarios.FindAsync(usuarioAtualizado.Id);
+
+        if (usuarioExistente == null)
+        {
+            _logger.LogWarning("Tentativa de atualizar usuário não encontrado: {UsuarioId}", usuarioAtualizado.Id);
+            return false;
+        }
+
+        // Atualiza as propriedades do usuário existente com base no usuarioAtualizado
+        usuarioExistente.Nome = usuarioAtualizado.Nome;
+        usuarioExistente.NomeSocial = usuarioAtualizado.NomeSocial;
+        usuarioExistente.CPF = usuarioAtualizado.CPF;
+        usuarioExistente.Email = usuarioAtualizado.Email;
+        usuarioExistente.Departamento = usuarioAtualizado.Departamento;
+        usuarioExistente.Cargo = usuarioAtualizado.Cargo;
+        usuarioExistente.RG = usuarioAtualizado.RG;
+        usuarioExistente.OrgaoEmissor = usuarioAtualizado.OrgaoEmissor;
+        usuarioExistente.Celular = usuarioAtualizado.Celular;
+        usuarioExistente.Whatsapp = usuarioAtualizado.Whatsapp;
+        usuarioExistente.Instagram = usuarioAtualizado.Instagram;
+        usuarioExistente.Facebook = usuarioAtualizado.Facebook;
+        usuarioExistente.Linkedin = usuarioAtualizado.Linkedin;
+        usuarioExistente.AvatarUrl = usuarioAtualizado.AvatarUrl;
+        usuarioExistente.TipoUsuario = usuarioAtualizado.TipoUsuario;
+        usuarioExistente.Genero = usuarioAtualizado.Genero;
+        usuarioExistente.EmpresaId = usuarioAtualizado.EmpresaId;
+
+        // Não atualizamos PasswordHash, EmailConfirmado, IsLoginExterno ou GoogleId diretamente aqui.
+        // Estes devem ser tratados por métodos específicos (DefinirSenha, ConfirmarEmailUsuario, AssociarGoogleId).
+
+        _context.Usuarios.Update(usuarioExistente);
+        await _context.SaveChangesAsync();
+        _logger.LogInformation("Usuário atualizado com sucesso: {UsuarioId}", usuarioExistente.Id);
+        return true;
+    }
+
+    /// <summary>
+    /// Obtém um usuário pelo seu ID.
+    /// </summary>
+    /// <param name="usuarioId">O ID do usuário.</param>
+    /// <returns>O objeto Usuario correspondente, ou null se não encontrado.</returns>
+    public async Task<Usuario?> ObterUsuarioPorIdAsync(Guid usuarioId)
+    {
+        return await _context.Usuarios.FindAsync(usuarioId);
+    }
+
+    /// <summary>
+    /// Obtém um usuário pelo seu endereço de e-mail.
+    /// </summary>
+    /// <param name="email">O endereço de e-mail do usuário.</param>
+    /// <returns>O objeto Usuario correspondente, ou null se não encontrado.</returns>
+    public async Task<Usuario?> ObterUsuarioPorEmailAsync(string email)
+    {
+        return await _context.Usuarios.FirstOrDefaultAsync(u => u.Email == email);
+    }
+
+    /// <summary>
+    /// Obtém um usuário pelo seu endereço de e-mail.
+    /// </summary>
+    /// <param name="email">O endereço de e-mail do usuário.</param>
+    /// <returns>O objeto Usuario correspondente, ou null se não encontrado.</returns>
+    public async Task<Usuario?> ObterUsuarioPorCpfAsync(string cpf)
+    {
+        return await _context.Usuarios.FirstOrDefaultAsync(u => u.CPF == cpf);
+    }
+
+    /// <summary>
+    /// Pesquisa usuários com base em critérios fornecidos.
+    /// </summary>
+    /// <param name="nome">Nome do usuário para pesquisa (parcial).</param>
+    /// <param name="email">Email do usuário para pesquisa (parcial).</param>
+    /// <param name="cpf">CPF do usuário para pesquisa (exato).</param>
+    /// <param name="departamento">Departamento do usuário para pesquisa (parcial).</param>
+    /// <param name="tipoUsuario">Tipo de usuário para pesquisa.</param>
+    /// <returns>Uma lista de usuários que correspondem aos critérios.</returns>
+    public async Task<IEnumerable<Usuario>> PesquisarUsuariosAsync(
+        string? nome = null,
+        string? email = null,
+        string? cpf = null,
+        string? departamento = null,
+        TipoUsuario? tipoUsuario = null)
+    {
+        IQueryable<Usuario> query = _context.Usuarios;
+
+        if (!string.IsNullOrWhiteSpace(nome))
+        {
+            query = query.Where(u => u.Nome.Contains(nome));
+        }
+
+        if (!string.IsNullOrWhiteSpace(email))
+        {
+            query = query.Where(u => u.Email.Contains(email));
+        }
+
+        if (!string.IsNullOrWhiteSpace(cpf))
+        {
+            query = query.Where(u => u.CPF == cpf);
+        }
+
+        if (!string.IsNullOrWhiteSpace(departamento))
+        {
+            query = query.Where(u => u.Departamento != null && u.Departamento.Contains(departamento));
+        }
+
+        if (tipoUsuario.HasValue)
+        {
+            query = query.Where(u => u.TipoUsuario == tipoUsuario.Value);
+        }
+
+        return await query.ToListAsync();
+    }
+
+    /// <summary>
+    /// Deleta um usuário do sistema.
+    /// </summary>
+    /// <param name="usuarioId">O ID do usuário a ser deletado.</param>
+    /// <returns>True se o usuário foi deletado com sucesso, False caso contrário.</returns>
+    public async Task<bool> DeletarUsuarioAsync(Guid usuarioId)
+    {
+        var usuario = await _context.Usuarios.FindAsync(usuarioId);
+        if (usuario == null)
+        {
+            _logger.LogWarning("Tentativa de deletar usuário não encontrado: {UsuarioId}", usuarioId);
+            return false;
+        }
+
+        _context.Usuarios.Remove(usuario);
+        await _context.SaveChangesAsync();
+        _logger.LogInformation("Usuário deletado com sucesso: {UsuarioId}", usuarioId);
+        return true;
+    }
+
     public async Task<bool> ConfirmarEmailUsuarioAsync(Guid usuarioId)
     {
         var usuario = await _context.Usuarios.FindAsync(usuarioId);

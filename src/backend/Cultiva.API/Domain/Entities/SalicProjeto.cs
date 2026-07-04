@@ -2,6 +2,9 @@
 
 namespace Cultiva.API.Domain.Entities;
 
+// Esse entitie representa um projeto do Salic, que é uma base de dados de projetos culturais no Brasil.
+// Ele herda de BaseEntity, que provavelmente contém propriedades comuns como Id, CreatedAt, UpdatedAt, etc.
+// Ela é usada para importação via PYTHON
 public class SalicProjeto : BaseEntity
 {
     public string? Nome { get; set; }
