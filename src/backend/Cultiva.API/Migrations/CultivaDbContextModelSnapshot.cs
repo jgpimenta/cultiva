@@ -291,8 +291,8 @@ namespace Cultiva.API.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
-                    b.Property<DateOnly?>("DtAprovacao")
-                        .HasColumnType("date");
+                    b.Property<DateTime?>("DtAprovacao")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("DtAtualizacao")
                         .HasColumnType("datetime2");
@@ -300,11 +300,11 @@ namespace Cultiva.API.Migrations
                     b.Property<DateTime>("DtCriacao")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateOnly?>("DtPrevistaFim")
-                        .HasColumnType("date");
+                    b.Property<DateTime?>("DtPrevistaFim")
+                        .HasColumnType("datetime2");
 
-                    b.Property<DateOnly?>("DtPrevistaInicio")
-                        .HasColumnType("date");
+                    b.Property<DateTime?>("DtPrevistaInicio")
+                        .HasColumnType("datetime2");
 
                     b.Property<Guid>("EmpresaId")
                         .HasColumnType("uniqueidentifier");
@@ -448,6 +448,9 @@ namespace Cultiva.API.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime>("DataUpload")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("DtAtualizacao")
                         .HasColumnType("datetime2");
 
@@ -558,6 +561,9 @@ namespace Cultiva.API.Migrations
                     b.Property<int>("DoStatus")
                         .HasColumnType("int");
 
+                    b.Property<DateTime>("DtAlteracao")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("DtAtualizacao")
                         .HasColumnType("datetime2");
 
@@ -593,7 +599,7 @@ namespace Cultiva.API.Migrations
                     b.Property<Guid>("UsuarioId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<DateTime>("DtCriacao")
+                    b.Property<DateTime>("DtAssociacao")
                         .HasColumnType("datetime2");
 
                     b.Property<int>("Role")
@@ -745,9 +751,6 @@ namespace Cultiva.API.Migrations
                     b.Property<string>("Instagram")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<bool>("IsLoginExterno")
-                        .HasColumnType("bit");
-
                     b.Property<string>("Linkedin")
                         .HasColumnType("nvarchar(max)");
 
@@ -771,6 +774,9 @@ namespace Cultiva.API.Migrations
 
                     b.Property<int>("TipoUsuario")
                         .HasColumnType("int");
+
+                    b.Property<bool>("UsuarioGoogle")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Whatsapp")
                         .HasColumnType("nvarchar(max)");
