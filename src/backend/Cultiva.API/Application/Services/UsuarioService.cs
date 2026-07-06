@@ -121,13 +121,23 @@ public class UsuarioService
     }
 
     /// <summary>
-    /// Obtém um usuário pelo seu endereço de e-mail.
+    /// Obtém um usuário pelo seu número do CPF.
     /// </summary>
-    /// <param name="email">O endereço de e-mail do usuário.</param>
+    /// <param cpf="email">O npumero de CPF do usuário.</param>
     /// <returns>O objeto Usuario correspondente, ou null se não encontrado.</returns>
     public async Task<Usuario?> ObterUsuarioPorCpfAsync(string cpf)
     {
         return await _context.Usuarios.FirstOrDefaultAsync(u => u.CPF == cpf);
+    }
+
+    /// <summary>
+    /// Obtém um usuário pelo seu nome completo.
+    /// </summary>
+    /// <param name="nome">O nome completo do usuário.</param>
+    /// <returns>O objeto Usuario correspondente, ou null se não encontrado.</returns>
+    public async Task<Usuario?> ObterUsuarioPorNomeAsync(string nome)
+    {
+        return await _context.Usuarios.FirstOrDefaultAsync(u => u.Nome == nome);
     }
 
     /// <summary>

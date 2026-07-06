@@ -1,13 +1,14 @@
 ﻿using Cultiva.API.Application.DTOs.Auth;
 using Cultiva.API.Application.Services;
 using Cultiva.API.Domain.Entities;
+using Cultiva.API.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Cultiva.API.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("[controller]")]
 public class UsuarioController : ControllerBase
 {
     private readonly UsuarioService _usuarioService;
@@ -24,7 +25,7 @@ public class UsuarioController : ControllerBase
     /// </summary>
     /// <param name="usuarioDto">Dados do usuário a ser criado, incluindo a senha.</param>
     /// <returns>O usuário criado ou um erro se o email já existir.</returns>
-    [HttpPost]
+    [HttpPost("novo-usuario")]
     [ProducesResponseType(typeof(UsuarioResponseDTO), StatusCodes.Status201Created)] // Sucesso na criação
     [ProducesResponseType(StatusCodes.Status400BadRequest)] // Validação do modelo falhou
     [ProducesResponseType(StatusCodes.Status409Conflict)] // Email já existe
@@ -60,31 +61,7 @@ public class UsuarioController : ControllerBase
             return Conflict("Já existe um usuário com este email.");
         }
 
-        var usuarioResponse = new UsuarioResponseDTO
-        {
-            Id = usuarioCriado.Id,
-            Nome = usuarioCriado.Nome,
-            NomeSocial = usuarioCriado.NomeSocial,
-            CPF = usuarioCriado.CPF,
-            Email = usuarioCriado.Email,
-            EmailConfirmado = usuarioCriado.EmailConfirmado,
-            IsLoginExterno = usuarioCriado.UsuarioGoogle,
-            Departamento = usuarioCriado.Departamento,
-            Cargo = usuarioCriado.Cargo,
-            RG = usuarioCriado.RG,
-            OrgaoEmissor = usuarioCriado.OrgaoEmissor,
-            Celular = usuarioCriado.Celular,
-            Whatsapp = usuarioCriado.Whatsapp,
-            Instagram = usuarioCriado.Instagram,
-            Facebook = usuarioCriado.Facebook,
-            Linkedin = usuarioCriado.Linkedin,
-            AvatarUrl = usuarioCriado.AvatarUrl,
-            TipoUsuario = usuarioCriado.TipoUsuario,
-            Genero = usuarioCriado.Genero,
-            EmpresaId = usuarioCriado.EmpresaId,
-            DtCriacao = usuarioCriado.DtCriacao,
-            DtAtualizacao = usuarioCriado.DtAtualizacao
-        };
+        var usuarioResponse = retornoDTO(usuarioCriado);
 
         return CreatedAtAction(nameof(ObterUsuarioPorId), new { id = usuarioCriado.Id }, usuarioResponse);
     }
@@ -94,12 +71,12 @@ public class UsuarioController : ControllerBase
     /// </summary>
     /// <param name="id">ID do usuário.</param>
     /// <returns>O usuário encontrado.</returns>
-    [HttpGet("{id}")]
+    [HttpGet("obter-usuario-por-id/{id}")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(AutenticacaoResponseDTO), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<Usuario>> ObterUsuarioPorId(Guid id)
+    public async Task<ActionResult<UsuarioResponseDTO>> ObterUsuarioPorId(Guid id)
     {
         var usuario = await _usuarioService.ObterUsuarioPorIdAsync(id);
 
@@ -108,7 +85,9 @@ public class UsuarioController : ControllerBase
             return NotFound();
         }
 
-        return Ok(usuario);
+        var usuarioResponse = retornoDTO(usuario);
+
+        return Ok(usuarioResponse);
     }
 
     /// <summary>
@@ -116,12 +95,12 @@ public class UsuarioController : ControllerBase
     /// </summary>
     /// <param name="email">Email do usuário.</param>
     /// <returns>O usuário encontrado.</returns>
-    [HttpGet("por-email/{email}")]
+    [HttpGet("obter-usuario-por-email/{email}")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(AutenticacaoResponseDTO), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<Usuario>> ObterUsuarioPorEmail(string email)
+    public async Task<ActionResult<UsuarioResponseDTO>> ObterUsuarioPorEmail(string email)
     {
         var usuario = await _usuarioService.ObterUsuarioPorEmailAsync(email);
 
@@ -130,7 +109,82 @@ public class UsuarioController : ControllerBase
             return NotFound();
         }
 
-        return Ok(usuario);
+        var usuarioResponse = retornoDTO(usuario);
+
+        return Ok(usuarioResponse);
+    }
+
+    /// <summary>
+    /// Obtém um usuário por cpf.
+    /// </summary>
+    /// <param cpf="cpf">CPF do usuário.</param>
+    /// <returns>O usuário encontrado.</returns>
+    [HttpGet("obter-usuario-por-cpf/{cpf}")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(AutenticacaoResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<UsuarioResponseDTO>> ObterUsuarioPorCPF(string CPF)
+    {
+        var usuario = await _usuarioService.ObterUsuarioPorCpfAsync(CPF);
+
+        if (usuario == null)
+        {
+            return NotFound();
+        }
+
+        var usuarioResponse = retornoDTO(usuario);
+
+        return Ok(usuarioResponse);
+    }
+
+    /// <summary>
+    /// Obtém um usuário por cpf.
+    /// </summary>
+    /// <param cpf="cpf">CPF do usuário.</param>
+    /// <returns>O usuário encontrado.</returns>
+    [HttpGet("obter-usuario-por-nome/{nome}")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(AutenticacaoResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<UsuarioResponseDTO>> ObterUsuarioPorNome(string nome)
+    {
+        var usuario = await _usuarioService.ObterUsuarioPorNomeAsync(nome);
+
+        if (usuario == null)
+        {
+            return NotFound();
+        }
+
+        var usuarioResponse = retornoDTO(usuario);
+
+        return Ok(usuarioResponse);
+    }
+
+    /// <summary>
+    /// Pesquisa usuários com base em critérios.
+    /// </summary>
+    /// <param name="nome">Nome para pesquisa parcial.</param>
+    /// <param name="email">Email para pesquisa parcial.</param>
+    /// <param name="cpf">CPF para pesquisa exata.</param>
+    /// <param name="departamento">Departamento para pesquisa parcial.</param>
+    /// <param name="tipoUsuario">Tipo de usuário para pesquisa.</param>
+    /// <returns>Lista de usuários que correspondem aos critérios.</returns>
+    [HttpGet("pesquisar")]
+    public async Task<ActionResult<IEnumerable<UsuarioResponseDTO>>> PesquisarUsuarios(
+        [FromQuery] string? nome,
+        [FromQuery] string? email,
+        [FromQuery] string? cpf,
+        [FromQuery] string? departamento,
+        [FromQuery] TipoUsuario? tipoUsuario)
+    {
+        var usuarios = await _usuarioService.PesquisarUsuariosAsync(nome, email, cpf, departamento, tipoUsuario);
+
+        var listaUsuariosResponse = usuarios.Select(usuario => retornoDTO(usuario)).ToList();
+
+        return Ok(listaUsuariosResponse);
+
     }
 
     /// <summary>
@@ -138,7 +192,7 @@ public class UsuarioController : ControllerBase
     /// </summary>
     /// <param name="id">ID do usuário a ser deletado.</param>
     /// <returns>Status 204 No Content se a exclusão for bem-sucedida, 404 Not Found caso contrário.</returns>
-    [HttpDelete("{id}")]
+    [HttpDelete("deletar-usuario/{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeletarUsuario(Guid id)
@@ -187,5 +241,34 @@ public class UsuarioController : ControllerBase
 
         return Ok(new { mensagem = $"Senha do usuário {Id} definida com sucesso." });
     }
+
+    private UsuarioResponseDTO retornoDTO(Usuario usuario)
+    {
+        return new UsuarioResponseDTO
+        {
+            Id = usuario.Id,
+            Nome = usuario.Nome,
+            NomeSocial = usuario.NomeSocial,
+            CPF = usuario.CPF,
+            Email = usuario.Email,
+            EmailConfirmado = usuario.EmailConfirmado,
+            IsLoginExterno = usuario.UsuarioGoogle,
+            Departamento = usuario.Departamento,
+            Cargo = usuario.Cargo,
+            RG = usuario.RG,
+            OrgaoEmissor = usuario.OrgaoEmissor,
+            Celular = usuario.Celular,
+            Whatsapp = usuario.Whatsapp,
+            Instagram = usuario.Instagram,
+            Facebook = usuario.Facebook,
+            Linkedin = usuario.Linkedin,
+            AvatarUrl = usuario.AvatarUrl,
+            TipoUsuario = usuario.TipoUsuario,
+            Genero = usuario.Genero,
+            EmpresaId = usuario.EmpresaId,
+            DtCriacao = usuario.DtCriacao,
+            DtAtualizacao = usuario.DtAtualizacao
+        };
+    }   
 }
 

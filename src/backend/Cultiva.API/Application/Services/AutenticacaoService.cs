@@ -5,7 +5,7 @@ using Cultiva.API.Infrastructure.Auth;
 using Cultiva.API.Infrastructure.Data.Context;
 using Google.Apis.Auth;
 using Microsoft.EntityFrameworkCore;
-using static Cultiva.API.Application.DTOs.Auth.AutenticacaoDTO;
+
 
 namespace Cultiva.API.Application.Services;
 
@@ -28,7 +28,7 @@ public class AutenticacaoService
         _logger = logger;
     }
 
-    public async Task<AutenticacaoResponseDTO> NovoUsuarioAsync(AutenticaoUsuarioRequestDTO request)
+    public async Task<AutenticacaoResponseDTO> NovoUsuarioAsync(AutenticacaoRequestDTO request)
     {
         // 1. Verificar se o usuário já existe
         var usuarioExiste = await _context.Usuarios.AnyAsync(u => u.Email == request.Email);
@@ -68,10 +68,7 @@ public class AutenticacaoService
         return new AutenticacaoResponseDTO { Token = token };
     }
 
-
-    /////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-    public async Task<AutenticacaoResponseDTO> LoginComGoogleAsync(string googleIdToken)
+    public async Task<AutenticacaoResponseDTO> LoginGoogleAsync(string googleIdToken)
     {
         // ETAPA 1: Validar o token com os servidores do Google.
         // O Google.Apis.Auth faz isso automaticamente verificando a assinatura
@@ -166,22 +163,19 @@ public class AutenticacaoService
         {
             Token = token,
             Expiracao = expiracao,
-            Usuario = new UsuarioAutenticadoDTO
-            {
-                Id = usuario.Id,
-                Nome = usuario.Nome,
-                NomeSocial = string.IsNullOrEmpty(usuario.NomeSocial) ? null : usuario.NomeSocial,
-                Email = usuario.Email,
-                TipoUsuario = usuario.TipoUsuario,
-                AvatarUrl = usuario.AvatarUrl,
-                // Se CPF ainda não foi preenchido, sinaliza para o frontend
-                PrecisaCompletarPerfil = string.IsNullOrEmpty(usuario.CPF)
-            }
+            Id = usuario.Id,
+            Nome = usuario.Nome,
+            NomeSocial = string.IsNullOrEmpty(usuario.NomeSocial) ? null : usuario.NomeSocial,
+            Email = usuario.Email,
+            TipoUsuario = usuario.TipoUsuario,
+            AvatarUrl = usuario.AvatarUrl,
+            // Se CPF ainda não foi preenchido, sinaliza para o frontend
+            PrecisaCompletarPerfil = string.IsNullOrEmpty(usuario.CPF)
         };
     }
 
     // --- NOVO MÉTODO para Login de Usuário Local ---
-    public async Task<AutenticacaoResponseDTO> LoginEmailExternoAsync(AutenticaoUsuarioRequestDTO request)
+    public async Task<AutenticacaoResponseDTO> LoginUsuarioAsync(AutenticacaoRequestDTO request)
     {
         var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Email == request.Email);
 
