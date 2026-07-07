@@ -11,6 +11,7 @@ public class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
         // CPF: índice único filtrado — só aplica quando CPF não é nulo e não é vazio.
         // Isso permite múltiplos usuários sem CPF durante o cadastro inicial via Google,
         // mas impede duplicatas quando o CPF é efetivamente preenchido.
+        //
         builder.HasIndex(e => e.CPF)
             .IsUnique()
             .HasFilter("[CPF] IS NOT NULL AND [CPF] <> ''");
