@@ -28,102 +28,137 @@ public class ProjetoService
     /// <param name="projetoDto">Dados do projeto a ser criado.</param>
     /// <returns>O DTO do projeto criado.</returns>
     /// <exception cref="ArgumentException">Lançada se a empresa ou o proprietário não forem encontrados.</exception>
-    public async Task<ProjetoResponseDTO> CreateProjetoAsync(ProjetoRequestDTO projetoDto)
+    public async Task<Projeto> CriarProjetoAsync(Projeto projeto)
     {
         // Validações básicas
-        if (string.IsNullOrWhiteSpace(projetoDto.Titulo))
+        if (string.IsNullOrWhiteSpace(projeto.Titulo))
         {
             throw new ArgumentException("O título do projeto é obrigatório.");
         }
 
         // Verificar se a Empresa existe
-        var empresa = await _context.Empresas.FirstOrDefaultAsync(e => e.Id == projetoDto.EmpresaId && e.Ativo);
+        var empresa = await _context.Empresas.FirstOrDefaultAsync(e => e.Id == projeto.EmpresaId && e.Ativo);
         if (empresa == null)
         {
-            throw new ArgumentException($"Empresa com ID {projetoDto.EmpresaId} não encontrada.");
+            throw new ArgumentException($"Empresa com ID {projeto.EmpresaId} não encontrada.");
         }
 
         // Verificar se o Proprietário (Usuário) existe
-        var proprietario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Id == projetoDto.UsuarioId && u.Ativo);
+        var proprietario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Id == projeto.UsuarioId && u.Ativo);
         if (proprietario == null)
         {
-            throw new ArgumentException($"Proprietário (Usuário) com ID {projetoDto.UsuarioId} não encontrado.");
+            throw new ArgumentException($"Proprietário (Usuário) com ID {projeto.UsuarioId} não encontrado.");
         }
-
-        var projeto = new Projeto
-        {
-            Titulo = projetoDto.Titulo,
-            Descricao = projetoDto.Descricao,
-            NumeroSalic = projetoDto.NumeroSalic,
-            Resumo = projetoDto.Resumo,
-            Modalidades = projetoDto.Modalidades,
-            Objetivo = projetoDto.Objetivo,
-            Justificativa = projetoDto.Justificativa,
-            Metodologia = projetoDto.Metodologia,
-            Segmento = projetoDto.Segmento,
-            Status = projetoDto.Status ?? ProjetoStatus.Incluido, // Define um valor padrão se não for fornecido
-            Prioridade = projetoDto.Prioridade ?? TarefaPrioridade.Media, // Define um valor padrão
-            DtPrevistaInicio = projetoDto.DtPrevistaInicio,
-            DtPrevistaFim = projetoDto.DtPrevistaFim,
-            PublicoEstimado = projetoDto.PublicoEstimado,
-            EmpresaId = projetoDto.EmpresaId,
-            UsuarioId = projetoDto.UsuarioId,
-            Ativo = true,
-            DtCriacao = DateTime.UtcNow
-        };
 
         _context.Projetos.Add(projeto);
         await _context.SaveChangesAsync();
 
-        return MapToProjetoDTO(projeto);
+        return projeto;
     }
 
     /// <summary>
-    /// Mapeia uma entidade Projeto para um ProjetoResponseDTO.
+    /// Obtém um projeto pelo seu ID.
     /// </summary>
-    /// <param name="projeto">A entidade Projeto.</param>
-    /// <returns>O DTO correspondente.</returns>
-    private ProjetoResponseDTO MapToProjetoDTO(Projeto projeto)
+    /// <param name="projetoId">ID do projeto.</param>
+    /// <returns>O projeto encontrado, ou null se não existir.</returns>
+    public async Task<Projeto?> ObterProjetoPorIdAsync(Guid projetoId)
     {
-        return new ProjetoResponseDTO
+        return await _context.Projetos.FindAsync(projetoId);
+    }
+
+    /// <summary>
+    /// Obtém um projeto pelo seu ID.
+    /// </summary>
+    /// <param name="NumeroSALIC">Número SALIC do projeto.</param>
+    /// <returns>O projeto encontrado, ou null se não existir.</returns>
+    public async Task<Projeto?> ObterProjetoPorSALICAsync(string salic)
+    {
+        return await _context.Projetos.FindAsync(salic);
+    }
+
+    /// <summary>
+    /// Obtém um projeto pelo seu ID.
+    /// </summary>
+    /// <param name="titulo">Título do projeto para pesquisa (exato).</param>
+    /// <returns>O projeto encontrado, ou null se não existir.</returns>
+    public async Task<Projeto?> ObterProjetoPorTituloAsync(string titulo)
+    {
+        return await _context.Projetos.FindAsync(titulo);
+    }
+
+    /// <summary>
+    /// Exclui (marca como inativo) um projeto pelo seu ID.
+    /// </summary>
+    /// <param name="projetoId">ID do projeto a ser excluído.</param>
+    /// <returns>True se o projeto foi excluído com sucesso, False caso contrário.</returns>
+    /// <exception cref="ArgumentException">Lançada se o projeto não for encontrado.</exception>
+    public async Task<bool> DeletarProjetoAsync(Guid projetoId)
+    {
+        var projeto = await _context.Projetos.FirstOrDefaultAsync(p => p.Id == projetoId && p.Ativo);
+
+        if (projeto == null)
         {
-            Id = projeto.Id,
-            Titulo = projeto.Titulo,
-            Descricao = projeto.Descricao,
-            NumeroSalic = projeto.NumeroSalic,
-            Resumo = projeto.Resumo,
-            Modalidades = projeto.Modalidades,
-            Objetivo = projeto.Objetivo,
-            Justificativa = projeto.Justificativa,
-            Metodologia = projeto.Metodologia,
-            Segmento = projeto.Segmento,
-            Status = projeto.Status,
-            Prioridade = projeto.Prioridade,
-            DtPrevistaInicio = projeto.DtPrevistaInicio,
-            DtPrevistaFim = projeto.DtPrevistaFim,
-            DtAprovacao = projeto.DtAprovacao,
-            PublicoEstimado = projeto.PublicoEstimado,
-            ResumoIA = projeto.ResumoIA,
-            EmpresaId = projeto.EmpresaId,
-            EmpresaNome = projeto.Empresa?.RazaoSocial, // Assume que Empresa tem uma propriedade Nome
-            UsuarioId = projeto.UsuarioId,
-            ProprietarioNome = projeto.Proprietario?.Nome, // Assume que Usuario tem uma propriedade Nome
-            DtCriacao = projeto.DtCriacao,
-            DtAtualizacao = projeto.DtAtualizacao,
-            UsuariosDoProjeto = projeto.UsuariosDoProjeto?.Select(pu => new ProjetoUsuarioDTO
-            {
-                UsuarioId = pu.UsuarioId,
-                UsuarioNome = pu.Usuario?.Nome,
-                Role = pu.Role
-            }).ToList(),
-            HistoricoDoStatus = projeto.HistoricoDoStatus?.Select(hs => new ProjetoHistoricoStatusDTO
-            {
-                DoStatus = hs.DoStatus,
-                ParaStatus = hs.ParaStatus,
-                DtAlteracao = hs.DtAlteracao,
-                UsuarioId = hs.UsuarioId,
-                Observacoes = hs.Observacoes
-            }).ToList()
-        };
+            throw new ArgumentException($"Projeto com ID {projetoId} não encontrado.");
+        }
+
+        projeto.Ativo = false;
+        projeto.DtAtualizacao = DateTime.UtcNow;
+
+        _context.Projetos.Update(projeto);
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    /// <summary>
+    /// Pesquisa usuários com base em critérios fornecidos.
+    /// </summary>
+    /// <param name="resumo">Resumo do projeto para pesquisa (parcial).</param>
+    /// <param name="segmento">Segmento do projeto para pesquisa (exato).</param>
+    /// <param name="titulo">Título do projeto para pesquisa (parcial).</param>
+    /// <param name="status">Status dos projetos para pesquisa (exato).</param>
+    /// <param name="usuario">Lista os projetos do usuário para pesquisa (exato).</param>
+    /// <param name="empresa">Lista os projetos da empresa para pesquisa (exato).</param>
+    /// <returns>Uma lista de usuários que correspondem aos critérios.</returns>
+    public async Task<IEnumerable<Projeto>> PesquisarProjetosAsync(
+        string? resumo = null,
+        Segmento? segmento = null,
+        string? titulo = null,
+        ProjetoStatus? status = null,
+        Guid? usuario = null,
+        Guid? empresa = null)
+    {
+        IQueryable<Projeto> query = _context.Projetos;
+
+        if (!string.IsNullOrWhiteSpace(resumo))
+        {
+            query = query.Where(p => p.Resumo.Contains(resumo));
+        }
+
+        if (!segmento.HasValue)
+        {
+            query = query.Where(p => p.Segmento == segmento.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(titulo))
+        {
+            query = query.Where(p => p.Titulo.Contains(titulo));
+        }
+
+        if (!status.HasValue)
+        {
+            query = query.Where(p => p.Status == status.Value);
+        }
+
+        if (!usuario.HasValue)
+        {
+            query = query.Where(p => p.UsuarioId == usuario);
+        }
+
+        if (!empresa.HasValue)
+        {
+            query = query.Where(p => p.EmpresaId == empresa);
+        }
+
+        return await query.ToListAsync();
     }
 }

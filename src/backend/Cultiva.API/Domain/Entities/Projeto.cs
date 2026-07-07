@@ -4,7 +4,7 @@ namespace Cultiva.API.Domain.Entities;
 
 public class Projeto : BaseEntity
 {
-    public string Titulo { get; set; } = string.Empty;
+    public string? Titulo { get; set; } = string.Empty;
     public string? Descricao { get; set; }
     public string? NumeroSalic { get; set; }
     public string? Resumo { get; set; }
