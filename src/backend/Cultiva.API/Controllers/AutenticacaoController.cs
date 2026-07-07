@@ -2,6 +2,7 @@
 using Cultiva.API.Application.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Cultiva.API.Controllers;
 
@@ -27,7 +28,7 @@ public class AutenticacaoController : ControllerBase
     {
         _logger.LogInformation("Criação de novo usuário (não-google): {Email}", request.Email);
 
-        var authResponse = await _autenticacaoService.NovoUsuarioAsync(request);
+        var authResponse = await _autenticacaoService.NovoUsuarioAsync(request.Nome, request.CPF, request.Email, request.WhatsApp, request.Password);
 
         if (authResponse == null)
         {
@@ -47,7 +48,7 @@ public class AutenticacaoController : ControllerBase
     {
         _logger.LogInformation("Tentativa de login de novo usuário com email externo: {Email}", request.Email);
 
-        var authResponse = await _autenticacaoService.LoginUsuarioAsync(request);
+        var authResponse = await _autenticacaoService.LoginUsuarioAsync(request.CPF, request.Email, request.Password);
 
         if (authResponse == null)
         {
@@ -85,7 +86,7 @@ public class AutenticacaoController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Erro inesperado no login com Google.");
-            return StatusCode(500, new { mensagem = ex.Message });
+            return StatusCode(500, new { mensagem = ex.InnerException.Message });
         }
     }
 
@@ -107,6 +108,8 @@ public class AutenticacaoController : ControllerBase
         var nome = User.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value
                 ?? User.FindFirst("name")?.Value;
         var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+        var whatsapp = User.FindFirst(System.Security.Claims.ClaimTypes.MobilePhone)?.Value
+        ?? User.FindFirst("phonenumber")?.Value;
 
         return Ok(new
         {
@@ -114,6 +117,7 @@ public class AutenticacaoController : ControllerBase
             email,
             nome,
             role,
+            whatsapp,
             tokenValido = true
         });
     }

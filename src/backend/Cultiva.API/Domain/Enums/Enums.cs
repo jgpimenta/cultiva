@@ -104,6 +104,6 @@ public enum Genero
     Feminino = 1,
     Masculino = 2,
     [Description("Não Binário")] NaoBinario = 3,
-    [Description("Prefiro não informar")] PrefiroNaoInformar = 4,
+    [Description("Não Informado")] NaoInformado = 4,
     Outro = 99
 }

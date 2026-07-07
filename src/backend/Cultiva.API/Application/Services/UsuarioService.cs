@@ -1,11 +1,11 @@
 ﻿using Azure.Core;
-using Cultiva.API.Application.DTOs.Auth;
 using Cultiva.API.Domain.Entities;
 using Cultiva.API.Domain.Enums;
 using Cultiva.API.Infrastructure.Auth;
 using Cultiva.API.Infrastructure.Data.Context;
 using Google.Apis.Auth;
 using Microsoft.EntityFrameworkCore;
+using Newtonsoft.Json.Linq;
 
 namespace Cultiva.API.Application.Services;
 
@@ -73,23 +73,26 @@ public class UsuarioService
         }
 
         // Atualiza as propriedades do usuário existente com base no usuarioAtualizado
-        usuarioExistente.Nome = usuarioAtualizado.Nome;
-        usuarioExistente.NomeSocial = usuarioAtualizado.NomeSocial;
-        usuarioExistente.CPF = usuarioAtualizado.CPF;
-        usuarioExistente.Email = usuarioAtualizado.Email;
-        usuarioExistente.Departamento = usuarioAtualizado.Departamento;
-        usuarioExistente.Cargo = usuarioAtualizado.Cargo;
-        usuarioExistente.RG = usuarioAtualizado.RG;
-        usuarioExistente.OrgaoEmissor = usuarioAtualizado.OrgaoEmissor;
-        usuarioExistente.Celular = usuarioAtualizado.Celular;
-        usuarioExistente.Whatsapp = usuarioAtualizado.Whatsapp;
-        usuarioExistente.Instagram = usuarioAtualizado.Instagram;
-        usuarioExistente.Facebook = usuarioAtualizado.Facebook;
-        usuarioExistente.Linkedin = usuarioAtualizado.Linkedin;
-        usuarioExistente.AvatarUrl = usuarioAtualizado.AvatarUrl;
-        usuarioExistente.TipoUsuario = usuarioAtualizado.TipoUsuario;
-        usuarioExistente.Genero = usuarioAtualizado.Genero;
-        usuarioExistente.EmpresaId = usuarioAtualizado.EmpresaId;
+        // Aplica as mudanças APENAS se o campo foi fornecido no patchDto
+        if (usuarioAtualizado.Nome != null) usuarioExistente.Nome = usuarioAtualizado.Nome;
+        if (usuarioAtualizado.NomeSocial != null) usuarioExistente.NomeSocial = usuarioAtualizado.NomeSocial;
+        if (usuarioAtualizado.CPF != null) usuarioExistente.CPF = usuarioAtualizado.CPF;
+        if (usuarioAtualizado.Email != null) usuarioExistente.Email = usuarioAtualizado.Email;
+        if (usuarioAtualizado.Departamento != null) usuarioExistente.Departamento = usuarioAtualizado.Departamento;
+        if (usuarioAtualizado.Cargo != null) usuarioExistente.Cargo = usuarioAtualizado.Cargo;
+        if (usuarioAtualizado.RG != null) usuarioExistente.RG = usuarioAtualizado.RG;
+        if (usuarioAtualizado.OrgaoEmissor != null) usuarioExistente.OrgaoEmissor = usuarioAtualizado.OrgaoEmissor;
+        if (usuarioAtualizado.Celular != null) usuarioExistente.Celular = usuarioAtualizado.Celular;
+        if (usuarioAtualizado.Whatsapp != null) usuarioExistente.Whatsapp = usuarioAtualizado.Whatsapp;
+        if (usuarioAtualizado.Instagram != null) usuarioExistente.Instagram = usuarioAtualizado.Instagram;
+        if (usuarioAtualizado.Facebook != null) usuarioExistente.Facebook = usuarioAtualizado.Facebook;
+        if (usuarioAtualizado.Linkedin != null) usuarioExistente.Linkedin = usuarioAtualizado.Linkedin;
+        if (usuarioAtualizado.AvatarUrl != null) usuarioExistente.AvatarUrl = usuarioAtualizado.AvatarUrl;
+        if (usuarioAtualizado.TipoUsuario.Value != 0) usuarioExistente.TipoUsuario = usuarioAtualizado.TipoUsuario.Value;
+        if (usuarioAtualizado.Genero.Value != 0) usuarioExistente.Genero = usuarioAtualizado.Genero.Value;
+        if (usuarioAtualizado.EmpresaId.HasValue) usuarioExistente.EmpresaId = usuarioAtualizado.EmpresaId;
+
+        usuarioExistente.DtAtualizacao = DateTime.UtcNow; // Atualiza a data de modificação
 
         // Não atualizamos PasswordHash, EmailConfirmado, IsLoginExterno ou GoogleId diretamente aqui.
         // Estes devem ser tratados por métodos específicos (DefinirSenha, ConfirmarEmailUsuario, AssociarGoogleId).

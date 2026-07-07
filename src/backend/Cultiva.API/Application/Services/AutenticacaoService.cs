@@ -1,4 +1,4 @@
-﻿using Cultiva.API.Application.DTOs.Auth;
+﻿using Azure.Core;
 using Cultiva.API.Domain.Entities;
 using Cultiva.API.Domain.Enums;
 using Cultiva.API.Infrastructure.Auth;
@@ -28,47 +28,43 @@ public class AutenticacaoService
         _logger = logger;
     }
 
-    public async Task<AutenticacaoResponseDTO> NovoUsuarioAsync(AutenticacaoRequestDTO request)
+    public async Task<string> NovoUsuarioAsync(string nome, string cpf, string email, string whatsapp, string senha)
     {
-        // 1. Verificar se o usuário já existe
-        var usuarioExiste = await _context.Usuarios.AnyAsync(u => u.Email == request.Email);
+        var usuarioExiste = await _context.Usuarios.AnyAsync(u => u.Email == email || u.CPF == cpf);
         if (usuarioExiste)
         {
-            _logger.LogWarning("Tentativa de registro com e-mail já existente: {Email}", request.Email);
-            throw new UnauthorizedAccessException("Tentativa de registro com e-mail já existente.");
+            _logger.LogWarning("Tentativa de registro com e-mail ou cpf já existente: {Email}", email);
+            throw new UnauthorizedAccessException("Tentativa de registro com e-mail ou cpf já existente.");
         }
 
-        // 2. Hash da senha (MUITO IMPORTANTE!)
-        // Use uma biblioteca de hashing de senhas segura, como BCrypt.Net ou ASP.NET Core Identity's PasswordHasher
-        // Por simplicidade, vou usar um placeholder, mas você DEVE implementar um hashing seguro.
-        var passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
+        var passwordHash = BCrypt.Net.BCrypt.HashPassword(senha);
 
-        // 3. Criar novo usuário
         var usuario = new Usuario
         {
-            Nome = request.Nome,
-            Email = request.Email,
+            Nome = nome,
+            CPF = cpf,
+            Email = email,
+            Whatsapp = whatsapp,
             PasswordHash = passwordHash,
-            EmailConfirmado = false, // Pode ser alterado para true se você implementar confirmação de e-mail
+            EmailConfirmado = false, 
             TipoUsuario = TipoUsuario.Visualizador,
-            CPF = string.Empty, // Role padrão para novos registros
-            Genero = Genero.PrefiroNaoInformar,
-            UsuarioGoogle = false // Indica que o login é local (não externo)
+            UsuarioGoogle = false 
         };
 
         _context.Usuarios.Add(usuario);
         await _context.SaveChangesAsync();
-        _logger.LogInformation("Novo usuário local registrado: {Email}", usuario.Email);
 
-        var token = _jwtTokenService.GerarToken(usuario.Id, usuario.Email, usuario.Nome, usuario.TipoUsuario);
+        _logger.LogInformation("Novo usuário não-google registrado: {Email}", usuario.Email);
+
+        var token = _jwtTokenService.GerarToken(usuario.Id, usuario.Email, usuario.Nome, usuario.Whatsapp, usuario.TipoUsuario.Value);
 
         // Enviar email com link de confirmação
         //await _emailService.EnviarConfirmacaoAsync(usuario.Email, usuario.TokenConfirmacaoEmail);
 
-        return new AutenticacaoResponseDTO { Token = token };
+        return token;
     }
 
-    public async Task<AutenticacaoResponseDTO> LoginGoogleAsync(string googleIdToken)
+    public async Task<string> LoginGoogleAsync(string googleIdToken)
     {
         // ETAPA 1: Validar o token com os servidores do Google.
         // O Google.Apis.Auth faz isso automaticamente verificando a assinatura
@@ -123,7 +119,9 @@ public class AutenticacaoService
                 CPF = string.Empty,
                 // Role padrão para novos usuários
                 TipoUsuario = TipoUsuario.Visualizador,
-                Genero = Genero.PrefiroNaoInformar
+                Genero = Genero.NaoInformado,
+                EmailConfirmado = true,
+                UsuarioGoogle = true
             };
 
             _context.Usuarios.Add(usuario);
@@ -155,45 +153,29 @@ public class AutenticacaoService
             }
         }
 
-        // ETAPA 6: Gerar o JWT da aplicação Cultiva.
-        var token = _jwtTokenService.GerarToken(usuario.Id, usuario.Email, usuario.Nome, usuario.TipoUsuario);
+        var token = _jwtTokenService.GerarToken(usuario.Id, usuario.Email, usuario.Nome, usuario.Whatsapp, usuario.TipoUsuario.Value);
         var expiracao = _jwtTokenService.CalcularExpiracao();
 
-        return new AutenticacaoResponseDTO
-        {
-            Token = token,
-            Expiracao = expiracao,
-            Id = usuario.Id,
-            Nome = usuario.Nome,
-            NomeSocial = string.IsNullOrEmpty(usuario.NomeSocial) ? null : usuario.NomeSocial,
-            Email = usuario.Email,
-            TipoUsuario = usuario.TipoUsuario,
-            AvatarUrl = usuario.AvatarUrl,
-            // Se CPF ainda não foi preenchido, sinaliza para o frontend
-            PrecisaCompletarPerfil = string.IsNullOrEmpty(usuario.CPF)
-        };
+        return token;
     }
 
-    // --- NOVO MÉTODO para Login de Usuário Local ---
-    public async Task<AutenticacaoResponseDTO> LoginUsuarioAsync(AutenticacaoRequestDTO request)
+    public async Task<string> LoginUsuarioAsync(string cpf, string email, string senha)
     {
-        var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Email == request.Email);
+        var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Email == email || u.CPF == cpf);
 
         if (usuario == null || !usuario.UsuarioGoogle)
         {
-            _logger.LogWarning("Tentativa de login externo para e-mail não encontrado ou externo: {Email}", request.Email);
+            _logger.LogWarning("Tentativa de login externo para e-mail não encontrado ou externo: {Email}", email);
             throw new UnauthorizedAccessException("E-mail não encontrado");
         }
 
-        // 1. Verificar a senha (MUITO IMPORTANTE!)
-        // Use a mesma biblioteca de hashing para verificar a senha
-        if (!BCrypt.Net.BCrypt.Verify(request.Password, usuario.PasswordHash)) // Exemplo com BCrypt.Net
+        if (!BCrypt.Net.BCrypt.Verify(senha, usuario.PasswordHash)) 
         {
-            _logger.LogWarning("Tentativa de login local com senha inválida para: {Email}", request.Email);
+            _logger.LogWarning("Tentativa de login local com senha inválida para: {Email}", email);
             throw new UnauthorizedAccessException("Senha inválida");
         }
 
-        var token = _jwtTokenService.GerarToken(usuario.Id, usuario.Email, usuario.Nome, usuario.TipoUsuario);
-        return new AutenticacaoResponseDTO { Token = token };
+        var token = _jwtTokenService.GerarToken(usuario.Id, usuario.Email, usuario.Nome, usuario.Whatsapp, usuario.TipoUsuario.Value);
+        return token;
     }
 }

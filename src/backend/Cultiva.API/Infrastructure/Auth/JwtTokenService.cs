@@ -15,12 +15,14 @@ public class JwtTokenService
         _configuration = configuration;
     }
 
-    public string GerarToken(Guid usuarioId, string email, string nome, TipoUsuario tipoUsuario)
+    public string GerarToken(Guid usuarioId, string email, string nome, string whatsapp, TipoUsuario tipoUsuario)
     {
         var secretKey = _configuration["Jwt:SecretKey"] ?? throw new InvalidOperationException("Jwt:SecretKey não configurada.");
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+        var expiracao = DateTime.UtcNow.AddHours(int.Parse(_configuration["Jwt:ExpirationHours"] ?? "8"));
 
         // Os claims são as informações que ficam dentro do token JWT.
         // Qualquer controller pode acessá-los via User.FindFirst(...).
@@ -30,16 +32,14 @@ public class JwtTokenService
             new(JwtRegisteredClaimNames.Sub, usuarioId.ToString()),
             new(JwtRegisteredClaimNames.Email, email),
             new(JwtRegisteredClaimNames.Name, nome),
+            new(JwtRegisteredClaimNames.PhoneNumber, whatsapp ?? string.Empty),
             // ClaimTypes.Role é o claim que o [Authorize(Roles = "...")] lê
             new(ClaimTypes.Role, tipoUsuario.ToString()),
             // Jti é um ID único para o token — útil para revogação futura
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-            new(JwtRegisteredClaimNames.Iat,
-                DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(),
-                ClaimValueTypes.Integer64)
+            new(JwtRegisteredClaimNames.Exp, JwtRegisteredClaimNames.Exp, new DateTimeOffset(expiracao).ToUnixTimeSeconds().ToString()),
+            new(JwtRegisteredClaimNames.Iat, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64)
         };
-
-        var expiracao = DateTime.UtcNow.AddHours(int.Parse(_configuration["Jwt:ExpirationHours"] ?? "8"));
 
         var token = new JwtSecurityToken(
             issuer: _configuration["Jwt:Issuer"],

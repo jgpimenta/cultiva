@@ -25,17 +25,17 @@ public class AutenticacaoRequestDTO
         ErrorMessage = "Nome contém caracteres inválidos.")]
     public string Nome { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "O e-mail é obrigatório.")]
-    [EmailAddress(ErrorMessage = "Formato de e-mail inválido.")]
-    public string Email { get; set; } = string.Empty;
-
     [CpfValidation(ErrorMessage = "O CPF informado é inválido.")]
     [Required(ErrorMessage = "O CPF é obrigatório.")]
     public string CPF { get; set; } = string.Empty;
 
+    [Required(ErrorMessage = "O e-mail é obrigatório.")]
+    [EmailAddress(ErrorMessage = "Formato de e-mail inválido.")]
+    public string Email { get; set; } = string.Empty;
+
     [RegularExpression(@"^\d{2}\d{5}\d{4}$", ErrorMessage = "O número de telefone deve estar no formato 11989281999.")]
     [Required(ErrorMessage = "O celular é obrigatório.")]
-    public string Celular { get; set; } = string.Empty;
+    public string WhatsApp { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "A senha é obrigatória.")]
     //[MinLength(6, ErrorMessage = "A senha deve ter no mínimo 6 caracteres.")]

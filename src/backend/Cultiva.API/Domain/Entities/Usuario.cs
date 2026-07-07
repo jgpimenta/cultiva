@@ -25,8 +25,8 @@ public class Usuario : BaseEntity
     public string? Facebook { get; set; }
     public string? Linkedin { get; set; }
     public string? AvatarUrl { get; set; }
-    public TipoUsuario TipoUsuario { get; set; } = TipoUsuario.Visualizador;
-    public Genero Genero { get; set; }
+    public TipoUsuario? TipoUsuario { get; set; }
+    public Genero? Genero { get; set; }
     public Guid? EmpresaId { get; set; }
 
     // Navegação

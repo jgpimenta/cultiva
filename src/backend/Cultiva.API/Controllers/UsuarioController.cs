@@ -36,7 +36,7 @@ public class UsuarioController : ControllerBase
             Nome = usuarioDto.Nome,
             Email = usuarioDto.Email,
             CPF = usuarioDto.CPF,
-            TipoUsuario = usuarioDto.TipoUsuario,
+            TipoUsuario = usuarioDto.TipoUsuario.Value,
             Ativo = true,
             AvatarUrl = usuarioDto.AvatarUrl,
             Cargo = usuarioDto.Cargo,  
@@ -44,7 +44,7 @@ public class UsuarioController : ControllerBase
             Departamento = usuarioDto.Departamento,
             EmpresaId = usuarioDto.EmpresaId,
             Facebook = usuarioDto.Facebook,
-            Genero = usuarioDto.Genero,
+            Genero = usuarioDto.Genero.Value,
             Instagram = usuarioDto.Instagram,
             UsuarioGoogle = true,
             Linkedin = usuarioDto.Linkedin,
@@ -64,6 +64,54 @@ public class UsuarioController : ControllerBase
         var usuarioResponse = retornoDTO(usuarioCriado);
 
         return CreatedAtAction(nameof(ObterUsuarioPorId), new { id = usuarioCriado.Id }, usuarioResponse);
+    }
+
+    /// <summary>
+    /// Cria um novo usuário.
+    /// </summary>
+    /// <param name="usuarioDto">Dados do usuário a ser criado, incluindo a senha.</param>
+    /// <returns>O usuário criado ou um erro se o email já existir.</returns>
+    [HttpPatch("atualizar-usuario")]
+    [ProducesResponseType(StatusCodes.Status200OK)] // Sucesso na atualização
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> AtualizarUsuario([FromBody] UsuarioRequestDTO usuarioDto)
+    {
+        int vTipoUsuario = usuarioDto.TipoUsuario.HasValue ? (int)usuarioDto.TipoUsuario.Value : 0;
+        int vGenero = usuarioDto.Genero.HasValue ? (int)usuarioDto.Genero.Value : 0;
+
+        var novoUsuario = new Usuario
+        {
+            Id = usuarioDto.Id,
+            Nome = usuarioDto.Nome,
+            Email = usuarioDto.Email,
+            CPF = usuarioDto.CPF,
+            TipoUsuario = (TipoUsuario)vTipoUsuario,
+            Ativo = true,
+            AvatarUrl = usuarioDto.AvatarUrl,
+            Cargo = usuarioDto.Cargo,
+            Celular = usuarioDto.Celular,
+            Departamento = usuarioDto.Departamento,
+            EmpresaId = usuarioDto.EmpresaId,
+            Facebook = usuarioDto.Facebook,
+            Genero = (Genero)vGenero,
+            Instagram = usuarioDto.Instagram,
+            UsuarioGoogle = true,
+            Linkedin = usuarioDto.Linkedin,
+            NomeSocial = usuarioDto.NomeSocial,
+            RG = usuarioDto.RG,
+            OrgaoEmissor = usuarioDto.OrgaoEmissor,
+            Whatsapp = usuarioDto.Whatsapp
+        };
+
+        var usuarioCriado = await _usuarioService.AtualizarUsuarioAsync(novoUsuario);
+
+        if (!usuarioCriado)
+        {
+            return NotFound(new { mensagem = $"Usuário não atualizado." });
+        }
+
+        return Ok(new { mensagem = $"Usuário atualizado com sucesso." });
     }
 
     /// <summary>
@@ -251,7 +299,6 @@ public class UsuarioController : ControllerBase
             NomeSocial = usuario.NomeSocial,
             CPF = usuario.CPF,
             Email = usuario.Email,
-            EmailConfirmado = usuario.EmailConfirmado,
             IsLoginExterno = usuario.UsuarioGoogle,
             Departamento = usuario.Departamento,
             Cargo = usuario.Cargo,
@@ -263,8 +310,8 @@ public class UsuarioController : ControllerBase
             Facebook = usuario.Facebook,
             Linkedin = usuario.Linkedin,
             AvatarUrl = usuario.AvatarUrl,
-            TipoUsuario = usuario.TipoUsuario,
-            Genero = usuario.Genero,
+            TipoUsuario = usuario.TipoUsuario.Value,
+            Genero = usuario.Genero.Value,
             EmpresaId = usuario.EmpresaId,
             DtCriacao = usuario.DtCriacao,
             DtAtualizacao = usuario.DtAtualizacao
