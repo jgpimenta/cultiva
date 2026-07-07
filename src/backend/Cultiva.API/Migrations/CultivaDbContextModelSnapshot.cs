@@ -741,7 +741,7 @@ namespace Cultiva.API.Migrations
                     b.Property<string>("Facebook")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("Genero")
+                    b.Property<int?>("Genero")
                         .HasColumnType("int");
 
                     b.Property<string>("GoogleId")
@@ -772,7 +772,7 @@ namespace Cultiva.API.Migrations
                     b.Property<string>("RG")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("TipoUsuario")
+                    b.Property<int?>("TipoUsuario")
                         .HasColumnType("int");
 
                     b.Property<bool>("UsuarioGoogle")
