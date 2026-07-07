@@ -34,6 +34,13 @@ public static class ClaimsPrincipalExtensions
             ?? string.Empty;
     }
 
+    public static string ObterWhatsApp(this ClaimsPrincipal user)
+    {
+        return user.FindFirst(ClaimTypes.MobilePhone)?.Value
+            ?? user.FindFirst("phonenumber")?.Value
+            ?? string.Empty;
+    }
+
     public static bool EhAdministrador(this ClaimsPrincipal user)
         => user.IsInRole("Administrador");
 

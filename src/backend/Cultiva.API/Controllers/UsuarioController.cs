@@ -61,7 +61,7 @@ public class UsuarioController : ControllerBase
             return Conflict("Já existe um usuário com este email.");
         }
 
-        var usuarioResponse = retornoDTO(usuarioCriado);
+        var usuarioResponse = MapToUsuarioDTO(usuarioCriado);
 
         return CreatedAtAction(nameof(ObterUsuarioPorId), new { id = usuarioCriado.Id }, usuarioResponse);
     }
@@ -133,7 +133,7 @@ public class UsuarioController : ControllerBase
             return NotFound();
         }
 
-        var usuarioResponse = retornoDTO(usuario);
+        var usuarioResponse = MapToUsuarioDTO(usuario);
 
         return Ok(usuarioResponse);
     }
@@ -157,7 +157,7 @@ public class UsuarioController : ControllerBase
             return NotFound();
         }
 
-        var usuarioResponse = retornoDTO(usuario);
+        var usuarioResponse = MapToUsuarioDTO(usuario);
 
         return Ok(usuarioResponse);
     }
@@ -181,7 +181,7 @@ public class UsuarioController : ControllerBase
             return NotFound();
         }
 
-        var usuarioResponse = retornoDTO(usuario);
+        var usuarioResponse = MapToUsuarioDTO(usuario);
 
         return Ok(usuarioResponse);
     }
@@ -205,7 +205,7 @@ public class UsuarioController : ControllerBase
             return NotFound();
         }
 
-        var usuarioResponse = retornoDTO(usuario);
+        var usuarioResponse = MapToUsuarioDTO(usuario);
 
         return Ok(usuarioResponse);
     }
@@ -229,7 +229,7 @@ public class UsuarioController : ControllerBase
     {
         var usuarios = await _usuarioService.PesquisarUsuariosAsync(nome, email, cpf, departamento, tipoUsuario);
 
-        var listaUsuariosResponse = usuarios.Select(usuario => retornoDTO(usuario)).ToList();
+        var listaUsuariosResponse = usuarios.Select(usuario => MapToUsuarioDTO(usuario)).ToList();
 
         return Ok(listaUsuariosResponse);
 
@@ -290,7 +290,7 @@ public class UsuarioController : ControllerBase
         return Ok(new { mensagem = $"Senha do usuário {Id} definida com sucesso." });
     }
 
-    private UsuarioResponseDTO retornoDTO(Usuario usuario)
+    private UsuarioResponseDTO MapToUsuarioDTO(Usuario usuario)
     {
         return new UsuarioResponseDTO
         {
