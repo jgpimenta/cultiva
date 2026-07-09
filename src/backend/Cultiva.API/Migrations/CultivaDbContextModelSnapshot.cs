@@ -140,7 +140,6 @@ namespace Cultiva.API.Migrations
                         .HasColumnType("nvarchar(2048)");
 
                     b.Property<string>("TelefoneComercial")
-                        .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
 
