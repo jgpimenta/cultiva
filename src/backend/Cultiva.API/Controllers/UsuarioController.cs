@@ -4,6 +4,7 @@ using Cultiva.API.Domain.Entities;
 using Cultiva.API.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Cultiva.API.Controllers;
 

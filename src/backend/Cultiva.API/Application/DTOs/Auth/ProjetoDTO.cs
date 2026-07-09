@@ -17,7 +17,7 @@ public class ProjetoRequestDTO
     public string? Justificativa { get; set; }
     public string? Metodologia { get; set; }
     [Required(ErrorMessage = "O segmento é obrigatório.")]
-    public Segmento Segmento { get; set; }
+    public Segmento? Segmento { get; set; }
     public ProjetoStatus? Status { get; set; }
     public TarefaPrioridade? Prioridade { get; set; }
     public DateTime? DtPrevistaInicio { get; set; }
@@ -32,7 +32,7 @@ public class ProjetoRequestDTO
 public class ProjetoResponseDTO
 {
     public Guid Id { get; set; }
-    public string Titulo { get; set; } = string.Empty;
+    public string? Titulo { get; set; } = string.Empty;
     public string? Descricao { get; set; }
     public string? NumeroSalic { get; set; }
     public string? Resumo { get; set; }
@@ -40,9 +40,9 @@ public class ProjetoResponseDTO
     public string? Objetivo { get; set; }
     public string? Justificativa { get; set; }
     public string? Metodologia { get; set; }
-    public Segmento Segmento { get; set; }
-    public ProjetoStatus Status { get; set; }
-    public TarefaPrioridade Prioridade { get; set; }
+    public Segmento? Segmento { get; set; }
+    public ProjetoStatus? Status { get; set; }
+    public TarefaPrioridade? Prioridade { get; set; }
     public DateTime? DtPrevistaInicio { get; set; }
     public DateTime? DtPrevistaFim { get; set; }
     public DateTime? DtAprovacao { get; set; }
@@ -50,7 +50,7 @@ public class ProjetoResponseDTO
     public string? ResumoIA { get; set; }
     public Guid EmpresaId { get; set; }
     public string? EmpresaNome { get; set; }
-    public Guid UsuarioId { get; set; }
+    public Guid? UsuarioId { get; set; }
     public string? ProprietarioNome { get; set; }
     public DateTime DtCriacao { get; set; }
     public DateTime? DtAtualizacao { get; set; }
@@ -81,9 +81,33 @@ public class AlterarStatusProjetoDTO
     public string? Observacao { get; set; }
 }
 
-public class AdicionarRemoverUsuarioProjetoDTO
+public class AdicionarUsuarioProjetoDTO
 {
     [Required(ErrorMessage = "O ID do usuário é obrigatório.")]
     public Guid UsuarioId { get; set; }
     public FuncaoNoProjeto? Funcao { get; set; } // Opcional para remoção, obrigatório para adição
+}
+
+public class AdicionarDocumentoRequestDTO
+{
+    [Required(ErrorMessage = "O nome do arquivo é obrigatório.")]
+    [StringLength(200, ErrorMessage = "O nome do arquivo não pode exceder 200 caracteres.")]
+    public string NomeArquivo { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "A URL do arquivo é obrigatória.")]
+    [Url(ErrorMessage = "A URL do arquivo é inválida.")]
+    public string UrlArquivo { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "O tipo do documento é obrigatório.")]
+    public TipoDocumento TipoDocumento { get; set; }
+}
+
+public class ProjetoDocumentoResponseDTO
+{
+    public Guid Id { get; set; }
+    public Guid ProjetoId { get; set; }
+    public string FileName { get; set; } = string.Empty;
+    public string BlobUrl { get; set; } = string.Empty;
+    public TipoDocumento Tipo { get; set; }
+    public DateTime DtCriacao { get; set; }
 }

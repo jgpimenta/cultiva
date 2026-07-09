@@ -99,7 +99,9 @@ public class UsuarioService
 
         _context.Usuarios.Update(usuarioExistente);
         await _context.SaveChangesAsync();
+
         _logger.LogInformation("Usuário atualizado com sucesso: {UsuarioId}", usuarioExistente.Id);
+
         return true;
     }
 
