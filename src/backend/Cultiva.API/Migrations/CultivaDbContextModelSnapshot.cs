@@ -326,7 +326,7 @@ namespace Cultiva.API.Migrations
                     b.Property<string>("Objetivo")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("Prioridade")
+                    b.Property<int?>("Prioridade")
                         .HasColumnType("int");
 
                     b.Property<int?>("PublicoEstimado")
@@ -338,10 +338,10 @@ namespace Cultiva.API.Migrations
                     b.Property<string>("ResumoIA")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("Segmento")
+                    b.Property<int?>("Segmento")
                         .HasColumnType("int");
 
-                    b.Property<int>("Status")
+                    b.Property<int?>("Status")
                         .HasColumnType("int");
 
                     b.Property<string>("Titulo")
@@ -558,7 +558,7 @@ namespace Cultiva.API.Migrations
                     b.Property<bool>("Ativo")
                         .HasColumnType("bit");
 
-                    b.Property<int>("DoStatus")
+                    b.Property<int?>("DoStatus")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("DtAlteracao")
@@ -573,7 +573,7 @@ namespace Cultiva.API.Migrations
                     b.Property<string>("Observacoes")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("ParaStatus")
+                    b.Property<int?>("ParaStatus")
                         .HasColumnType("int");
 
                     b.Property<Guid>("ProjetoId")
