@@ -116,7 +116,6 @@ public class EmpresaController : ControllerBase
             {
                 RazaoSocial = dto.RazaoSocial,
                 NomeFantasia = dto.NomeFantasia,
-                CNPJ = dto.CNPJ,
                 TipoEmpresa = dto.TipoEmpresa,
                 TelefoneComercial = dto.TelefoneComercial,
                 Whatsapp = dto.Whatsapp,
@@ -223,6 +222,42 @@ public class EmpresaController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Erro ao pesquisar empresas.");
+            return StatusCode(StatusCodes.Status500InternalServerError,
+                new { message = ex.InnerException.Message });
+        }
+    }
+
+    // =========================================================================
+    // PATCH — Atualizar CNPJ
+    // =========================================================================
+
+    /// <summary>
+    /// Reativa uma empresa previamente desativada.
+    /// </summary>
+    /// <param name="id">ID da empresa a ser atualizada.</param>
+    /// <param name="cnoj">CNPJ da empresa.</param>
+    /// <response code="204">Empresa ativada com sucesso.</response>
+    /// <response code="404">Empresa não encontrada.</response>
+    /// <response code="500">Erro interno no servidor.</response>
+    [HttpPatch("atualizar-cnpj/{id}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> AtualizarCNPJ(Guid id, string cnpj)
+    {
+        try
+        {
+            await _empresaService.AtualizarCNPJAsync(id, cnpj);
+            return NoContent();
+        }
+        catch (ArgumentException ex)
+        {
+            _logger.LogWarning(ex, "Erro ao atualizar o CNPJ da empresa {Id}: {Message}", id, ex.Message);
+            return NotFound(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Erro inesperado ao atualizar CNPJ {Id}.", id);
             return StatusCode(StatusCodes.Status500InternalServerError,
                 new { message = ex.InnerException.Message });
         }

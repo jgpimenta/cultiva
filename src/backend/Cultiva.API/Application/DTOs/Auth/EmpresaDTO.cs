@@ -73,9 +73,6 @@ public class EmpresaRequestAtualizarDTO
     [MaxLength(200, ErrorMessage = "O nome fantasia deve ter no máximo 200 caracteres.")]
     public string NomeFantasia { get; set; } = string.Empty;
 
-    [StringLength(14, MinimumLength = 14, ErrorMessage = "O CNPJ deve conter exatamente 14 dígitos.")]
-    public string CNPJ { get; set; } = string.Empty;
-
     public TipoEmpresa TipoEmpresa { get; set; }
 
     [MaxLength(20)]

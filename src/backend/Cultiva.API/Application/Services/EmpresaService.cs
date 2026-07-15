@@ -1,4 +1,5 @@
-﻿using Cultiva.API.Domain.Entities;
+﻿using Cultiva.API.Application.Validators;
+using Cultiva.API.Domain.Entities;
 using Cultiva.API.Domain.Enums;
 using Cultiva.API.Infrastructure.Data.Context;
 using Microsoft.EntityFrameworkCore;
@@ -57,6 +58,131 @@ public class EmpresaService
         _logger.LogInformation("Empresa criada com sucesso: {EmpresaId} - {RazaoSocial}", empresa.Id, empresa.RazaoSocial);
 
         return empresa;
+    }
+
+    // =========================================================================
+    // UPDATE
+    // =========================================================================
+
+    /// <summary>
+    /// Atualiza os dados de uma empresa existente.
+    /// Apenas os campos não nulos do objeto <paramref name="empresaAtualizada"/> serão aplicados,
+    /// preservando os dados anteriores para campos omitidos.
+    /// </summary>
+    /// <param name="id">ID da empresa a ser atualizada.</param>
+    /// <param name="empresaAtualizada">Objeto com os novos valores.</param>
+    /// <returns>A empresa com os dados atualizados.</returns>
+    /// <exception cref="ArgumentException">
+    /// Lançada se a empresa não for encontrada ou se o CNPJ informado já pertencer a outra empresa.
+    /// </exception>
+    public async Task<Empresa> AtualizarEmpresaAsync(Guid id, Empresa empresaAtualizada)
+    {
+        var empresaExistente = await _context.Empresas
+            .Include(e => e.Usuarios)
+            .Include(e => e.Projetos)
+            .FirstOrDefaultAsync(e => e.Id == id && e.Ativo);
+
+        if (empresaExistente == null)
+            throw new ArgumentException($"Empresa com ID {id} não encontrada.");
+
+        // Verifica se o novo CNPJ já está em uso por OUTRA empresa
+        if (!string.IsNullOrWhiteSpace(empresaAtualizada.CNPJ) && empresaAtualizada.CNPJ != empresaExistente.CNPJ)
+        {
+            var cnpjEmUso = await _context.Empresas
+                .AnyAsync(e => e.CNPJ == empresaAtualizada.CNPJ && e.Id != id && e.Ativo);
+
+            if (cnpjEmUso)
+                throw new ArgumentException($"O CNPJ {empresaAtualizada.CNPJ} já está em uso por outra empresa.");
+        }
+
+        // Atualiza apenas os campos fornecidos (padrão PATCH parcial via PUT)
+        if (!string.IsNullOrWhiteSpace(empresaAtualizada.RazaoSocial))
+            empresaExistente.RazaoSocial = empresaAtualizada.RazaoSocial;
+
+        if (!string.IsNullOrWhiteSpace(empresaAtualizada.NomeFantasia))
+            empresaExistente.NomeFantasia = empresaAtualizada.NomeFantasia;
+
+        if (empresaAtualizada.TipoEmpresa != default)
+            empresaExistente.TipoEmpresa = empresaAtualizada.TipoEmpresa;
+
+        if (empresaAtualizada.TelefoneComercial != null)
+            empresaExistente.TelefoneComercial = empresaAtualizada.TelefoneComercial;
+
+        if (empresaAtualizada.Whatsapp != null)
+            empresaExistente.Whatsapp = empresaAtualizada.Whatsapp;
+
+        if (empresaAtualizada.InscricaoEstadual != null)
+            empresaExistente.InscricaoEstadual = empresaAtualizada.InscricaoEstadual;
+
+        if (empresaAtualizada.DtConstituicao.HasValue)
+            empresaExistente.DtConstituicao = empresaAtualizada.DtConstituicao;
+
+        if (empresaAtualizada.Observacao != null)
+            empresaExistente.Observacao = empresaAtualizada.Observacao;
+
+        if (empresaAtualizada.Email != null)
+            empresaExistente.Email = empresaAtualizada.Email;
+
+        if (empresaAtualizada.Site != null)
+            empresaExistente.Site = empresaAtualizada.Site;
+
+        if (empresaAtualizada.Instagram != null)
+            empresaExistente.Instagram = empresaAtualizada.Instagram;
+
+        if (empresaAtualizada.Facebook != null)
+            empresaExistente.Facebook = empresaAtualizada.Facebook;
+
+        if (empresaAtualizada.Linkedin != null)
+            empresaExistente.Linkedin = empresaAtualizada.Linkedin;
+
+        if (empresaAtualizada.TikTok != null)
+            empresaExistente.TikTok = empresaAtualizada.TikTok;
+
+        // Atualiza o timestamp de modificação
+        empresaExistente.DtAtualizacao = DateTime.UtcNow;
+
+        _context.Empresas.Update(empresaExistente);
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Empresa atualizada com sucesso: {EmpresaId}", id);
+
+        return empresaExistente;
+    }
+
+    /// <summary>
+    /// Atualiza o CNPJ separadamente por ser um campo crítico e sensível,
+    /// garantindo que a empresa exista antes da alteração.
+    /// </summary>
+    /// <param name="id">ID da empresa a ser atualizada.</param>
+    /// <returns>True se a remoção foi bem-sucedida.</returns>
+    /// <exception cref="ArgumentException">
+    /// Lançada se a empresa não for encontrada
+    /// </exception>
+    public async Task<bool> AtualizarCNPJAsync(Guid id, string cnpj)
+    {
+        var validator = new CnpjValidationAttribute();
+
+        if (!validator.IsValid(cnpj))
+        {
+            throw new ArgumentException(validator.ErrorMessage);
+        }
+
+        var empresa = await _context.Empresas
+            .Include(e => e.Projetos)
+            .FirstOrDefaultAsync(e => e.Id == id);
+
+        if (empresa == null)
+            throw new ArgumentException($"Empresa com ID {id} não encontrada.");
+
+        empresa.CNPJ = cnpj;
+        empresa.DtAtualizacao = DateTime.UtcNow;
+
+        _context.Empresas.Remove(empresa);
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Empresa {EmpresaId} removida permanentemente.", id);
+
+        return true;
     }
 
     // =========================================================================
@@ -133,98 +259,6 @@ public class EmpresaService
         return await query
             .OrderBy(e => e.RazaoSocial)
             .ToListAsync();
-    }
-
-    // =========================================================================
-    // UPDATE
-    // =========================================================================
-
-    /// <summary>
-    /// Atualiza os dados de uma empresa existente.
-    /// Apenas os campos não nulos do objeto <paramref name="empresaAtualizada"/> serão aplicados,
-    /// preservando os dados anteriores para campos omitidos.
-    /// </summary>
-    /// <param name="id">ID da empresa a ser atualizada.</param>
-    /// <param name="empresaAtualizada">Objeto com os novos valores.</param>
-    /// <returns>A empresa com os dados atualizados.</returns>
-    /// <exception cref="ArgumentException">
-    /// Lançada se a empresa não for encontrada ou se o CNPJ informado já pertencer a outra empresa.
-    /// </exception>
-    public async Task<Empresa> AtualizarEmpresaAsync(Guid id, Empresa empresaAtualizada)
-    {
-        var empresaExistente = await _context.Empresas
-            .Include(e => e.Usuarios)
-            .Include(e => e.Projetos)
-            .FirstOrDefaultAsync(e => e.Id == id && e.Ativo);
-
-        if (empresaExistente == null)
-            throw new ArgumentException($"Empresa com ID {id} não encontrada.");
-
-        // Verifica se o novo CNPJ já está em uso por OUTRA empresa
-        if (!string.IsNullOrWhiteSpace(empresaAtualizada.CNPJ) && empresaAtualizada.CNPJ != empresaExistente.CNPJ)
-        {
-            var cnpjEmUso = await _context.Empresas
-                .AnyAsync(e => e.CNPJ == empresaAtualizada.CNPJ && e.Id != id && e.Ativo);
-
-            if (cnpjEmUso)
-                throw new ArgumentException($"O CNPJ {empresaAtualizada.CNPJ} já está em uso por outra empresa.");
-        }
-
-        // Atualiza apenas os campos fornecidos (padrão PATCH parcial via PUT)
-        if (!string.IsNullOrWhiteSpace(empresaAtualizada.RazaoSocial))
-            empresaExistente.RazaoSocial = empresaAtualizada.RazaoSocial;
-
-        if (!string.IsNullOrWhiteSpace(empresaAtualizada.NomeFantasia))
-            empresaExistente.NomeFantasia = empresaAtualizada.NomeFantasia;
-
-        if (!string.IsNullOrWhiteSpace(empresaAtualizada.CNPJ))
-            empresaExistente.CNPJ = empresaAtualizada.CNPJ;
-
-        if (empresaAtualizada.TipoEmpresa != default)
-            empresaExistente.TipoEmpresa = empresaAtualizada.TipoEmpresa;
-
-        if (empresaAtualizada.TelefoneComercial != null)
-            empresaExistente.TelefoneComercial = empresaAtualizada.TelefoneComercial;
-
-        if (empresaAtualizada.Whatsapp != null)
-            empresaExistente.Whatsapp = empresaAtualizada.Whatsapp;
-
-        if (empresaAtualizada.InscricaoEstadual != null)
-            empresaExistente.InscricaoEstadual = empresaAtualizada.InscricaoEstadual;
-
-        if (empresaAtualizada.DtConstituicao.HasValue)
-            empresaExistente.DtConstituicao = empresaAtualizada.DtConstituicao;
-
-        if (empresaAtualizada.Observacao != null)
-            empresaExistente.Observacao = empresaAtualizada.Observacao;
-
-        if (empresaAtualizada.Email != null)
-            empresaExistente.Email = empresaAtualizada.Email;
-
-        if (empresaAtualizada.Site != null)
-            empresaExistente.Site = empresaAtualizada.Site;
-
-        if (empresaAtualizada.Instagram != null)
-            empresaExistente.Instagram = empresaAtualizada.Instagram;
-
-        if (empresaAtualizada.Facebook != null)
-            empresaExistente.Facebook = empresaAtualizada.Facebook;
-
-        if (empresaAtualizada.Linkedin != null)
-            empresaExistente.Linkedin = empresaAtualizada.Linkedin;
-
-        if (empresaAtualizada.TikTok != null)
-            empresaExistente.TikTok = empresaAtualizada.TikTok;
-
-        // Atualiza o timestamp de modificação
-        empresaExistente.DtAtualizacao = DateTime.UtcNow;
-
-        _context.Empresas.Update(empresaExistente);
-        await _context.SaveChangesAsync();
-
-        _logger.LogInformation("Empresa atualizada com sucesso: {EmpresaId}", id);
-
-        return empresaExistente;
     }
 
     // =========================================================================
