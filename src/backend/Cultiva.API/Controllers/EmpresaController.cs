@@ -84,7 +84,7 @@ public class EmpresaController : ControllerBase
         {
             _logger.LogError(ex, "Erro inesperado ao criar empresa.");
             return StatusCode(StatusCodes.Status500InternalServerError,
-                new { message = "Ocorreu um erro interno ao criar a empresa." });
+                new { message = ex.InnerException.Message });
         }
     }
 
@@ -107,7 +107,7 @@ public class EmpresaController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> AtualizarEmpresa(Guid id, [FromBody] EmpresaRequestDTO dto)
+    public async Task<IActionResult> AtualizarEmpresa(Guid id, [FromBody] EmpresaRequestAtualizarDTO dto)
     {
         try
         {
@@ -148,7 +148,7 @@ public class EmpresaController : ControllerBase
         {
             _logger.LogError(ex, "Erro inesperado ao atualizar empresa {Id}.", id);
             return StatusCode(StatusCodes.Status500InternalServerError,
-                new { message = "Ocorreu um erro interno ao atualizar a empresa." });
+                new { message = ex.InnerException.Message });
         }
     }
 
@@ -183,7 +183,7 @@ public class EmpresaController : ControllerBase
         {
             _logger.LogError(ex, "Erro ao obter empresa {Id}.", id);
             return StatusCode(StatusCodes.Status500InternalServerError,
-                new { message = "Ocorreu um erro interno ao buscar a empresa." });
+                new { message = ex.InnerException.Message });
         }
     }
 
@@ -224,7 +224,7 @@ public class EmpresaController : ControllerBase
         {
             _logger.LogError(ex, "Erro ao pesquisar empresas.");
             return StatusCode(StatusCodes.Status500InternalServerError,
-                new { message = "Ocorreu um erro interno ao pesquisar empresas." });
+                new { message = ex.InnerException.Message });
         }
     }
 
@@ -259,7 +259,7 @@ public class EmpresaController : ControllerBase
         {
             _logger.LogError(ex, "Erro inesperado ao ativar empresa {Id}.", id);
             return StatusCode(StatusCodes.Status500InternalServerError,
-                new { message = "Ocorreu um erro interno ao ativar a empresa." });
+                new { message = ex.InnerException.Message });
         }
     }
 
@@ -302,7 +302,7 @@ public class EmpresaController : ControllerBase
         {
             _logger.LogError(ex, "Erro inesperado ao desativar empresa {Id}.", id);
             return StatusCode(StatusCodes.Status500InternalServerError,
-                new { message = "Ocorreu um erro interno ao desativar a empresa." });
+                new { message = ex.InnerException.Message });
         }
     }
 
@@ -344,7 +344,7 @@ public class EmpresaController : ControllerBase
         {
             _logger.LogError(ex, "Erro inesperado ao deletar empresa {Id}.", id);
             return StatusCode(StatusCodes.Status500InternalServerError,
-                new { message = "Ocorreu um erro interno ao deletar a empresa." });
+                new { message = ex.InnerException.Message });
         }
     }
 
