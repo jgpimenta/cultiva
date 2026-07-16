@@ -87,9 +87,9 @@ builder.Services.AddAuthorization(options =>
 // ─── Serviços da Aplicação ───────────────────────────────────────────────────
 builder.Services.AddScoped<JwtTokenService>();
 builder.Services.AddScoped<AutenticacaoService>();
-builder.Services.AddScoped<UsuarioService>();
-builder.Services.AddScoped<ProjetoService>();
 builder.Services.AddScoped<EmpresaService>();
+builder.Services.AddScoped<ProjetoService>();
+builder.Services.AddScoped<UsuarioService>();
 
 // ─── Controllers e OpenAPI ──────────────────────────────────────────────────
 builder.Services.AddControllers();
@@ -103,7 +103,7 @@ builder.Services.AddSwaggerGen(c =>
     c.SwaggerDoc("v1", new OpenApiInfo
     {
         Title = "Cultiva API",
-        Version = "1.0.5",
+        Version = "1.0.6",
         Description = "API para gestão cultural e esportiva",
         Contact = new OpenApiContact
         {
