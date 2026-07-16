@@ -97,10 +97,10 @@ public class ProjetoService
         if (projetoExistente.Prioridade.Value != 0) projetoExistente.Prioridade = projetoExistente.Prioridade.Value;
 
         // Altera o status se for diferente
-        if (projetoAtualizado.Status.HasValue && projetoExistente.Status != projetoAtualizado.Status.Value)
-        {
-            projetoExistente.AlterarStatus(projetoAtualizado.Status.Value, usuarioResponsavelId, $"Status alterado via atualização do projeto.");
-        }
+        //if (projetoAtualizado.Status.HasValue && projetoExistente.Status != projetoAtualizado.Status.Value)
+        //{
+        //    projetoExistente.AlterarStatus(projetoAtualizado.Status.Value, usuarioResponsavelId, $"Status alterado via atualização do projeto.");
+        //}
 
         _context.Projetos.Update(projetoExistente);
         await _context.SaveChangesAsync();
@@ -248,7 +248,7 @@ public class ProjetoService
     /// <param name="observacao">Observação opcional para o histórico.</param>
     /// <returns>O DTO do projeto com o status atualizado.</returns>
     /// <exception cref="ArgumentException">Lançada se o projeto não for atualizado o status.</exception>
-    public async Task<bool> AlterarStatusProjetoAsync(Guid projetoId, ProjetoStatus novoStatus, Guid usuarioResponsavelId, string? observacao = null)
+    public async Task<bool> AlterarStatusProjetoAsync(Guid projetoId, ProjetoStatus novoStatus, Guid usuarioAtualId, string? observacao = null)
     {
         try
         {
@@ -261,7 +261,24 @@ public class ProjetoService
                 throw new ArgumentException($"Projeto com ID {projetoId} não encontrado.");
             }
 
-            projeto.AlterarStatus(novoStatus, usuarioResponsavelId, observacao);
+            var usuario = await _context.Usuarios
+                            .FirstOrDefaultAsync(u => u.Id == usuarioAtualId);
+
+            if (usuario == null)
+            {
+                throw new ArgumentException($"Usuário com ID {usuarioAtualId} não encontrado.");
+            }
+
+            bool podeAlterarLivremente = usuario.TipoUsuario == TipoUsuario.Administrador || usuario.TipoUsuario == TipoUsuario.Gestor;
+
+            if (!podeAlterarLivremente && !EhTransicaoPermitida(projeto.Status.Value, novoStatus))
+            {
+                throw new InvalidOperationException(
+                    $"Não é permitido alterar o status de '{projeto.Status}' diretamente para '{novoStatus}'. " +
+                    "Apenas o status anterior ou posterior podem ser aplicados, a não ser que o usuário seja Administrador ou Gestor.");
+            }
+
+            projeto.AlterarStatus(novoStatus, usuarioAtualId, observacao);
             projeto.DtAtualizacao = DateTime.UtcNow;
 
             _context.Projetos.Update(projeto);
@@ -274,6 +291,12 @@ public class ProjetoService
             _logger.LogError(ex, "Erro ao criar projeto.");
             throw new ArgumentException($"Projeto com ID {projetoId} não foi atualizado.");
         }
+    }
+
+    private static bool EhTransicaoPermitida(ProjetoStatus statusAtual, ProjetoStatus novoStatus)
+    {
+        // Permite manter o mesmo status ou mover uma posição para frente/trás
+        return Math.Abs((int)novoStatus - (int)statusAtual) <= 1;
     }
 
     /// <summary>

@@ -391,15 +391,15 @@ public class ProjetoController : ControllerBase
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> AlterarStatusProjeto(Guid id, [FromBody] AlterarStatusProjetoDTO dto)
     {
-        var usuarioResponsavelId = ObterUserId();
-        if (usuarioResponsavelId == Guid.Empty)
+        var usuarioAtualId = ObterUserId();
+        if (usuarioAtualId == Guid.Empty)
         {
             return Unauthorized(new { message = "Usuário não autenticado." });
         }
 
         try
         {
-            var projetoAtualizado = await _projetoService.AlterarStatusProjetoAsync(id, dto.NovoStatus, usuarioResponsavelId, dto.Observacao);
+            var projetoAtualizado = await _projetoService.AlterarStatusProjetoAsync(id, dto.NovoStatus, usuarioAtualId, dto.Observacao);
             return Ok(projetoAtualizado);
         }
         catch (ArgumentException ex)
