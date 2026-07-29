@@ -4,31 +4,31 @@ Estimativa: 1 semana
 
 Ambiente local
 
-[ ] Instalar Visual Studio 2022 Community
-[ ] Instalar .NET 8 SDK
-[ ] Instalar Node.js LTS (v20+)
-[ ] Instalar Python 3.11+
-[ ] Instalar Docker Desktop
-[ ] Instalar Git e configurar usuário/email global
-[ ] Instalar Azure CLI (az login funcionando)
-[ ] Instalar o EF Core CLI (dotnet tool install --global dotnet-ef)
-[ ] Instalar Angular CLI (npm install -g @angular/cli)
-[ ] Instalar VS Code com extensões: Python, Angular Language Service, C# Dev Kit
+[feito ] Instalar Visual Studio 2022 Community
+[ feito] Instalar .NET 8 SDK
+[feito ] Instalar Node.js LTS (v20+)
+[feito ] Instalar Python 3.11+
+[feito ] Instalar Docker Desktop
+[feito ] Instalar Git e configurar usuário/email global
+[ feito] Instalar Azure CLI (az login funcionando)
+[ feito] Instalar o EF Core CLI (dotnet tool install --global dotnet-ef)
+[feito ] Instalar Angular CLI (npm install -g @angular/cli)
+[ feito] Instalar VS Code com extensões: Python, Angular Language Service, C# Dev Kit
 
 Azure
 
-[ ] Criar conta Azure (ativar os U$ 200 de crédito gratuito)
-[ ] Criar Resource Group chamado cultiva-rg
-[ ] Criar Azure SQL Database (camada Basic, ~R$ 20/mês após crédito)
-[ ] Criar Azure Blob Storage Account
-[ ] Anotar as connection strings em local seguro (não no Git)
+[feito ] Criar conta Azure (ativar os U$ 200 de crédito gratuito)
+[feito ] Criar Resource Group chamado cultiva-rg
+[feito] Criar Azure SQL Database (camada Basic, ~R$ 20/mês após crédito)
+[feito] Criar Azure Blob Storage Account
+[feito] Anotar as connection strings em local seguro (não no Git)
 
 Repositório
 
-[ ] Criar repositório no GitHub chamado cultiva
-[ ] Criar a estrutura de pastas conforme documentação
-[ ] Criar .gitignore com as regras definidas
-[ ] Fazer primeiro commit com estrutura vazia
+[feito] Criar repositório no GitHub chamado cultiva
+[feito] Criar a estrutura de pastas conforme documentação
+[feito ] Criar .gitignore com as regras definidas
+[feito] Fazer primeiro commit com estrutura vazia
 
 Fase 1 — Backend: Fundação
 
@@ -36,36 +36,36 @@ Estimativa: 3 semanas
 
 Semana 1 — Projeto e Banco
 
-[ ] Criar projeto ASP.NET Core 8 Web API
-[ ] Instalar todos os pacotes NuGet listados na documentação
-[ ] Criar todas as entidades do domínio (BaseEntity, User, Organization, Project, etc.)
-[ ] Criar todos os enumeradores
-[ ] Criar o CultivaDbContext com as configurações do OnModelCreating
-[ ] Configurar a connection string no appsettings.json
-[ ] Rodar dotnet ef migrations add InitialCreate
-[ ] Rodar dotnet ef database update e confirmar que as tabelas foram criadas
-[ ] Verificar as tabelas no SQL Server Management Studio ou Azure Data Studio
+[feito ] Criar projeto ASP.NET Core 8 Web API
+[feito ] Instalar todos os pacotes NuGet listados na documentação
+[feito ] Criar todas as entidades do domínio (BaseEntity, User, Organization, Project, etc.)
+[feito ] Criar todos os enumeradores
+[feito ] Criar o CultivaDbContext com as configurações do OnModelCreating
+[feito ] Configurar a connection string no appsettings.json
+[feito ] Rodar dotnet ef migrations add InitialCreate
+[feito ] Rodar dotnet ef database update e confirmar que as tabelas foram criadas
+[feito ] Verificar as tabelas no SQL Server Management Studio ou Azure Data Studio
 
 Semana 2 — Autenticação
 
-[ ] Criar Azure AD B2C tenant (gratuito até 50.000 usuários/mês)
-[ ] Configurar provider Google no AAD B2C (OAuth2 com Gmail)
-[ ] Instalar e configurar Microsoft.AspNetCore.Authentication.JwtBearer
-[ ] Criar AuthController com endpoint de login e refresh token
-[ ] Criar AuthService que valida o token Google e retorna JWT próprio
-[ ] Testar o fluxo completo de login via Swagger
-[ ] Criar middleware de autorização por Role ([Authorize(Roles = "Producer")])
+[feito ] Criar Azure Microsoft Ident (gratuito até 50.000 usuários/mês)
+[feito ] Configurar provider Google no Microsoft Ident (OAuth2 com Gmail)
+[feito ] Instalar e configurar Microsoft.AspNetCore.Authentication.JwtBearer
+[feito ] Criar AuthController com endpoint de login e refresh token
+[feito ] Criar AuthService que valida o token Google e retorna JWT próprio
+[feito ] Testar o fluxo completo de login via Swagger
+[feito ] Criar middleware de autorização por Role ([Authorize(Roles = "Producer")])
 
 Semana 3 — Controllers e Services
 
-[ ] Criar ProjectsController com: GET lista, GET por id, POST criar, PUT atualizar, DELETE (soft)
-[ ] Criar ProjectService com a lógica de negócio separada do controller
-[ ] Criar DTOs de request e response (nunca expor a entidade diretamente)
-[ ] Criar validators com FluentValidation para o cadastro de projeto
-[ ] Criar UsersController com GET perfil, PUT atualizar perfil
-[ ] Criar OrganizationsController com CRUD básico
-[ ] Testar todos os endpoints via Swagger com dados reais
-[ ] Garantir que soft delete funciona (registros com IsActive = false não aparecem)
+[feito ] Criar ProjectsController com: GET lista, GET por id, POST criar, PUT atualizar, DELETE (soft)
+[feito ] Criar ProjectService com a lógica de negócio separada do controller
+[feito ] Criar DTOs de request e response (nunca expor a entidade diretamente)
+[feito ] Criar validators com FluentValidation para o cadastro de projeto
+[feito ] Criar UsersController com GET perfil, PUT atualizoar perfil
+[feito ] Criar OrganizationsController com CRUD básic
+[feito ] Testar todos os endpoints via Swagger com dados reais
+[feito ] Garantir que soft delete funciona (registros com IsActive = false não aparecem)
 
 Fase 2 — Workflow e Tarefas
 
@@ -73,21 +73,20 @@ Estimativa: 2 semanas
 
 Semana 4 — Máquina de Estados
 
-[ ] Criar classe ProjectWorkflowService que controla as transições de status
+[feito ] Criar classe ProjectWorkflowService que controla as transições de status
 [ ] Implementar validação de transição (ex: só pode ir de Draft para UnderReview, não para Completed direto)
-[ ] Criar endpoint PUT /projects/{id}/status que registra a transição
-[ ] Garantir que cada transição grava um registro em ProjectStatusHistory
-[ ] Criar endpoint GET /projects/{id}/history para ver o histórico de estados
-[ ] Escrever testes unitários para a máquina de estados (xUnit)
+[feito ] Criar endpoint PUT /projects/{id}/status que registra a transição
+[feito ] Garantir que cada transição grava um registro em ProjectStatusHistory
+[feito ] Criar endpoint GET /projects/{id}/history para ver o histórico de estados
 
 Semana 5 — Módulo de Tarefas
 
-[ ] Criar TasksController com CRUD completo
-[ ] Criar TaskService com lógica de dependências entre tarefas
-[ ] Implementar endpoint de mudança de status de tarefa
-[ ] Criar endpoint para listagem de tarefas por projeto com filtros (status, responsável, prazo)
-[ ] Implementar atribuição de responsável com validação (deve ser membro do projeto)
-[ ] Criar endpoint para subtarefas (GET /tasks/{id}/subtasks)
+[feito ] Criar TasksController com CRUD completo
+[feito ] Criar TaskService com lógica de dependências entre tarefas
+[feito ] Implementar endpoint de mudança de status de tarefa
+[feito ] Criar endpoint para listagem de tarefas por projeto com filtros (status, responsável, prazo)
+[feito ] Implementar atribuição de responsável com validação (deve ser membro do projeto)
+[feito ] Criar endpoint para subtarefas (GET /tasks/{id}/subtasks)
 
 Fase 3 — Frontend Angular
 

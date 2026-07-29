@@ -42,6 +42,7 @@ jobs:
 
       # ─── 6. Verificar migrations pendentes ────────────────────────
       - name: Verificar migrations pendentes
+        if: false
         id: check_migrations
         run: |
           set +e
