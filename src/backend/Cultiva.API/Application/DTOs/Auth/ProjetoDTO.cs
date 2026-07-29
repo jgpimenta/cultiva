@@ -85,7 +85,7 @@ public class AdicionarUsuarioProjetoDTO
 {
     [Required(ErrorMessage = "O ID do usuário é obrigatório.")]
     public Guid UsuarioId { get; set; }
-    public FuncaoNoProjeto? Funcao { get; set; } // Opcional para remoção, obrigatório para adição
+    public FuncaoNoProjeto Funcao { get; set; } // Opcional para remoção, obrigatório para adição
 }
 
 public class AdicionarDocumentoRequestDTO

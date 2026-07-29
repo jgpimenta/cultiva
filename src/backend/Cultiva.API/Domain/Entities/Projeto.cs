@@ -12,7 +12,7 @@ public class Projeto : BaseEntity
     public string? Objetivo { get; set; }
     public string? Justificativa { get; set; }
     public string? Metodologia { get; set; }
-    public Segmento? Segmento { get; set; }
+    public Segmento? Segmento { get; set; } = Segmento.
     public ProjetoStatus? Status { get; set; } = ProjetoStatus.Incluido;
     public TarefaPrioridade? Prioridade { get; set; } = TarefaPrioridade.Media;
     public DateTime? DtPrevistaInicio { get; set; }

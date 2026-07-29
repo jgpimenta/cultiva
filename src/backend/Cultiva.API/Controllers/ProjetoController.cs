@@ -200,7 +200,9 @@ public class ProjetoController : ControllerBase
     {
         try
         {
-            var projetoAtualizado = await _projetoService.AdicionarUsuarioAoProjetoAsync(id, dto.UsuarioId, dto.Funcao.Value);
+            // if (projetoAtualizado.Segmento.HasValue) projetoExistente.Segmento = projetoAtualizado.Segmento.Value;
+            //projetoDto.Prioridade ?? TarefaPrioridade.Media
+            var projetoAtualizado = await _projetoService.AdicionarUsuarioAoProjetoAsync(id, dto.UsuarioId, dto.Funcao);
             return Ok(projetoAtualizado);
         }
         catch (ArgumentException ex)
@@ -438,7 +440,8 @@ public class ProjetoController : ControllerBase
             Objetivo = projeto.Objetivo,
             Justificativa = projeto.Justificativa,
             Metodologia = projeto.Metodologia,
-            Segmento = projeto.Segmento.Value,
+            Segmento = projetoDto.Segmento.HasValue ?? projeto.Status.Value,
+            //Segmento = projeto.Segmento.Value,
             Status = projeto.Status.Value,
             Prioridade = projeto.Prioridade.Value,
             DtPrevistaInicio = projeto.DtPrevistaInicio,

@@ -43,7 +43,7 @@ public enum TipoEvento
     Outro = 99
 }
 
-public enum Segmento
+public enum TipoSegmento
 {
     [Description("Música")] Musica = 1,
     Audiovisual = 2,

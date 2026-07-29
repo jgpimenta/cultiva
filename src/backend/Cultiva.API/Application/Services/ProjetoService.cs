@@ -93,8 +93,8 @@ public class ProjetoService
         if (projetoAtualizado.DtAprovacao != null) projetoExistente.DtAprovacao = projetoAtualizado.DtAprovacao;
         if (projetoAtualizado.PublicoEstimado != null) projetoExistente.PublicoEstimado = projetoAtualizado.PublicoEstimado;
         if (projetoAtualizado.ResumoIA != null) projetoExistente.ResumoIA = projetoAtualizado.ResumoIA;
-        if (projetoExistente.Segmento.Value != 0) projetoExistente.Segmento = projetoExistente.Segmento.Value;
-        if (projetoExistente.Prioridade.Value != 0) projetoExistente.Prioridade = projetoExistente.Prioridade.Value;
+        if (projetoAtualizado.Segmento != null) projetoExistente.Segmento = projetoAtualizado.Segmento;
+        if (projetoAtualizado.Prioridade.HasValue) projetoExistente.Prioridade = projetoAtualizado.Prioridade.Value;
 
         // Altera o status se for diferente
         //if (projetoAtualizado.Status.HasValue && projetoExistente.Status != projetoAtualizado.Status.Value)
@@ -204,36 +204,36 @@ public class ProjetoService
         Guid? usuario = null,
         Guid? empresa = null)
     {
-        IQueryable<Projeto> query = _context.Projetos;
+        IQueryable<Projeto> query = _context.Projetos.AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(resumo))
         {
-            query = query.Where(p => p.Resumo.Contains(resumo));
+            query = query.Where(p => p.Resumo != null && p.Resumo.Contains(resumo));
         }
 
-        if (!segmento.HasValue)
+        if (segmento.HasValue)
         {
             query = query.Where(p => p.Segmento == segmento.Value);
         }
 
         if (!string.IsNullOrWhiteSpace(titulo))
         {
-            query = query.Where(p => p.Titulo.Contains(titulo));
+            query = query.Where(p => p.Titulo != null && p.Titulo.Contains(titulo));
         }
 
-        if (!status.HasValue)
+        if (status.HasValue)
         {
             query = query.Where(p => p.Status == status.Value);
         }
 
-        if (!usuario.HasValue)
+        if (usuario.HasValue)
         {
-            query = query.Where(p => p.UsuarioId == usuario);
+            query = query.Where(p => p.UsuarioId == usuario.Value);
         }
 
-        if (!empresa.HasValue)
+        if (empresa.HasValue)
         {
-            query = query.Where(p => p.EmpresaId == empresa);
+            query = query.Where(p => p.EmpresaId == empresa.Value);
         }
 
         return await query.ToListAsync();
@@ -257,25 +257,28 @@ public class ProjetoService
                                         .FirstOrDefaultAsync(p => p.Id == projetoId && p.Ativo);
 
             if (projeto == null)
-            {
                 throw new ArgumentException($"Projeto com ID {projetoId} não encontrado.");
-            }
 
             var usuario = await _context.Usuarios
                             .FirstOrDefaultAsync(u => u.Id == usuarioAtualId);
 
             if (usuario == null)
-            {
                 throw new ArgumentException($"Usuário com ID {usuarioAtualId} não encontrado.");
-            }
 
             bool podeAlterarLivremente = usuario.TipoUsuario == TipoUsuario.Administrador || usuario.TipoUsuario == TipoUsuario.Gestor;
 
-            if (!podeAlterarLivremente && !EhTransicaoPermitida(projeto.Status.Value, novoStatus))
+            if (!podeAlterarLivremente)
             {
-                throw new InvalidOperationException(
-                    $"Não é permitido alterar o status de '{projeto.Status}' diretamente para '{novoStatus}'. " +
-                    "Apenas o status anterior ou posterior podem ser aplicados, a não ser que o usuário seja Administrador ou Gestor.");
+                if (projeto.Status.HasValue)
+                {
+                    if (!EhTransicaoPermitida(projeto.Status.Value, novoStatus))
+                    {
+                        throw new InvalidOperationException(
+                            $"Não é permitido alterar o status de '{projeto.Status}' diretamente para '{novoStatus}'. " +
+                            "Apenas o status anterior ou posterior podem ser aplicados, a não ser que o usuário seja Administrador ou Gestor.");
+                    }
+                }
+                // se projeto.Status for null, permitir ou tratar conforme regra de negócio
             }
 
             projeto.AlterarStatus(novoStatus, usuarioAtualId, observacao);
@@ -288,7 +291,7 @@ public class ProjetoService
         }
         catch (ArgumentException ex)
         {
-            _logger.LogError(ex, "Erro ao criar projeto.");
+            _logger.LogError(ex, "Erro ao alterar status do projeto.");
             throw new ArgumentException($"Projeto com ID {projetoId} não foi atualizado.");
         }
     }
@@ -372,35 +375,28 @@ public class ProjetoService
     /// </exception>
     public async Task<ProjetoDocumento> AdicionarDocumentoAsync(Guid projetoId, AdicionarDocumentoRequestDTO dto)
     {
-        // Busca o projeto incluindo os documentos existentes
         var projeto = await _context.Projetos
             .Include(p => p.Documentos)
             .FirstOrDefaultAsync(p => p.Id == projetoId && p.Ativo);
 
         if (projeto == null)
-        {
             throw new ArgumentException($"Projeto com ID {projetoId} não encontrado.");
-        }
 
-        // Verifica se já existe um documento com a mesma URL no projeto (evita duplicatas)
-        bool documentoJaExiste = projeto.Documentos
-            .Any(d => d.BlobUrl == dto.UrlArquivo);
+        bool documentoJaExiste = projeto.Documentos != null &&
+            projeto.Documentos.Any(d => d.BlobUrl != null && d.BlobUrl == dto.UrlArquivo);
 
         if (documentoJaExiste)
-        {
             throw new ArgumentException("Já existe um documento com essa URL neste projeto.");
-        }
 
-        // Chama o método de negócio da entidade Projeto
         projeto.AdicionarDocumento(dto.NomeArquivo, dto.UrlArquivo, dto.TipoDocumento);
-
         projeto.DtAtualizacao = DateTime.UtcNow;
 
         _context.Projetos.Update(projeto);
         await _context.SaveChangesAsync();
 
-        // Retorna o documento recém-adicionado (último inserido na coleção)
-        var documentoAdicionado = projeto.Documentos.Last();
+        var documentoAdicionado = projeto.Documentos?.LastOrDefault();
+        if (documentoAdicionado == null)
+            throw new InvalidOperationException("Documento não foi adicionado corretamente.");
 
         return documentoAdicionado;
     }
