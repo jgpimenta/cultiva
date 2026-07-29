@@ -17,7 +17,7 @@ public class ProjetoRequestDTO
     public string? Justificativa { get; set; }
     public string? Metodologia { get; set; }
     [Required(ErrorMessage = "O segmento é obrigatório.")]
-    public Segmento? Segmento { get; set; }
+    public TipoSegmento? Segmento { get; set; }
     public ProjetoStatus? Status { get; set; }
     public TarefaPrioridade? Prioridade { get; set; }
     public DateTime? DtPrevistaInicio { get; set; }
@@ -40,7 +40,7 @@ public class ProjetoResponseDTO
     public string? Objetivo { get; set; }
     public string? Justificativa { get; set; }
     public string? Metodologia { get; set; }
-    public Segmento? Segmento { get; set; }
+    public TipoSegmento? Segmento { get; set; }
     public ProjetoStatus? Status { get; set; }
     public TarefaPrioridade? Prioridade { get; set; }
     public DateTime? DtPrevistaInicio { get; set; }

@@ -198,7 +198,7 @@ public class ProjetoService
     /// <returns>Uma lista de usuários que correspondem aos critérios.</returns>
     public async Task<IEnumerable<Projeto>> PesquisarProjetosAsync(
         string? resumo = null,
-        Segmento? segmento = null,
+        TipoSegmento? segmento = null,
         string? titulo = null,
         ProjetoStatus? status = null,
         Guid? usuario = null,

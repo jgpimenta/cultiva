@@ -293,7 +293,7 @@ public class ProjetoController : ControllerBase
     [HttpGet("pesquisar")]
     public async Task<ActionResult<IEnumerable<ProjetoResponseDTO>>> PesquisarProjetos(
         [FromQuery] string? resumo,
-        [FromQuery] Segmento? segmento,
+        [FromQuery] TipoSegmento? segmento,
         [FromQuery] string? titulo,
         [FromQuery] ProjetoStatus? status,
         [FromQuery] Guid? usuario,
@@ -440,8 +440,7 @@ public class ProjetoController : ControllerBase
             Objetivo = projeto.Objetivo,
             Justificativa = projeto.Justificativa,
             Metodologia = projeto.Metodologia,
-            Segmento = projetoDto.Segmento.HasValue ?? projeto.Status.Value,
-            //Segmento = projeto.Segmento.Value,
+            Segmento = projeto.Segmento.Value,
             Status = projeto.Status.Value,
             Prioridade = projeto.Prioridade.Value,
             DtPrevistaInicio = projeto.DtPrevistaInicio,
