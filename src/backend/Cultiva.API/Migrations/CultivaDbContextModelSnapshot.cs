@@ -35,10 +35,6 @@ namespace Cultiva.API.Migrations
                     b.Property<bool>("Ativo")
                         .HasColumnType("bit");
 
-                    b.Property<string>("CampoParaTestar")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<string>("CodigoIBGE")
                         .IsRequired()
                         .HasMaxLength(7)
