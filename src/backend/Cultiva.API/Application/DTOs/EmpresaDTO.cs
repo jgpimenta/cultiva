@@ -1,7 +1,7 @@
 ﻿using Cultiva.API.Domain.Enums;
 using System.ComponentModel.DataAnnotations;
 
-namespace Cultiva.API.Application.DTOs.Empresa;
+namespace Cultiva.API.Application.DTOs;
 
 // =============================================================================
 // REQUEST DTOs — dados recebidos nas requisições HTTP

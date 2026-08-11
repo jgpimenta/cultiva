@@ -1,4 +1,4 @@
-﻿using Cultiva.API.Application.DTOs.Auth;
+﻿using Cultiva.API.Application.DTOs;
 using Cultiva.API.Application.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

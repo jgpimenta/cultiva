@@ -107,3 +107,36 @@ public enum Genero
     [Description("Não Informado")] NaoInformado = 4,
     Outro = 99
 }
+
+public enum RedeSocial
+{
+    YouTube = 1,
+    Instagram = 2,
+    X = 3,
+    TikTok = 4,
+    Facebook = 5,
+    LinkedIn = 6,
+    Outro = 99
+}
+
+public enum TipoConteudoPostagem
+{
+    Video = 1,
+    Reels = 2,
+    Carrosel = 3,
+    Story = 4,
+    Shorts = 5,
+    Live = 6,
+    Foto = 7,
+    Outro = 99
+}
+
+public enum StatusPostagem
+{
+    Ideia = 1,
+    Planejado = 2,
+    [Description("Em Produção")] Criando = 3,
+    Agendado = 4,
+    Publicado = 5,
+    Cancelado = 6
+}

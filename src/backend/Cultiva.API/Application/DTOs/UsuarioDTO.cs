@@ -2,7 +2,7 @@
 using Cultiva.API.Domain.Enums;
 using System.ComponentModel.DataAnnotations;
 
-namespace Cultiva.API.Application.DTOs.Auth;
+namespace Cultiva.API.Application.DTOs;
 
 public class UsuarioRequestDTO
 {

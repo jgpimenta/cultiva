@@ -1,4 +1,4 @@
-﻿using Cultiva.API.Application.DTOs.Auth;
+﻿using Cultiva.API.Application.DTOs;
 using Cultiva.API.Domain.Entities;
 using Cultiva.API.Domain.Enums;
 using Cultiva.API.Infrastructure.Data.Context;

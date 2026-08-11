@@ -1,4 +1,5 @@
 ﻿using Cultiva.API.Domain.Entities;
+using Cultiva.API.Domain.Entities.RedesSociais;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection;
 
@@ -19,6 +20,7 @@ public class CultivaDbContext : DbContext
     public DbSet<Cidade> Cidades => Set<Cidade>();
     public DbSet<IndicadorCidade> IndicadorCidades => Set<IndicadorCidade>();
     public DbSet<RegistroLogin> RegistroLogins => Set<RegistroLogin>();
+    public DbSet<PostagemRedeSocial> PostagensRedeSocial => Set<PostagemRedeSocial>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

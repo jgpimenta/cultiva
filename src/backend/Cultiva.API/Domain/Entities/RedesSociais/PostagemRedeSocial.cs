@@ -1,0 +1,24 @@
+﻿using Cultiva.API.Domain.Entities;
+using Cultiva.API.Domain.Enums;
+
+namespace Cultiva.API.Domain.Entities.RedesSociais;
+
+public class PostagemRedeSocial : BaseEntity
+{
+    public Guid ProjetoId { get; set; }
+    public RedeSocial RedeSocial { get; set; }
+    public DateTime DtPublicacao { get; set; }
+    public TipoConteudoPostagem TipoConteudo { get; set; }
+    public string Titulo { get; set; } = string.Empty;
+    public string? Descricao { get; set; }
+    public StatusPostagem Status { get; set; } = StatusPostagem.Planejado;
+
+    // Navegação
+    public Projeto Projeto { get; set; } = null!;
+
+    public bool PodeSerEditada()
+    {
+        return Status != StatusPostagem.Publicado && Status != StatusPostagem.Cancelado;
+    }
+}
+

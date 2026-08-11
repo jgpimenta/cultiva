@@ -1,4 +1,4 @@
-﻿using Cultiva.API.Application.DTOs.Empresa;
+﻿using Cultiva.API.Application.DTOs;
 using Cultiva.API.Application.Services;
 using Cultiva.API.Domain.Entities;
 using Cultiva.API.Domain.Enums;

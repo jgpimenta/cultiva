@@ -1,4 +1,5 @@
 using Cultiva.API.Application.Services;
+using Cultiva.API.Application.Services.RedesSociais;
 using Cultiva.API.Infrastructure.Auth;
 using Cultiva.API.Infrastructure.Data.Context;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -90,6 +91,7 @@ builder.Services.AddScoped<AutenticacaoService>();
 builder.Services.AddScoped<EmpresaService>();
 builder.Services.AddScoped<ProjetoService>();
 builder.Services.AddScoped<UsuarioService>();
+builder.Services.AddScoped<PostagemRedeSocialService>();
 
 // ─── Controllers e OpenAPI ──────────────────────────────────────────────────
 builder.Services.AddControllers();

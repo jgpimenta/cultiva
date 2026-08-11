@@ -1,0 +1,177 @@
+﻿using Cultiva.API.Application.DTOs.RedesSociais;
+using Cultiva.API.Application.Services.RedesSociais;
+using Cultiva.API.Domain.Entities.RedesSociais;
+using Cultiva.API.Domain.Enums;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Cultiva.API.Controllers;
+
+[ApiController]
+[Route("[controller]")]
+public class PostagemRedeSocialController : ControllerBase
+{
+    private readonly PostagemRedeSocialService _postagemService;
+    private readonly ILogger<PostagemRedeSocialController> _logger;
+
+    public PostagemRedeSocialController(
+        PostagemRedeSocialService postagemService,
+        ILogger<PostagemRedeSocialController> logger)
+    {
+        _postagemService = postagemService;
+        _logger = logger;
+    }
+
+    [HttpPost("nova-postagem")]
+    [ProducesResponseType(typeof(PostagemRedeSocialResponseDTO), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> CriarPostagem([FromBody] PostagemRedeSocialRequestDTO dto)
+    {
+        try
+        {
+            var novaPostagem = new PostagemRedeSocial
+            {
+                ProjetoId = dto.ProjetoId,
+                RedeSocial = dto.RedeSocial,
+                DtPublicacao = dto.DtPublicacao,
+                TipoConteudo = dto.TipoConteudo,
+                Titulo = dto.Titulo,
+                Descricao = dto.Descricao,
+                Status = dto.Status ?? StatusPostagem.Planejado,
+                Ativo = true,
+                DtCriacao = DateTime.UtcNow
+            };
+
+            var postagemCriada = await _postagemService.CriarPostagemAsync(novaPostagem);
+            return CreatedAtAction(nameof(ObterPostagemPorId), new { id = postagemCriada.Id }, MapToDTO(postagemCriada));
+        }
+        catch (ArgumentException ex)
+        {
+            _logger.LogWarning(ex, "Erro de validação ao criar postagem: {Message}", ex.Message);
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Erro ao criar postagem.");
+            return StatusCode(StatusCodes.Status500InternalServerError, new { message = "Ocorreu um erro interno ao criar a postagem." });
+        }
+    }
+
+    [HttpPut("atualizar-postagem/{id}")]
+    [ProducesResponseType(typeof(PostagemRedeSocialResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> AtualizarPostagem(Guid id, [FromBody] PostagemRedeSocialRequestDTO dto)
+    {
+        try
+        {
+            var postagem = new PostagemRedeSocial
+            {
+                RedeSocial = dto.RedeSocial,
+                DtPublicacao = dto.DtPublicacao,
+                TipoConteudo = dto.TipoConteudo,
+                Titulo = dto.Titulo,
+                Descricao = dto.Descricao,
+                Status = dto.Status ?? StatusPostagem.Planejado
+            };
+
+            var postagemAtualizada = await _postagemService.AtualizarPostagemAsync(id, postagem);
+            return Ok(MapToDTO(postagemAtualizada));
+        }
+        catch (ArgumentException ex)
+        {
+            _logger.LogWarning(ex, "Erro ao atualizar postagem {Id}: {Message}", id, ex.Message);
+            if (ex.Message.Contains("não encontrada"))
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Erro ao atualizar postagem com ID {Id}.", id);
+            return StatusCode(StatusCodes.Status500InternalServerError, new { message = "Ocorreu um erro interno ao atualizar a postagem." });
+        }
+    }
+
+    [HttpGet("obter-postagem-por-id/{id}")]
+    [ProducesResponseType(typeof(PostagemRedeSocialResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ObterPostagemPorId(Guid id)
+    {
+        var postagem = await _postagemService.ObterPostagemPorIdAsync(id);
+        if (postagem == null)
+        {
+            return NotFound(new { message = $"Postagem com ID {id} não encontrada." });
+        }
+        return Ok(MapToDTO(postagem));
+    }
+
+    [HttpGet("pesquisar")]
+    [ProducesResponseType(typeof(IEnumerable<PostagemRedeSocialResponseDTO>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> PesquisarPostagens(
+        [FromQuery] Guid? projetoId,
+        [FromQuery] RedeSocial? redeSocial,
+        [FromQuery] StatusPostagem? status,
+        [FromQuery] TipoConteudoPostagem? tipoConteudo,
+        [FromQuery] DateTime? dtInicio,
+        [FromQuery] DateTime? dtFim)
+    {
+        var postagens = await _postagemService.PesquisarPostagensAsync(
+            projetoId, redeSocial, status, tipoConteudo, dtInicio, dtFim);
+
+        var resposta = postagens.Select(MapToDTO).ToList();
+        return Ok(resposta);
+    }
+
+    [HttpPatch("status/{id}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> AlterarStatusPostagem(Guid id, [FromBody] StatusPostagem novoStatus)
+    {
+        try
+        {
+            await _postagemService.AlterarStatusPostagemAsync(id, novoStatus);
+            return NoContent();
+        }
+        catch (ArgumentException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+    }
+
+    [HttpDelete("deletar-postagem/{id}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeletarPostagem(Guid id)
+    {
+        try
+        {
+            await _postagemService.DeletarPostagemAsync(id);
+            return NoContent();
+        }
+        catch (ArgumentException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+    }
+
+    private static PostagemRedeSocialResponseDTO MapToDTO(PostagemRedeSocial p)
+    {
+        return new PostagemRedeSocialResponseDTO
+        {
+            Id = p.Id,
+            ProjetoId = p.ProjetoId,
+            ProjetoTitulo = p.Projeto?.Titulo,
+            RedeSocial = p.RedeSocial,
+            DtPublicacao = p.DtPublicacao,
+            TipoConteudo = p.TipoConteudo,
+            Titulo = p.Titulo,
+            Descricao = p.Descricao,
+            Status = p.Status,
+            DtCriacao = p.DtCriacao,
+            DtAtualizacao = p.DtAtualizacao
+        };
+    }
+}
