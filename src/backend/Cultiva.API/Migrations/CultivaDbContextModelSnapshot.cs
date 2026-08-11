@@ -607,6 +607,58 @@ namespace Cultiva.API.Migrations
                     b.ToTable("ProjetoUsuario", (string)null);
                 });
 
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.RedesSociais.PostagemRedeSocial", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("DtAtualizacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DtCriacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DtPublicacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ProjetoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("RedeSocial")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TipoConteudo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Titulo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DtPublicacao");
+
+                    b.HasIndex("ProjetoId");
+
+                    b.HasIndex("RedeSocial");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("PostagemRedeSocial", (string)null);
+                });
+
             modelBuilder.Entity("Cultiva.API.Domain.Entities.RegistroLogin", b =>
                 {
                     b.Property<int>("Id")
@@ -939,6 +991,17 @@ namespace Cultiva.API.Migrations
                     b.Navigation("Projeto");
 
                     b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.RedesSociais.PostagemRedeSocial", b =>
+                {
+                    b.HasOne("Cultiva.API.Domain.Entities.Projeto", "Projeto")
+                        .WithMany()
+                        .HasForeignKey("ProjetoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Projeto");
                 });
 
             modelBuilder.Entity("Cultiva.API.Domain.Entities.RegistroLogin", b =>

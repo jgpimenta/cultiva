@@ -9,5 +9,10 @@ export const routes: Routes = [
     canActivate: [autenticacaoGuard],
     loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent)
   },
+  {
+    path: 'redes-sociais',
+    canActivate: [autenticacaoGuard],
+    loadChildren: () => import('./features/redes-sociais/redes-sociais.routes').then(m => m.REDES_SOCIAIS_ROUTES)
+  },
   { path: '', redirectTo: 'login', pathMatch: 'full' }
 ];

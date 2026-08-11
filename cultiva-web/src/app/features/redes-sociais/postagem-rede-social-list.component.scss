@@ -1,0 +1,24 @@
+.postagem-list-container {
+  padding: 24px;
+}
+
+.postagem-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.postagem-list-filtros {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+
+  mat-select {
+    min-width: 200px;
+  }
+}
+
+.postagem-table {
+  width: 100%;
+}

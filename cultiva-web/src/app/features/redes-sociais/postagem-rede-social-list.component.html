@@ -1,0 +1,80 @@
+<div class="postagem-list-container">
+  <div class="postagem-list-header">
+    <h2>Planejamento de Postagens</h2>
+    <button mat-raised-button color="primary" routerLink="nova">
+      <mat-icon>add</mat-icon> Nova Postagem
+    </button>
+  </div>
+
+  <div class="postagem-list-filtros">
+    <mat-select
+      placeholder="Rede Social"
+      [(ngModel)]="filtroRedeSocial"
+      (selectionChange)="aplicarFiltros()">
+      <mat-option [value]="undefined">Todas</mat-option>
+      <mat-option [value]="redeSocialEnum.YouTube">YouTube</mat-option>
+      <mat-option [value]="redeSocialEnum.Instagram">Instagram</mat-option>
+    </mat-select>
+
+    <mat-select
+      placeholder="Status"
+      [(ngModel)]="filtroStatus"
+      (selectionChange)="aplicarFiltros()">
+      <mat-option [value]="undefined">Todos</mat-option>
+      <mat-option [value]="statusEnum.Planejado">Planejado</mat-option>
+      <mat-option [value]="statusEnum.Criando">Criando</mat-option>
+      <mat-option [value]="statusEnum.Agendado">Agendado</mat-option>
+      <mat-option [value]="statusEnum.Publicado">Publicado</mat-option>
+      <mat-option [value]="statusEnum.Cancelado">Cancelado</mat-option>
+    </mat-select>
+  </div>
+
+  <table mat-table [dataSource]="postagens" class="postagem-table">
+    <ng-container matColumnDef="dtPublicacao">
+      <th mat-header-cell *matHeaderCellDef>Data de Publicação</th>
+      <td mat-cell *matCellDef="let p">{{ p.dtPublicacao | date: 'dd/MM/yyyy' }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="redeSocial">
+      <th mat-header-cell *matHeaderCellDef>Rede Social</th>
+      <td mat-cell *matCellDef="let p">{{ nomeRedeSocial(p.redeSocial) }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="tipoConteudo">
+      <th mat-header-cell *matHeaderCellDef>Tipo de Conteúdo</th>
+      <td mat-cell *matCellDef="let p">{{ p.tipoConteudo }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="titulo">
+      <th mat-header-cell *matHeaderCellDef>Título</th>
+      <td mat-cell *matCellDef="let p">{{ p.titulo }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="descricao">
+      <th mat-header-cell *matHeaderCellDef>Descrição</th>
+      <td mat-cell *matCellDef="let p">{{ p.descricao }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>Status</th>
+      <td mat-cell *matCellDef="let p">
+        <mat-chip>{{ nomeStatus(p.status) }}</mat-chip>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="acoes">
+      <th mat-header-cell *matHeaderCellDef>Ações</th>
+      <td mat-cell *matCellDef="let p">
+        <button mat-icon-button [routerLink]="[p.id, 'editar']">
+          <mat-icon>edit</mat-icon>
+        </button>
+        <button mat-icon-button color="warn" (click)="excluir(p.id)">
+          <mat-icon>delete</mat-icon>
+        </button>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="colunasExibidas"></tr>
+    <tr mat-row *matRowDef="let row; columns: colunasExibidas"></tr>
+  </table>
+</div>
