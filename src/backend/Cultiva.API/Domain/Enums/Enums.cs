@@ -88,6 +88,7 @@ public enum TipoEmpresa
 {
     Cultural = 1,
     Esportiva = 2,
+    Audiovisual = 3,
     Outra = 99
 }
 
@@ -108,6 +109,9 @@ public enum Genero
     Outro = 99
 }
 
+/// <summary>
+/// Módulo Redes Sociais - Enumeração das redes sociais suportadas pelo sistema.
+/// </summary>
 public enum RedeSocial
 {
     YouTube = 1,
@@ -118,7 +122,6 @@ public enum RedeSocial
     LinkedIn = 6,
     Outro = 99
 }
-
 public enum TipoConteudoPostagem
 {
     Video = 1,
@@ -130,7 +133,6 @@ public enum TipoConteudoPostagem
     Foto = 7,
     Outro = 99
 }
-
 public enum StatusPostagem
 {
     Ideia = 1,
