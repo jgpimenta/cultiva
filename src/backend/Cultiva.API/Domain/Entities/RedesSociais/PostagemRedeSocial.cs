@@ -5,7 +5,7 @@ namespace Cultiva.API.Domain.Entities.RedesSociais;
 
 public class PostagemRedeSocial : BaseEntity
 {
-    public Guid ProjetoId { get; set; }
+    public Guid? ProjetoId { get; set; }
     public RedeSocial RedeSocial { get; set; }
     public DateTime DtPublicacao { get; set; }
     public TipoConteudoPostagem TipoConteudo { get; set; }
@@ -13,12 +13,20 @@ public class PostagemRedeSocial : BaseEntity
     public string? Descricao { get; set; }
     public StatusPostagem Status { get; set; } = StatusPostagem.Planejado;
 
+    // Usuário responsável pelo planejamento/produção da postagem.
+    public Guid UsuarioResponsavelId { get; set; }
+
     // Navegação
     public Projeto Projeto { get; set; } = null!;
 
     public bool PodeSerEditada()
     {
         return Status != StatusPostagem.Publicado && Status != StatusPostagem.Cancelado;
+    }
+    public void AlterarStatus(StatusPostagem novoStatus)
+    {
+        Status = novoStatus;
+        DtAtualizacao = DateTime.UtcNow;
     }
 }
 

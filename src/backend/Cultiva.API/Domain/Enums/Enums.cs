@@ -124,7 +124,7 @@ public enum RedeSocial
 }
 public enum TipoConteudoPostagem
 {
-    Video = 1,
+    [Description("Vídeo")] Video = 1,
     Reels = 2,
     Carrosel = 3,
     Story = 4,
@@ -137,8 +137,10 @@ public enum StatusPostagem
 {
     Ideia = 1,
     Planejado = 2,
-    [Description("Em Produção")] Criando = 3,
-    Agendado = 4,
-    Publicado = 5,
-    Cancelado = 6
+    [Description("Em Produção")] EmProducao = 3,
+    [Description("Aguardando Aprovação")] AguardandoAprovacao = 4,
+    Aprovado = 5,
+    Agendado = 6,
+    Publicado = 7,
+    Cancelado = 8
 }

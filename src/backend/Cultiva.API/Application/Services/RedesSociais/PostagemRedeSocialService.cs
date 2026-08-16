@@ -27,21 +27,32 @@ public class PostagemRedeSocialService
             throw new ArgumentException("O título da postagem é obrigatório.");
         }
 
-        var projeto = await _context.Projetos.FirstOrDefaultAsync(p => p.Id == postagem.ProjetoId && p.Ativo);
-        if (projeto == null)
+        var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Id == postagem.UsuarioResponsavelId && u.Ativo);
+        if (usuario == null)
         {
-            throw new ArgumentException($"Projeto com ID {postagem.ProjetoId} não encontrado.");
+            throw new ArgumentException($"Usuário responsável com ID {postagem.UsuarioResponsavelId} não encontrado.");
+        }
+
+        if (postagem.ProjetoId.HasValue)
+        {
+            var projeto = await _context.Projetos.FirstOrDefaultAsync(p => p.Id == postagem.ProjetoId.Value && p.Ativo);
+            if (projeto == null)
+            {
+                throw new ArgumentException($"Projeto com ID {postagem.ProjetoId.Value} não encontrado.");
+            }
         }
 
         _context.PostagensRedeSocial.Add(postagem);
         await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Postagem de rede social criada com sucesso: {PostagemId}", postagem.Id);
 
         return postagem;
     }
 
     public async Task<PostagemRedeSocial> AtualizarPostagemAsync(Guid id, PostagemRedeSocial postagemAtualizada)
     {
-        var postagemExistente = await _context.PostagensRedeSocial
+        var postagemExistente = await _context.Set<PostagemRedeSocial>()
             .FirstOrDefaultAsync(p => p.Id == id && p.Ativo);
 
         if (postagemExistente == null)
@@ -54,11 +65,12 @@ public class PostagemRedeSocialService
             throw new ArgumentException($"Postagem com ID {id} não pode ser editada no status atual ({postagemExistente.Status}).");
         }
 
-        postagemExistente.RedeSocial = postagemAtualizada.RedeSocial;
         postagemExistente.DtPublicacao = postagemAtualizada.DtPublicacao;
+        postagemExistente.RedeSocial = postagemAtualizada.RedeSocial;
         postagemExistente.TipoConteudo = postagemAtualizada.TipoConteudo;
         postagemExistente.Titulo = postagemAtualizada.Titulo;
         postagemExistente.Descricao = postagemAtualizada.Descricao;
+        postagemExistente.ProjetoId = postagemAtualizada.ProjetoId;
 
         if (postagemAtualizada.Status != default)
         {
@@ -70,7 +82,7 @@ public class PostagemRedeSocialService
         _context.PostagensRedeSocial.Update(postagemExistente);
         await _context.SaveChangesAsync();
 
-        _logger.LogInformation("Postagem atualizada com sucesso: {PostagemId}", id);
+        _logger.LogInformation("Postagem de rede social atualizada com sucesso: {PostagemId}", id);
 
         return postagemExistente;
     }
@@ -141,6 +153,7 @@ public class PostagemRedeSocialService
 
         _context.PostagensRedeSocial.Update(postagem);
         await _context.SaveChangesAsync();
+
         return true;
     }
 
@@ -159,6 +172,29 @@ public class PostagemRedeSocialService
 
         _context.PostagensRedeSocial.Update(postagem);
         await _context.SaveChangesAsync();
+
+        return true;
+    }
+
+    /// <summary>
+    /// Ativa ou desativa (exclusão lógica) uma postagem.
+    /// </summary>
+    /// <exception cref="ArgumentException">Lançada se a postagem não for encontrada.</exception>
+    public async Task<bool> AtivarDesativarPostagemAsync(Guid id, bool value)
+    {
+        var postagem = await _context.Set<PostagemRedeSocial>().FirstOrDefaultAsync(p => p.Id == id);
+
+        if (postagem == null)
+        {
+            throw new ArgumentException($"Postagem com ID {id} não encontrada.");
+        }
+
+        postagem.Ativo = value;
+        postagem.DtAtualizacao = DateTime.UtcNow;
+
+        _context.PostagensRedeSocial.Update(postagem);
+        await _context.SaveChangesAsync();
+
         return true;
     }
 }

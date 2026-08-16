@@ -24,12 +24,15 @@ public class PostagemRedeSocialRequestDTO
     public string? Descricao { get; set; }
 
     public StatusPostagem? Status { get; set; }
+
+    [Required(ErrorMessage = "O ID do usuário responsável é obrigatório.")]
+    public Guid UsuarioResponsavelId { get; set; }
 }
 
 public class PostagemRedeSocialResponseDTO
 {
     public Guid Id { get; set; }
-    public Guid ProjetoId { get; set; }
+    public Guid? ProjetoId { get; set; }
     public string? ProjetoTitulo { get; set; }
     public RedeSocial RedeSocial { get; set; }
     public DateTime DtPublicacao { get; set; }
@@ -39,4 +42,10 @@ public class PostagemRedeSocialResponseDTO
     public StatusPostagem Status { get; set; }
     public DateTime DtCriacao { get; set; }
     public DateTime? DtAtualizacao { get; set; }
+}
+
+public class AlterarStatusPostagemDTO
+{
+    [Required(ErrorMessage = "O novo status é obrigatório.")]
+    public StatusPostagem NovoStatus { get; set; }
 }

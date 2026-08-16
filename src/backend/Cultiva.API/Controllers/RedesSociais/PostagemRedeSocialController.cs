@@ -38,6 +38,7 @@ public class PostagemRedeSocialController : ControllerBase
                 Titulo = dto.Titulo,
                 Descricao = dto.Descricao,
                 Status = dto.Status ?? StatusPostagem.Planejado,
+                UsuarioResponsavelId = dto.UsuarioResponsavelId,
                 Ativo = true,
                 DtCriacao = DateTime.UtcNow
             };
@@ -73,7 +74,8 @@ public class PostagemRedeSocialController : ControllerBase
                 TipoConteudo = dto.TipoConteudo,
                 Titulo = dto.Titulo,
                 Descricao = dto.Descricao,
-                Status = dto.Status ?? StatusPostagem.Planejado
+                Status = dto.Status ?? StatusPostagem.Planejado,
+                ProjetoId = dto.ProjetoId
             };
 
             var postagemAtualizada = await _postagemService.AtualizarPostagemAsync(id, postagem);
