@@ -16,7 +16,7 @@ import { PostagemRedeSocialService } from '../../core/services/postagem-rede-soc
 import {
   RedeSocial,
   StatusPostagem,
-  TipoConteudoPostagem
+  FormatoPostagem
 } from '../../core/models/postagem-rede-social.model';
 
 @Component({
@@ -40,7 +40,7 @@ export class PostagemRedeSocialFormComponent implements OnInit {
   modoEdicao = false;
 
   redeSocialEnum = RedeSocial;
-  tipoConteudoEnum = TipoConteudoPostagem;
+  formatoPostagemEnum = FormatoPostagem;
   statusEnum = StatusPostagem;
 
   constructor(
@@ -53,7 +53,7 @@ export class PostagemRedeSocialFormComponent implements OnInit {
       projetoId: ['', Validators.required],
       redeSocial: [null, Validators.required],
       dtPublicacao: [null, Validators.required],
-      tipoConteudo: [null, Validators.required],
+      FormatoDaPostagem: [null, Validators.required],
       titulo: ['', [Validators.required, Validators.maxLength(200)]],
       descricao: [''],
       status: [StatusPostagem.Planejado]

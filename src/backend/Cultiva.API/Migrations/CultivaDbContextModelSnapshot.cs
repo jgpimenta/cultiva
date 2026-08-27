@@ -616,7 +616,7 @@ namespace Cultiva.API.Migrations
                     b.Property<bool>("Ativo")
                         .HasColumnType("bit");
 
-                    b.Property<string>("Descricao")
+                    b.Property<string>("CTA")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
@@ -629,7 +629,13 @@ namespace Cultiva.API.Migrations
                     b.Property<DateTime>("DtPublicacao")
                         .HasColumnType("datetime2");
 
-                    b.Property<Guid>("ProjetoId")
+                    b.Property<int>("FormatoDaPostagem")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ObjetivoDaPostagem")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("ProjetoId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("RedeSocial")
@@ -638,13 +644,17 @@ namespace Cultiva.API.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
-                    b.Property<int>("TipoConteudo")
-                        .HasColumnType("int");
+                    b.Property<string>("TemaPauta")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
                     b.Property<string>("Titulo")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("UsuarioResponsavelId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
@@ -998,8 +1008,7 @@ namespace Cultiva.API.Migrations
                     b.HasOne("Cultiva.API.Domain.Entities.Projeto", "Projeto")
                         .WithMany()
                         .HasForeignKey("ProjetoId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Projeto");
                 });

@@ -1,24 +1,64 @@
-.postagem-list-container {
+.rede-social-container {
   padding: 24px;
 }
 
-.postagem-list-header {
+.filtros {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
   align-items: center;
   margin-bottom: 16px;
 }
 
-.postagem-list-filtros {
-  display: flex;
-  gap: 16px;
-  margin-bottom: 16px;
-
-  mat-select {
-    min-width: 200px;
-  }
+.filtros mat-form-field {
+  min-width: 180px;
 }
 
-.postagem-table {
+.carregando {
+  display: flex;
+  justify-content: center;
+  padding: 40px 0;
+}
+
+.tabela-postagens {
   width: 100%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.col-descricao {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vazio {
+  padding: 32px;
+  text-align: center;
+  color: rgba(0, 0, 0, 0.54);
+}
+
+mat-chip.status-publicado {
+  background-color: #c8e6c9 !important;
+  color: #256029 !important;
+}
+
+mat-chip.status-cancelado {
+  background-color: #ffcdd2 !important;
+  color: #c62828 !important;
+}
+
+mat-chip.status-aprovado {
+  background-color: #bbdefb !important;
+  color: #0d47a1 !important;
+}
+
+mat-chip.status-aguardando {
+  background-color: #ffe0b2 !important;
+  color: #e65100 !important;
+}
+
+mat-chip.status-padrao {
+  background-color: #eceff1 !important;
+  color: #37474f !important;
 }

@@ -8,7 +8,7 @@ export enum RedeSocial {
     Outro = 99
 }
 
-export enum TipoConteudoPostagem {
+export enum FormatoPostagem {
     Video = 1,
     Reels = 2,
     Carrosel = 3,
@@ -22,10 +22,27 @@ export enum TipoConteudoPostagem {
 export enum StatusPostagem {
     Ideia = 1,
     Planejado = 2,
-    Criando = 3,
-    Agendado = 4,
-    Publicado = 5,
-    Cancelado = 6
+    EmProducao = 3,
+    AguardandoAprovacao = 4,
+    Aprovado = 5,
+    Agendado = 6,
+    Publicado = 7,
+    Cancelado = 8
+}
+
+export enum ObjetivoPostagem
+{
+    Informativo = 1,
+    Curiosidade = 2,
+    Artistico = 3,
+    Institucional = 4,
+    Educacional = 5,
+    Promocional = 6,
+    Entretenimento = 7,
+    Engajamento = 8,
+    Noticia = 9,
+    Evento = 10,
+    Outro = 99
 }
 
 export interface PostagemRedeSocial {
@@ -34,9 +51,11 @@ export interface PostagemRedeSocial {
   projetoTitulo?: string;
   redeSocial: RedeSocial;
   dtPublicacao: string;
-  tipoConteudo: TipoConteudoPostagem;
+  formatoDaPostagem: FormatoPostagem;
   titulo: string;
-  descricao?: string;
+  temaPauta?: string;
+  cta?: string;
+  objetivoDaPostagem: ObjetivoPostagem
   status: StatusPostagem;
   dtCriacao: string;
   dtAtualizacao?: string;
@@ -46,8 +65,10 @@ export interface PostagemRedeSocialRequest {
   projetoId: string;
   redeSocial: RedeSocial;
   dtPublicacao: string;
-  tipoConteudo: TipoConteudoPostagem;
+  formatoDaPostagem: FormatoPostagem;
   titulo: string;
-  descricao?: string;
+  temaPauta?: string;
+  cta: string;
+  objetivoDaPostagem: ObjetivoPostagem;
   status?: StatusPostagem;
 }

@@ -15,13 +15,17 @@ public class PostagemRedeSocialRequestDTO
     public DateTime DtPublicacao { get; set; }
 
     [Required(ErrorMessage = "O tipo de conteúdo é obrigatório.")]
-    public TipoConteudoPostagem TipoConteudo { get; set; }
+    public FormatoPostagem FormatoDaPostagem { get; set; }
 
     [Required(ErrorMessage = "O título é obrigatório.")]
     [StringLength(200, ErrorMessage = "O título não pode exceder 200 caracteres.")]
     public string Titulo { get; set; } = string.Empty;
 
-    public string? Descricao { get; set; }
+    public string? TemaPauta { get; set; }
+
+    public string? CTA { get; set; }
+
+    public ObjetivoPostagem ObjetivoDaPostagem { get; set; }
 
     public StatusPostagem? Status { get; set; }
 
@@ -36,9 +40,11 @@ public class PostagemRedeSocialResponseDTO
     public string? ProjetoTitulo { get; set; }
     public RedeSocial RedeSocial { get; set; }
     public DateTime DtPublicacao { get; set; }
-    public TipoConteudoPostagem TipoConteudo { get; set; }
+    public FormatoPostagem FormatoDaPostagem { get; set; }
     public string Titulo { get; set; } = string.Empty;
-    public string? Descricao { get; set; }
+    public string? TemaPauta { get; set; }
+    public string? CTA { get; set; }
+    public ObjetivoPostagem ObjetivoDaPostagem { get; set; }
     public StatusPostagem Status { get; set; }
     public DateTime DtCriacao { get; set; }
     public DateTime? DtAtualizacao { get; set; }

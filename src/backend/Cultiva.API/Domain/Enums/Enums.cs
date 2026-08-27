@@ -122,7 +122,7 @@ public enum RedeSocial
     LinkedIn = 6,
     Outro = 99
 }
-public enum TipoConteudoPostagem
+public enum FormatoPostagem
 {
     [Description("Vídeo")] Video = 1,
     Reels = 2,
@@ -143,4 +143,19 @@ public enum StatusPostagem
     Agendado = 6,
     Publicado = 7,
     Cancelado = 8
+}
+
+public enum ObjetivoPostagem
+{
+    [Description("Informativo")] Informativo = 1,
+    [Description("Informativo")] Curiosidade = 2,
+    [Description("Artístico")] Artistico = 3,
+    [Description("Institucional")] Institucional = 4,
+    [Description("Educativo")] Educacional = 5,
+    [Description("Promocional")] Promocional = 6,
+    [Description("Entretenimento")] Entretenimento = 7,
+    [Description("Engajamento")] Engajamento = 8,
+    [Description("Notícia")] Noticia = 9,
+    [Description("Evento")] Evento = 10,
+    Outro = 99
 }

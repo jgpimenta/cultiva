@@ -17,16 +17,16 @@
   </mat-form-field>
 
   <mat-form-field appearance="outline">
-    <mat-label>Tipo de Conteúdo</mat-label>
-    <mat-select formControlName="tipoConteudo">
-      <mat-option [value]="tipoConteudoEnum.Video">Vídeo</mat-option>
-      <mat-option [value]="tipoConteudoEnum.Reels">Reels</mat-option>
-      <mat-option [value]="tipoConteudoEnum.Carrosel">Carrossel</mat-option>
-      <mat-option [value]="tipoConteudoEnum.Story">Story</mat-option>
-      <mat-option [value]="tipoConteudoEnum.Shorts">Shorts</mat-option>
-      <mat-option [value]="tipoConteudoEnum.Live">Live</mat-option>
-      <mat-option [value]="tipoConteudoEnum.Foto">Foto</mat-option>
-      <mat-option [value]="tipoConteudoEnum.Outro">Outro</mat-option>
+    <mat-label>Formato da Postagem</mat-label>
+    <mat-select formControlName="FormatoPostagem">
+      <mat-option [value]="formatoPostagemEnum.Video">Vídeo</mat-option>
+      <mat-option [value]="formatoPostagemEnum.Reels">Reels</mat-option>
+      <mat-option [value]="formatoPostagemEnum.Carrosel">Carrossel</mat-option>
+      <mat-option [value]="formatoPostagemEnum.Story">Story</mat-option>
+      <mat-option [value]="formatoPostagemEnum.Shorts">Shorts</mat-option>
+      <mat-option [value]="formatoPostagemEnum.Live">Live</mat-option>
+      <mat-option [value]="formatoPostagemEnum.Foto">Foto</mat-option>
+      <mat-option [value]="formatoPostagemEnum.Outro">Outro</mat-option>
     </mat-select>
   </mat-form-field>
 
@@ -44,7 +44,9 @@
     <mat-label>Status</mat-label>
     <mat-select formControlName="status">
       <mat-option [value]="statusEnum.Planejado">Planejado</mat-option>
-      <mat-option [value]="statusEnum.Criando">Criando</mat-option>
+      <mat-option [value]="statusEnum.EmProducao">Em Produção</mat-option>
+      <mat-option [value]="statusEnum.AguardandoAprovacao">Aguardando Aprovação</mat-option>
+      <mat-option [value]="statusEnum.Aprovado">Aprovado</mat-option>
       <mat-option [value]="statusEnum.Agendado">Agendado</mat-option>
       <mat-option [value]="statusEnum.Publicado">Publicado</mat-option>
       <mat-option [value]="statusEnum.Cancelado">Cancelado</mat-option>

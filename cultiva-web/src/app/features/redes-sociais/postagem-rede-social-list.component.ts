@@ -1,18 +1,36 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { MatTableModule } from '@angular/material/table';
+import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatSelectModule } from '@angular/material/select';
-import { FormsModule } from '@angular/forms';
+import { MatInputModule } from '@angular/material/input';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { PostagemRedeSocialService } from '../../core/services/postagem-rede-social.service';
 import {
   PostagemRedeSocial,
   RedeSocial,
+  FormatoPostagem,
   StatusPostagem
 } from '../../core/models/postagem-rede-social.model';
+
+
+interface OpcaoFiltro {
+  valor: number;
+  texto: string;
+}
+
+interface FiltroPostagem {
+  rede?: RedeSocial;
+  formatoDaPostagem?: FormatoPostagem;
+  status?: StatusPostagem;
+  titulo?: string;
+}
 
 @Component({
   selector: 'app-postagem-rede-social-list',
@@ -22,33 +40,55 @@ import {
     RouterModule,
     FormsModule,
     MatTableModule,
+    MatSortModule,
     MatButtonModule,
     MatIconModule,
     MatChipsModule,
-    MatSelectModule
+    MatSelectModule,
+    MatInputModule,
+    MatFormFieldModule,
+    MatProgressSpinnerModule
   ],
   templateUrl: './postagem-rede-social-list.component.html',
-  styleUrls: ['../../features/redes-sociais/postagem-rede-social-list.component.scss']
+  styleUrls: ['./postagem-rede-social-list.component.scss']
 })
 export class PostagemRedeSocialListComponent implements OnInit {
   postagens: PostagemRedeSocial[] = [];
   colunasExibidas: string[] = [
     'dtPublicacao',
     'redeSocial',
-    'tipoConteudo',
+    'FormatoPostagem',
     'titulo',
-    'descricao',
+    'temaPauta',
     'status',
     'acoes'
   ];
 
-  filtroRedeSocial?: RedeSocial;
-  filtroStatus?: StatusPostagem;
-
-  redeSocialEnum = RedeSocial;
-  statusEnum = StatusPostagem;
-
+  filtro: FiltroPostagem = {};
   carregando = false;
+
+  redes: OpcaoFiltro[] = [
+    { valor: RedeSocial.YouTube, texto: 'YouTube' },
+    { valor: RedeSocial.Instagram, texto: 'Instagram' }
+  ];
+
+  formatosPostagem: OpcaoFiltro[] = [
+    { valor: FormatoPostagem.Video, texto: 'Vídeo' },
+    { valor: FormatoPostagem.Reels, texto: 'Reels' },
+    { valor: FormatoPostagem.Foto, texto: 'Foto' },
+    { valor: FormatoPostagem.Story, texto: 'Story' },
+    { valor: FormatoPostagem.Shorts, texto: 'Shorts' },
+    { valor: FormatoPostagem.Live, texto: 'Live' },
+    { valor: FormatoPostagem.Outro, texto: 'Outro' }
+  ];
+
+  statusList: OpcaoFiltro[] = [
+    { valor: StatusPostagem.Planejado, texto: 'Planejado' },
+    { valor: StatusPostagem.EmProducao, texto: 'Em Produção' },
+    { valor: StatusPostagem.Agendado, texto: 'Agendado' },
+    { valor: StatusPostagem.Publicado, texto: 'Publicado' },
+    { valor: StatusPostagem.Cancelado, texto: 'Cancelado' }
+  ];
 
   constructor(private postagemService: PostagemRedeSocialService) {}
 
@@ -60,12 +100,18 @@ export class PostagemRedeSocialListComponent implements OnInit {
     this.carregando = true;
     this.postagemService
       .pesquisar({
-        redeSocial: this.filtroRedeSocial,
-        status: this.filtroStatus
+        redeSocial: this.filtro.rede,
+        status: this.filtro.status,
+        formatoDaPostagem: this.filtro.formatoDaPostagem
       })
       .subscribe({
         next: (dados) => {
-          this.postagens = dados;
+          let resultado = dados;
+          if (this.filtro.titulo) {
+            const termo = this.filtro.titulo.toLowerCase();
+            resultado = resultado.filter(p => p.titulo.toLowerCase().includes(termo));
+          }
+          this.postagens = resultado;
           this.carregando = false;
         },
         error: () => {
@@ -78,6 +124,29 @@ export class PostagemRedeSocialListComponent implements OnInit {
     this.carregarPostagens();
   }
 
+  limparFiltros(): void {
+    this.filtro = {};
+    this.carregarPostagens();
+  }
+
+  ordenar(sort: Sort): void {
+    const dados = [...this.postagens];
+    if (!sort.active || sort.direction === '') {
+      this.postagens = dados;
+      return;
+    }
+
+    this.postagens = dados.sort((a, b) => {
+      const valorA = (a as any)[sort.active];
+      const valorB = (b as any)[sort.active];
+      const direcao = sort.direction === 'asc' ? 1 : -1;
+
+      if (valorA < valorB) return -1 * direcao;
+      if (valorA > valorB) return 1 * direcao;
+      return 0;
+    });
+  }
+
   excluir(id: string): void {
     if (!confirm('Deseja realmente excluir esta postagem?')) {
       return;
@@ -85,11 +154,26 @@ export class PostagemRedeSocialListComponent implements OnInit {
     this.postagemService.deletar(id).subscribe(() => this.carregarPostagens());
   }
 
-  nomeRedeSocial(rede: RedeSocial): string {
-    return RedeSocial[rede];
+  labelRede(rede: RedeSocial): string {
+    return this.redes.find(r => r.valor === rede)?.texto ?? '';
   }
 
-  nomeStatus(status: StatusPostagem): string {
-    return StatusPostagem[status];
+  labelTipoConteudo(tipo: FormatoPostagem): string {
+    return this.formatosPostagem.find(t => t.valor === tipo)?.texto ?? '';
+  }
+
+  labelStatus(status: StatusPostagem): string {
+    return this.statusList.find(s => s.valor === status)?.texto ?? '';
+  }
+
+  corStatus(status: StatusPostagem): string {
+    switch (status) {
+      case StatusPostagem.Planejado: return 'status-planejado';
+      case StatusPostagem.EmProducao: return 'status-em-producao';
+      case StatusPostagem.Agendado: return 'status-agendado';
+      case StatusPostagem.Publicado: return 'status-publicado';
+      case StatusPostagem.Cancelado: return 'status-cancelado';
+      default: return '';
+    }
   }
 }

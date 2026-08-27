@@ -8,9 +8,11 @@ public class PostagemRedeSocial : BaseEntity
     public Guid? ProjetoId { get; set; }
     public RedeSocial RedeSocial { get; set; }
     public DateTime DtPublicacao { get; set; }
-    public TipoConteudoPostagem TipoConteudo { get; set; }
+    public FormatoPostagem FormatoDaPostagem { get; set; }
     public string Titulo { get; set; } = string.Empty;
-    public string? Descricao { get; set; }
+    public string? TemaPauta { get; set; }
+    public string? CTA { get; set; }
+    public ObjetivoPostagem ObjetivoDaPostagem { get; set; }
     public StatusPostagem Status { get; set; } = StatusPostagem.Planejado;
 
     // Usuário responsável pelo planejamento/produção da postagem.

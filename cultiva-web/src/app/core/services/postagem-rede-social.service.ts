@@ -7,7 +7,7 @@ import {
   PostagemRedeSocialRequest,
   RedeSocial,
   StatusPostagem,
-  TipoConteudoPostagem
+  FormatoPostagem
 } from '../models/postagem-rede-social.model';
 
 @Injectable({
@@ -35,7 +35,7 @@ export class PostagemRedeSocialService {
     projetoId?: string;
     redeSocial?: RedeSocial;
     status?: StatusPostagem;
-    tipoConteudo?: TipoConteudoPostagem;
+    formatoDaPostagem?: FormatoPostagem;
     dtInicio?: string;
     dtFim?: string;
   }): Observable<PostagemRedeSocial[]> {

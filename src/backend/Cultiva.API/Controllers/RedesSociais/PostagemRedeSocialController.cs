@@ -34,9 +34,11 @@ public class PostagemRedeSocialController : ControllerBase
                 ProjetoId = dto.ProjetoId,
                 RedeSocial = dto.RedeSocial,
                 DtPublicacao = dto.DtPublicacao,
-                TipoConteudo = dto.TipoConteudo,
+                FormatoDaPostagem = dto.FormatoDaPostagem,
                 Titulo = dto.Titulo,
-                Descricao = dto.Descricao,
+                TemaPauta = dto.TemaPauta,
+                CTA = dto.CTA,
+                ObjetivoDaPostagem = dto.ObjetivoDaPostagem,
                 Status = dto.Status ?? StatusPostagem.Planejado,
                 UsuarioResponsavelId = dto.UsuarioResponsavelId,
                 Ativo = true,
@@ -54,7 +56,7 @@ public class PostagemRedeSocialController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Erro ao criar postagem.");
-            return StatusCode(StatusCodes.Status500InternalServerError, new { message = "Ocorreu um erro interno ao criar a postagem." });
+            return StatusCode(StatusCodes.Status500InternalServerError, new { message = ex.InnerException.Message });
         }
     }
 
@@ -71,9 +73,11 @@ public class PostagemRedeSocialController : ControllerBase
             {
                 RedeSocial = dto.RedeSocial,
                 DtPublicacao = dto.DtPublicacao,
-                TipoConteudo = dto.TipoConteudo,
+                FormatoDaPostagem = dto.FormatoDaPostagem,
                 Titulo = dto.Titulo,
-                Descricao = dto.Descricao,
+                TemaPauta = dto.TemaPauta,
+                CTA = dto.CTA,
+                ObjetivoDaPostagem = dto.ObjetivoDaPostagem,
                 Status = dto.Status ?? StatusPostagem.Planejado,
                 ProjetoId = dto.ProjetoId
             };
@@ -93,7 +97,7 @@ public class PostagemRedeSocialController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Erro ao atualizar postagem com ID {Id}.", id);
-            return StatusCode(StatusCodes.Status500InternalServerError, new { message = "Ocorreu um erro interno ao atualizar a postagem." });
+            return StatusCode(StatusCodes.Status500InternalServerError, new { message = ex.InnerException.Message });
         }
     }
 
@@ -116,12 +120,12 @@ public class PostagemRedeSocialController : ControllerBase
         [FromQuery] Guid? projetoId,
         [FromQuery] RedeSocial? redeSocial,
         [FromQuery] StatusPostagem? status,
-        [FromQuery] TipoConteudoPostagem? tipoConteudo,
+        [FromQuery] FormatoPostagem? formatoDaPostagem,
         [FromQuery] DateTime? dtInicio,
         [FromQuery] DateTime? dtFim)
     {
         var postagens = await _postagemService.PesquisarPostagensAsync(
-            projetoId, redeSocial, status, tipoConteudo, dtInicio, dtFim);
+            projetoId, redeSocial, status, formatoDaPostagem, dtInicio, dtFim);
 
         var resposta = postagens.Select(MapToDTO).ToList();
         return Ok(resposta);
@@ -168,9 +172,11 @@ public class PostagemRedeSocialController : ControllerBase
             ProjetoTitulo = p.Projeto?.Titulo,
             RedeSocial = p.RedeSocial,
             DtPublicacao = p.DtPublicacao,
-            TipoConteudo = p.TipoConteudo,
+            FormatoDaPostagem = p.FormatoDaPostagem,  
             Titulo = p.Titulo,
-            Descricao = p.Descricao,
+            TemaPauta = p.TemaPauta,
+            CTA = p.CTA,
+            ObjetivoDaPostagem = p.ObjetivoDaPostagem,
             Status = p.Status,
             DtCriacao = p.DtCriacao,
             DtAtualizacao = p.DtAtualizacao

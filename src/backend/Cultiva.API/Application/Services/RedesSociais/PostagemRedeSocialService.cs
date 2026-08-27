@@ -67,9 +67,10 @@ public class PostagemRedeSocialService
 
         postagemExistente.DtPublicacao = postagemAtualizada.DtPublicacao;
         postagemExistente.RedeSocial = postagemAtualizada.RedeSocial;
-        postagemExistente.TipoConteudo = postagemAtualizada.TipoConteudo;
+        postagemExistente.FormatoDaPostagem = postagemAtualizada.FormatoDaPostagem;
         postagemExistente.Titulo = postagemAtualizada.Titulo;
-        postagemExistente.Descricao = postagemAtualizada.Descricao;
+        postagemExistente.ObjetivoDaPostagem = postagemAtualizada.ObjetivoDaPostagem;
+        postagemExistente.TemaPauta = postagemAtualizada.TemaPauta;
         postagemExistente.ProjetoId = postagemAtualizada.ProjetoId;
 
         if (postagemAtualizada.Status != default)
@@ -98,7 +99,7 @@ public class PostagemRedeSocialService
         Guid? projetoId = null,
         RedeSocial? redeSocial = null,
         StatusPostagem? status = null,
-        TipoConteudoPostagem? tipoConteudo = null,
+        FormatoPostagem? formatoDaPostagem = null,
         DateTime? dtInicio = null,
         DateTime? dtFim = null)
     {
@@ -120,9 +121,9 @@ public class PostagemRedeSocialService
             query = query.Where(p => p.Status == status.Value);
         }
 
-        if (tipoConteudo.HasValue)
+        if (formatoDaPostagem.HasValue)
         {
-            query = query.Where(p => p.TipoConteudo == tipoConteudo.Value);
+            query = query.Where(p => p.FormatoDaPostagem == formatoDaPostagem.Value);
         }
 
         if (dtInicio.HasValue)
