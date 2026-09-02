@@ -73,6 +73,7 @@ public class PostagemRedeSocialService
         postagemExistente.ObjetivoDaPostagem = postagemAtualizada.ObjetivoDaPostagem;
         postagemExistente.TemaPauta = postagemAtualizada.TemaPauta;
         postagemExistente.ProjetoId = postagemAtualizada.ProjetoId;
+        postagemExistente.Link = postagemAtualizada.Link;
 
         if (postagemAtualizada.Status != default)
         {

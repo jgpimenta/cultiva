@@ -28,6 +28,7 @@ public class PostagemRedeSocialRequestDTO
     public ObjetivoPostagem ObjetivoDaPostagem { get; set; }
 
     public StatusPostagem? Status { get; set; }
+    public string? Link { get; set; }
 
     [Required(ErrorMessage = "O ID do usuário responsável é obrigatório.")]
     public Guid UsuarioResponsavelId { get; set; }
@@ -46,6 +47,7 @@ public class PostagemRedeSocialResponseDTO
     public string? CTA { get; set; }
     public ObjetivoPostagem ObjetivoDaPostagem { get; set; }
     public StatusPostagem Status { get; set; }
+    public string? Link { get; set; }
     public DateTime DtCriacao { get; set; }
     public DateTime? DtAtualizacao { get; set; }
 }
