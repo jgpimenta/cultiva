@@ -60,10 +60,11 @@ public class PostagemRedeSocialService
             throw new ArgumentException($"Postagem com ID {id} não encontrada.");
         }
 
-        if (!postagemExistente.PodeSerEditada())
-        {
-            throw new ArgumentException($"Postagem com ID {id} não pode ser editada no status atual ({postagemExistente.Status}).");
-        }
+        //Removido para que seja possível atualizar a postagem mesmo que ela esteja em um status que normalmente não permitiria edição.
+        //if (!postagemExistente.PodeSerEditada())
+        //{
+        //    throw new ArgumentException($"Postagem com ID {id} não pode ser editada no status atual ({postagemExistente.Status}).");
+        //}
 
         postagemExistente.DtPublicacao = postagemAtualizada.DtPublicacao;
         postagemExistente.RedeSocial = postagemAtualizada.RedeSocial;

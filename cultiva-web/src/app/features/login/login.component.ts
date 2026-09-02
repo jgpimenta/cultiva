@@ -36,7 +36,7 @@ export class LoginComponent implements AfterViewInit {
 
   private aoReceberCredencialGoogle(credential: string): void {
     this.autenticacaoService.loginComGoogle(credential).subscribe({
-      next: () => this.router.navigate(['/dashboard']),
+      next: () => this.router.navigate(['/redes-sociais']),
       error: (erro) => console.error('Erro ao autenticar:', erro)
     });
   }

@@ -2,7 +2,9 @@
 using Cultiva.API.Application.Services.RedesSociais;
 using Cultiva.API.Domain.Entities.RedesSociais;
 using Cultiva.API.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Cultiva.API.Controllers;
 
@@ -21,6 +23,7 @@ public class PostagemRedeSocialController : ControllerBase
         _logger = logger;
     }
 
+    [Authorize]
     [HttpPost("nova-postagem")]
     [ProducesResponseType(typeof(PostagemRedeSocialResponseDTO), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -29,6 +32,12 @@ public class PostagemRedeSocialController : ControllerBase
     {
         try
         {
+            var usuarioAtualId = ObterUserId();
+            if (usuarioAtualId == Guid.Empty)
+            {
+                return Unauthorized(new { message = "Usuário não autenticado." });
+            }
+
             var novaPostagem = new PostagemRedeSocial
             {
                 ProjetoId = dto.ProjetoId,
@@ -40,7 +49,7 @@ public class PostagemRedeSocialController : ControllerBase
                 CTA = dto.CTA,
                 ObjetivoDaPostagem = dto.ObjetivoDaPostagem,
                 Status = dto.Status ?? StatusPostagem.Planejado,
-                UsuarioResponsavelId = dto.UsuarioResponsavelId,
+                UsuarioResponsavelId = usuarioAtualId,
                 Ativo = true,
                 DtCriacao = DateTime.UtcNow
             };
@@ -60,6 +69,7 @@ public class PostagemRedeSocialController : ControllerBase
         }
     }
 
+    [Authorize]
     [HttpPut("atualizar-postagem/{id}")]
     [ProducesResponseType(typeof(PostagemRedeSocialResponseDTO), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -69,6 +79,11 @@ public class PostagemRedeSocialController : ControllerBase
     {
         try
         {
+            var usuarioAtualId = ObterUserId();
+            if (usuarioAtualId == Guid.Empty)
+            {
+                return Unauthorized(new { message = "Usuário não autenticado." });
+            }
             var postagem = new PostagemRedeSocial
             {
                 RedeSocial = dto.RedeSocial,
@@ -79,6 +94,7 @@ public class PostagemRedeSocialController : ControllerBase
                 CTA = dto.CTA,
                 ObjetivoDaPostagem = dto.ObjetivoDaPostagem,
                 Status = dto.Status ?? StatusPostagem.Planejado,
+                UsuarioResponsavelId = usuarioAtualId,
                 ProjetoId = dto.ProjetoId
             };
 
@@ -181,5 +197,15 @@ public class PostagemRedeSocialController : ControllerBase
             DtCriacao = p.DtCriacao,
             DtAtualizacao = p.DtAtualizacao
         };
+    }
+        private Guid ObterUserId()
+    {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                       ?? User.FindFirst("sub")?.Value;
+
+        if (Guid.TryParse(userIdClaim, out var userId))
+            return userId;
+
+        return Guid.Empty;
     }
 }

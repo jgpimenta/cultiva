@@ -6,6 +6,11 @@
     <mat-select formControlName="redeSocial">
       <mat-option [value]="redeSocialEnum.YouTube">YouTube</mat-option>
       <mat-option [value]="redeSocialEnum.Instagram">Instagram</mat-option>
+      <mat-option [value]="redeSocialEnum.X">X</mat-option>
+      <mat-option [value]="redeSocialEnum.TikTok">TikTok</mat-option>
+      <mat-option [value]="redeSocialEnum.Facebook">Facebook</mat-option>
+      <mat-option [value]="redeSocialEnum.LinkedIn">LinkedIn</mat-option>
+      <mat-option [value]="redeSocialEnum.Outro">Outro</mat-option>
     </mat-select>
   </mat-form-field>
 
@@ -18,7 +23,7 @@
 
   <mat-form-field appearance="outline">
     <mat-label>Formato da Postagem</mat-label>
-    <mat-select formControlName="FormatoPostagem">
+    <mat-select formControlName="formatoDaPostagem">
       <mat-option [value]="formatoPostagemEnum.Video">Vídeo</mat-option>
       <mat-option [value]="formatoPostagemEnum.Reels">Reels</mat-option>
       <mat-option [value]="formatoPostagemEnum.Carrosel">Carrossel</mat-option>
@@ -36,13 +41,36 @@
   </mat-form-field>
 
   <mat-form-field appearance="outline">
-    <mat-label>Descrição</mat-label>
-    <textarea matInput formControlName="descricao" rows="4"></textarea>
+    <mat-label>Tema / Pauta</mat-label>
+    <textarea matInput formControlName="temaPauta" rows="4"></textarea>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>CTA (Chamada para Ação)</mat-label>
+    <input matInput formControlName="cta">
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Objetivo da Postagem</mat-label>
+    <mat-select formControlName="objetivoDaPostagem">
+      <mat-option [value]="objetivoPostagemEnum.Informativo">Informativo</mat-option>
+      <mat-option [value]="objetivoPostagemEnum.Curiosidade">Curiosidade</mat-option>
+      <mat-option [value]="objetivoPostagemEnum.Artistico">Artístico</mat-option>
+      <mat-option [value]="objetivoPostagemEnum.Institucional">Institucional</mat-option>
+      <mat-option [value]="objetivoPostagemEnum.Educacional">Educacional</mat-option>
+      <mat-option [value]="objetivoPostagemEnum.Promocional">Promocional</mat-option>
+      <mat-option [value]="objetivoPostagemEnum.Entretenimento">Entretenimento</mat-option>
+      <mat-option [value]="objetivoPostagemEnum.Engajamento">Engajamento</mat-option>
+      <mat-option [value]="objetivoPostagemEnum.Noticia">Notícia</mat-option>
+      <mat-option [value]="objetivoPostagemEnum.Evento">Evento</mat-option>
+      <mat-option [value]="objetivoPostagemEnum.Outro">Outro</mat-option>
+    </mat-select>
   </mat-form-field>
 
   <mat-form-field appearance="outline">
     <mat-label>Status</mat-label>
     <mat-select formControlName="status">
+      <mat-option [value]="statusEnum.Ideia">Ideia</mat-option>
       <mat-option [value]="statusEnum.Planejado">Planejado</mat-option>
       <mat-option [value]="statusEnum.EmProducao">Em Produção</mat-option>
       <mat-option [value]="statusEnum.AguardandoAprovacao">Aguardando Aprovação</mat-option>
@@ -52,6 +80,12 @@
       <mat-option [value]="statusEnum.Cancelado">Cancelado</mat-option>
     </mat-select>
   </mat-form-field>
+
+  @if (mensagemErro) {
+    <div class="mensagem-erro">
+      {{ mensagemErro }}
+    </div>
+  }
 
   <div class="form-actions">
     <button mat-button type="button" (click)="cancelar()">Cancelar</button>

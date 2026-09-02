@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -19,14 +19,13 @@ import {
   StatusPostagem
 } from '../../core/models/postagem-rede-social.model';
 
-
 interface OpcaoFiltro {
   valor: number;
   texto: string;
 }
 
 interface FiltroPostagem {
-  rede?: RedeSocial;
+  redeSocial?: RedeSocial;
   formatoDaPostagem?: FormatoPostagem;
   status?: StatusPostagem;
   titulo?: string;
@@ -57,7 +56,7 @@ export class PostagemRedeSocialListComponent implements OnInit {
   colunasExibidas: string[] = [
     'dtPublicacao',
     'redeSocial',
-    'FormatoPostagem',
+    'formatoDaPostagem',
     'titulo',
     'temaPauta',
     'status',
@@ -69,28 +68,40 @@ export class PostagemRedeSocialListComponent implements OnInit {
 
   redes: OpcaoFiltro[] = [
     { valor: RedeSocial.YouTube, texto: 'YouTube' },
-    { valor: RedeSocial.Instagram, texto: 'Instagram' }
+    { valor: RedeSocial.Instagram, texto: 'Instagram' },
+    { valor: RedeSocial.X, texto: 'X' },
+    { valor: RedeSocial.TikTok, texto: 'TikTok' },
+    { valor: RedeSocial.Facebook, texto: 'Facebook' },
+    { valor: RedeSocial.LinkedIn, texto: 'LinkedIn' },
+    { valor: RedeSocial.Outro, texto: 'Outro' }
   ];
 
   formatosPostagem: OpcaoFiltro[] = [
     { valor: FormatoPostagem.Video, texto: 'Vídeo' },
     { valor: FormatoPostagem.Reels, texto: 'Reels' },
-    { valor: FormatoPostagem.Foto, texto: 'Foto' },
+    { valor: FormatoPostagem.Carrosel, texto: 'Carrossel' },
     { valor: FormatoPostagem.Story, texto: 'Story' },
     { valor: FormatoPostagem.Shorts, texto: 'Shorts' },
     { valor: FormatoPostagem.Live, texto: 'Live' },
+    { valor: FormatoPostagem.Foto, texto: 'Foto' },
     { valor: FormatoPostagem.Outro, texto: 'Outro' }
   ];
 
   statusList: OpcaoFiltro[] = [
+    { valor: StatusPostagem.Ideia, texto: 'Ideia' },
     { valor: StatusPostagem.Planejado, texto: 'Planejado' },
     { valor: StatusPostagem.EmProducao, texto: 'Em Produção' },
+    { valor: StatusPostagem.AguardandoAprovacao, texto: 'Aguardando Aprovação' },
+    { valor: StatusPostagem.Aprovado, texto: 'Aprovado' },
     { valor: StatusPostagem.Agendado, texto: 'Agendado' },
     { valor: StatusPostagem.Publicado, texto: 'Publicado' },
     { valor: StatusPostagem.Cancelado, texto: 'Cancelado' }
   ];
 
-  constructor(private postagemService: PostagemRedeSocialService) {}
+  constructor(
+    private postagemService: PostagemRedeSocialService,
+    private cdr: ChangeDetectorRef
+) {}
 
   ngOnInit(): void {
     this.carregarPostagens();
@@ -100,7 +111,7 @@ export class PostagemRedeSocialListComponent implements OnInit {
     this.carregando = true;
     this.postagemService
       .pesquisar({
-        redeSocial: this.filtro.rede,
+        redeSocial: this.filtro.redeSocial,
         status: this.filtro.status,
         formatoDaPostagem: this.filtro.formatoDaPostagem
       })
@@ -113,9 +124,11 @@ export class PostagemRedeSocialListComponent implements OnInit {
           }
           this.postagens = resultado;
           this.carregando = false;
+          this.cdr.detectChanges();
         },
         error: () => {
           this.carregando = false;
+          this.cdr.detectChanges();
         }
       });
   }
@@ -158,8 +171,8 @@ export class PostagemRedeSocialListComponent implements OnInit {
     return this.redes.find(r => r.valor === rede)?.texto ?? '';
   }
 
-  labelTipoConteudo(tipo: FormatoPostagem): string {
-    return this.formatosPostagem.find(t => t.valor === tipo)?.texto ?? '';
+  labelFormato(formato: FormatoPostagem): string {
+    return this.formatosPostagem.find(t => t.valor === formato)?.texto ?? '';
   }
 
   labelStatus(status: StatusPostagem): string {
@@ -168,12 +181,15 @@ export class PostagemRedeSocialListComponent implements OnInit {
 
   corStatus(status: StatusPostagem): string {
     switch (status) {
-      case StatusPostagem.Planejado: return 'status-planejado';
-      case StatusPostagem.EmProducao: return 'status-em-producao';
-      case StatusPostagem.Agendado: return 'status-agendado';
+      case StatusPostagem.Ideia: return 'status-padrao';
+      case StatusPostagem.Planejado: return 'status-padrao';
+      case StatusPostagem.EmProducao: return 'status-padrao';
+      case StatusPostagem.AguardandoAprovacao: return 'status-aguardando';
+      case StatusPostagem.Aprovado: return 'status-aprovado';
+      case StatusPostagem.Agendado: return 'status-aguardando';
       case StatusPostagem.Publicado: return 'status-publicado';
       case StatusPostagem.Cancelado: return 'status-cancelado';
-      default: return '';
+      default: return 'status-padrao';
     }
   }
 }

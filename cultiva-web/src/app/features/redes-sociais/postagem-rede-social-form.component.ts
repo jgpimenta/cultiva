@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -16,7 +16,8 @@ import { PostagemRedeSocialService } from '../../core/services/postagem-rede-soc
 import {
   RedeSocial,
   StatusPostagem,
-  FormatoPostagem
+  FormatoPostagem,
+  ObjetivoPostagem
 } from '../../core/models/postagem-rede-social.model';
 
 @Component({
@@ -34,28 +35,34 @@ import {
   templateUrl: './postagem-rede-social-form.component.html',
   styleUrls: ['./postagem-rede-social-form.component.scss']
 })
+
 export class PostagemRedeSocialFormComponent implements OnInit {
   form: FormGroup;
   postagemId?: string;
   modoEdicao = false;
+  mensagemErro: string | null = null;
 
   redeSocialEnum = RedeSocial;
   formatoPostagemEnum = FormatoPostagem;
   statusEnum = StatusPostagem;
+  objetivoPostagemEnum = ObjetivoPostagem;
 
   constructor(
     private fb: FormBuilder,
     private postagemService: PostagemRedeSocialService,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private cdr: ChangeDetectorRef
   ) {
     this.form = this.fb.group({
-      projetoId: ['', Validators.required],
+      projetoId: ['21AC1ACF-C6C3-4168-BA33-2AEF93E04B13', Validators.required],
       redeSocial: [null, Validators.required],
       dtPublicacao: [null, Validators.required],
-      FormatoDaPostagem: [null, Validators.required],
+      formatoDaPostagem: [null, Validators.required],
       titulo: ['', [Validators.required, Validators.maxLength(200)]],
-      descricao: [''],
+      temaPauta: [''],
+      cta: [''],
+      objetivoDaPostagem: [null, Validators.required],
       status: [StatusPostagem.Planejado]
     });
   }
@@ -77,9 +84,38 @@ export class PostagemRedeSocialFormComponent implements OnInit {
   }
 
   salvar(): void {
+    this.mensagemErro = null;
+    
+    console.log('Form válido?', this.form.valid);
+    console.log('Valores:', this.form.value);
+    console.log('Erros:', Object.keys(this.form.controls).reduce((acc: any, key) => {
+      const errors = this.form.get(key)?.errors;
+      if (errors) acc[key] = errors;
+      return acc;
+    }, {}));
+
+    // 1. SE O FORMULÁRIO ESTIVER INVÁLIDO NO FRONTEND:
+    // Valida e monta a mensagem de erro ANTES de enviar para a API
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      return;
+
+      const errosDoForm = Object.keys(this.form.controls).reduce((acc: any, key) => {
+        const errors = this.form.get(key)?.errors;
+        if (errors) acc[key] = errors;
+        return acc;
+      }, {});
+
+      const listaErros: string[] = [];
+      Object.keys(errosDoForm).forEach((campo) => {
+        const errosDoCampo = errosDoForm[campo];
+        Object.keys(errosDoCampo).forEach((tipoErro) => {
+          listaErros.push(`Campo ${campo}: ${tipoErro}`);
+        });
+      });
+
+      this.mensagemErro = listaErros.join(' | ');
+      this.cdr.detectChanges();
+      return; // Para a execução e NÃO chama a API
     }
 
     const dados = this.form.value;
@@ -88,7 +124,39 @@ export class PostagemRedeSocialFormComponent implements OnInit {
       ? this.postagemService.atualizar(this.postagemId!, dados)
       : this.postagemService.criar(dados);
 
-    acao.subscribe(() => this.router.navigate(['/redes-sociais']));
+    acao.subscribe({
+      next: () => this.router.navigate(['/redes-sociais']),
+      error: (err) => {
+        console.error('Erro retornado pela API:', err);
+
+        if (err.error?.errors) {
+          // Mapeia todos os erros da API, inclusive de campos que não estão no formulário
+          const listaErros: string[] = [];
+
+          Object.keys(err.error.errors).forEach((campo) => {
+            const mensagens = err.error.errors[campo];
+            if (Array.isArray(mensagens)) {
+              listaErros.push(`${campo}: ${mensagens.join(', ')}`);
+            } else {
+              listaErros.push(`${campo}: ${mensagens}`);
+            }
+          });
+
+          this.mensagemErro = listaErros.join(' | ');
+        } else if (typeof err.error === 'string') {
+          this.mensagemErro = err.error;
+        } else if (err.error?.message) {
+          this.mensagemErro = err.error.message;
+        } else if (err.error?.title) {
+          this.mensagemErro = err.error.title;
+        } else {
+          this.mensagemErro = 'Ocorreu um erro ao salvar a postagem.';
+        }
+
+        // Força a atualização da interface no Angular
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   cancelar(): void {
