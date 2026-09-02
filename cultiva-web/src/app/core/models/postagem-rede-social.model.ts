@@ -57,6 +57,7 @@ export interface PostagemRedeSocial {
   cta?: string;
   objetivoDaPostagem: ObjetivoPostagem
   status: StatusPostagem;
+  link?: string;
   dtCriacao: string;
   dtAtualizacao?: string;
 }
@@ -71,4 +72,5 @@ export interface PostagemRedeSocialRequest {
   cta: string;
   objetivoDaPostagem: ObjetivoPostagem;
   status?: StatusPostagem;
+  link?: string;
 }

@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatTableModule } from '@angular/material/table';
 import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatButtonModule } from '@angular/material/button';
@@ -46,7 +47,8 @@ interface FiltroPostagem {
     MatSelectModule,
     MatInputModule,
     MatFormFieldModule,
-    MatProgressSpinnerModule
+    MatProgressSpinnerModule,
+    MatTooltipModule
   ],
   templateUrl: './postagem-rede-social-list.component.html',
   styleUrls: ['./postagem-rede-social-list.component.scss']
@@ -75,6 +77,19 @@ export class PostagemRedeSocialListComponent implements OnInit {
     { valor: RedeSocial.LinkedIn, texto: 'LinkedIn' },
     { valor: RedeSocial.Outro, texto: 'Outro' }
   ];
+
+  iconeRede(redeSocial: RedeSocial): string {
+    const icones: Record<number, string> = {
+      [RedeSocial.YouTube]: 'fa-youtube',
+      [RedeSocial.Instagram]: 'fa-instagram',
+      [RedeSocial.X]: 'fa-x-twitter',
+      [RedeSocial.TikTok]: 'fa-tiktok',
+      [RedeSocial.Facebook]: 'fa-facebook',
+      [RedeSocial.LinkedIn]: 'fa-linkedin',
+      [RedeSocial.Outro]: 'fa-hashtag'
+    };
+    return icones[redeSocial] ?? 'fa-hashtag';
+  }
 
   formatosPostagem: OpcaoFiltro[] = [
     { valor: FormatoPostagem.Video, texto: 'Vídeo' },

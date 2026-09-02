@@ -632,6 +632,9 @@ namespace Cultiva.API.Migrations
                     b.Property<int>("FormatoDaPostagem")
                         .HasColumnType("int");
 
+                    b.Property<string>("Link")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("ObjetivoDaPostagem")
                         .HasColumnType("int");
 

@@ -61,6 +61,7 @@ export class PostagemRedeSocialFormComponent implements OnInit {
       formatoDaPostagem: [null, Validators.required],
       titulo: ['', [Validators.required, Validators.maxLength(200)]],
       temaPauta: [''],
+      link: [''],
       cta: [''],
       objetivoDaPostagem: [null, Validators.required],
       status: [StatusPostagem.Planejado]
