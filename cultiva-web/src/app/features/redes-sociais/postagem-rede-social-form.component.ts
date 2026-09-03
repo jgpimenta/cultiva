@@ -12,6 +12,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { PostagemRedeSocialService } from '../../core/services/postagem-rede-social.service';
 import {
   RedeSocial,
@@ -30,7 +31,8 @@ import {
     MatInputModule,
     MatSelectModule,
     MatDatepickerModule,
-    MatButtonModule
+    MatButtonModule,
+    MatCheckboxModule
   ],
   templateUrl: './postagem-rede-social-form.component.html',
   styleUrls: ['./postagem-rede-social-form.component.scss']
@@ -63,10 +65,22 @@ export class PostagemRedeSocialFormComponent implements OnInit {
       temaPauta: [''],
       link: [''],
       cta: [''],
+      legenda: [''],
       objetivoDaPostagem: [null, Validators.required],
-      status: [StatusPostagem.Planejado]
+      status: [StatusPostagem.Planejado],
+      criarCopiaInstagram: [false]
     });
   }
+
+  private formatoPadraoPorRede: Record<number, FormatoPostagem> = {
+    [RedeSocial.YouTube]: FormatoPostagem.Shorts,
+    [RedeSocial.Instagram]: FormatoPostagem.Reels,
+    [RedeSocial.X]: FormatoPostagem.Foto,
+    [RedeSocial.TikTok]: FormatoPostagem.Video,
+    [RedeSocial.Facebook]: FormatoPostagem.Foto,
+    [RedeSocial.LinkedIn]: FormatoPostagem.Foto,
+    [RedeSocial.Outro]: FormatoPostagem.Outro
+  };
 
   ngOnInit(): void {
     this.postagemId = this.route.snapshot.paramMap.get('id') ?? undefined;
@@ -82,6 +96,15 @@ export class PostagemRedeSocialFormComponent implements OnInit {
     if (projetoIdParam) {
       this.form.patchValue({ projetoId: projetoIdParam });
     }
+
+    this.form.get('redeSocial')?.valueChanges.subscribe((rede: RedeSocial) => {
+      if (!this.modoEdicao) {
+        const formatoPadrao = this.formatoPadraoPorRede[rede];
+        if (formatoPadrao !== undefined) {
+          this.form.get('formatoDaPostagem')?.setValue(formatoPadrao);
+        }
+      }
+    });
   }
 
   salvar(): void {
@@ -95,8 +118,6 @@ export class PostagemRedeSocialFormComponent implements OnInit {
       return acc;
     }, {}));
 
-    // 1. SE O FORMULÁRIO ESTIVER INVÁLIDO NO FRONTEND:
-    // Valida e monta a mensagem de erro ANTES de enviar para a API
     if (this.form.invalid) {
       this.form.markAllAsTouched();
 
@@ -119,14 +140,25 @@ export class PostagemRedeSocialFormComponent implements OnInit {
       return; // Para a execução e NÃO chama a API
     }
 
-    const dados = this.form.value;
+    const { criarCopiaInstagram, ...dados } = this.form.value;
 
     const acao = this.modoEdicao
       ? this.postagemService.atualizar(this.postagemId!, dados)
       : this.postagemService.criar(dados);
 
     acao.subscribe({
-      next: () => this.router.navigate(['/redes-sociais']),
+      next: () => {
+        const deveCriarCopia =
+          !this.modoEdicao &&
+          criarCopiaInstagram &&
+          dados.redeSocial !== this.redeSocialEnum.Instagram;
+
+        if (deveCriarCopia) {
+          this.criarCopiaParaInstagram(dados);
+        } else {
+          this.router.navigate(['/redes-sociais']);
+        }
+      },
       error: (err) => {
         console.error('Erro retornado pela API:', err);
 
@@ -159,6 +191,28 @@ export class PostagemRedeSocialFormComponent implements OnInit {
       }
     });
   }
+
+ private criarCopiaParaInstagram(dadosOriginais: any): void {
+  const copia = {
+    ...dadosOriginais,
+    redeSocial: this.redeSocialEnum.Instagram,
+    formatoDaPostagem: this.formatoPostagemEnum.Reels,
+    legenda: '',
+    cta: '',
+    link: ''
+  };
+
+  this.postagemService.criar(copia).subscribe({
+    next: () => this.router.navigate(['/redes-sociais']),
+    error: (err) => {
+      this.mensagemErro =
+        err.error?.message ??
+        'A postagem original foi salva, mas houve um erro ao criar a cópia para o Instagram.';
+
+      this.cdr.detectChanges();
+    }
+  });
+}
 
   cancelar(): void {
     this.router.navigate(['/redes-sociais']);

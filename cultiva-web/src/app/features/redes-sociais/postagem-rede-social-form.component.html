@@ -45,6 +45,11 @@
     <textarea matInput formControlName="temaPauta" rows="4"></textarea>
   </mat-form-field>
 
+    <mat-form-field appearance="outline">
+    <mat-label>Legenda/Descrição</mat-label>
+    <textarea matInput formControlName="legenda" rows="4"></textarea>
+  </mat-form-field>
+
   <mat-form-field appearance="outline">
     <mat-label>Link</mat-label>
     <input matInput formControlName="link" placeholder="https://...">
@@ -85,6 +90,12 @@
       <mat-option [value]="statusEnum.Cancelado">Cancelado</mat-option>
     </mat-select>
   </mat-form-field>
+
+  @if (!modoEdicao) {
+    <mat-checkbox formControlName="criarCopiaInstagram">
+      Criar cópia automática para o Instagram (sem legenda, CTA e link)
+    </mat-checkbox>
+  }
 
   @if (mensagemErro) {
     <div class="mensagem-erro">

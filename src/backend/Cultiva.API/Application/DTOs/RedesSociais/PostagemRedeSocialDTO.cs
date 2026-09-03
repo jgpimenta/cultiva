@@ -25,6 +25,8 @@ public class PostagemRedeSocialRequestDTO
 
     public string? CTA { get; set; }
 
+    public string? Legenda { get; set; }
+
     public ObjetivoPostagem ObjetivoDaPostagem { get; set; }
 
     public StatusPostagem? Status { get; set; }
@@ -45,6 +47,7 @@ public class PostagemRedeSocialResponseDTO
     public string Titulo { get; set; } = string.Empty;
     public string? TemaPauta { get; set; }
     public string? CTA { get; set; }
+    public string? Legenda { get; set; }
     public ObjetivoPostagem ObjetivoDaPostagem { get; set; }
     public StatusPostagem Status { get; set; }
     public string? Link { get; set; }

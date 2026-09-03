@@ -74,6 +74,8 @@ public class PostagemRedeSocialService
         postagemExistente.TemaPauta = postagemAtualizada.TemaPauta;
         postagemExistente.ProjetoId = postagemAtualizada.ProjetoId;
         postagemExistente.Link = postagemAtualizada.Link;
+        postagemExistente.CTA = postagemAtualizada.CTA;
+        postagemExistente.Legenda = postagemAtualizada.Legenda;
 
         if (postagemAtualizada.Status != default)
         {

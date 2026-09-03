@@ -1,0 +1,254 @@
+using Cultiva.API.Application.Services;
+using Cultiva.API.Infrastructure.Auth;
+using Cultiva.API.Infrastructure.Data.Context;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi; // Necessário para os tipos OpenApi.Models
+using Serilog;
+using System.Net;
+using System.Text;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// ─── Logging com Serilog ─────────────────────────────────────────────────────
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console()
+    .WriteTo.File("logs/cultiva-.txt", rollingInterval: RollingInterval.Day)
+    .CreateLogger();
+
+builder.Host.UseSerilog();
+
+// ─── Banco de Dados ──────────────────────────────────────────────────────────
+builder.Services.AddDbContext<CultivaDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// ─── Autenticação JWT ────────────────────────────────────────────────────────
+// Lemos a SecretKey agora para falhar logo na inicialização se não estiver configurada,
+// em vez de falhar silenciosamente na primeira requisição.
+var secretKey = builder.Configuration["Jwt:SecretKey"] ?? throw new InvalidOperationException("Jwt:SecretKey não configurada.");
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+        ValidIssuer = builder.Configuration["Jwt:Issuer"],
+        ValidAudience = builder.Configuration["Jwt:Audience"],
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
+        // ClockSkew zero: o token expira exatamente no horário configurado,
+        // sem a tolerância de 5 minutos que o ASP.NET Core aplica por padrão.
+        ClockSkew = TimeSpan.Zero
+    };
+
+    options.Events = new JwtBearerEvents
+    {
+        OnAuthenticationFailed = context =>
+        {
+            var logger = context.HttpContext.RequestServices
+                .GetRequiredService<ILogger<Program>>();
+            logger.LogWarning(
+                "Falha na validação do JWT: {Erro}", context.Exception.Message);
+            return Task.CompletedTask;
+        },
+        OnTokenValidated = context =>
+        {
+            var logger = context.HttpContext.RequestServices
+                .GetRequiredService<ILogger<Program>>();
+            var email = context.Principal?.FindFirst("email")?.Value ?? "desconhecido";
+            logger.LogDebug("Token validado para: {Email}", email);
+            return Task.CompletedTask;
+        }
+    };
+});
+
+// ─── Políticas de Autorização ────────────────────────────────────────────────
+// Além do [Authorize(Roles = "...")] simples, você pode usar políticas nomeadas
+// com [Authorize(Policy = "GestorOuSuperior")] nos controllers.
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("ApenasAdministrador", policy => policy.RequireRole("Administrador"));
+
+    options.AddPolicy("GestorOuSuperior", policy => policy.RequireRole("Administrador", "Gestor"));
+
+    options.AddPolicy("ProdutorOuSuperior", policy => policy.RequireRole("Administrador", "Gestor", "Produtor"));
+});
+
+// ─── Serviços da Aplicação ───────────────────────────────────────────────────
+builder.Services.AddScoped<JwtTokenService>();
+builder.Services.AddScoped<AutenticacaoService>();
+builder.Services.AddScoped<EmpresaService>();
+builder.Services.AddScoped<ProjetoService>();
+builder.Services.AddScoped<UsuarioService>();
+
+// ─── Controllers e OpenAPI ──────────────────────────────────────────────────
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer(); // Necessário para o OpenAPI
+
+// Configuração do OpenAPI nativo do .NET
+//builder.Services.AddOpenApi();
+
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "Cultiva API",
+        Version = "1.0.6",
+        Description = "API para gestão cultural e esportiva",
+        Contact = new OpenApiContact
+        {
+            Name = "jgpimenta@yahoo.com.br",
+            Email = "jgpimenta@yahoo.com.br"
+        }
+    });
+
+    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Digite: Bearer {seu_token}"
+    });
+
+    // Adiciona a exigência de autenticação para todos os endpoints
+    // e substitui a sintaxe antiga comentada abaixo, que não estava funcionando corretamente.
+    c.AddSecurityRequirement(document => new() 
+    { 
+        [new OpenApiSecuritySchemeReference("Bearer", document)] = [] 
+    });
+    //c.AddSecurityRequirement(new OpenApiSecurityRequirement
+    //{
+    //    {
+    //        new OpenApiSecurityScheme
+    //        {
+    //            Reference = new OpenApiReference
+    //            {
+    //                Type = ReferenceType.SecurityScheme,
+    //                Id = "Bearer"
+    //            }
+    //        },
+    //        Array.Empty<string>()
+    //    }
+    //});
+
+});
+
+// ─── CORS ────────────────────────────────────────────────────────────────────
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAngular", policy =>
+    {
+        var allowedOrigins = builder.Configuration
+            .GetSection("Cors:AllowedOrigins")
+            .Get<string[]>() ?? [];
+
+        policy.WithOrigins(allowedOrigins)
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials(); // necessário se usar cookies/auth
+    });
+});
+
+// ─── Pipeline HTTP ───────────────────────────────────────────────────────────
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
+{
+    //app.UseExceptionHandler("/Home/Error");
+    app.UseExceptionHandler(errorApp =>
+    {
+        errorApp.Run(async context =>
+        {
+            // Define o tipo de conteúdo da resposta como JSON
+            context.Response.ContentType = "application/json";
+
+            // Obtém os detalhes da exceção
+            var exceptionHandlerPathFeature = context.Features.Get<IExceptionHandlerPathFeature>();
+            var exception = exceptionHandlerPathFeature?.Error;
+
+            // Determina o código de status e a mensagem a ser retornada
+            int statusCode = (int)HttpStatusCode.InternalServerError; // Padrão para 500
+            string errorMessage = "Ocorreu um erro inesperado."; // Mensagem genérica padrão
+
+            if (exception != null)
+            {
+                // Se a exceção for uma UnauthorizedAccessException (ou outra exceção específica que você quer expor)
+                if (exception is UnauthorizedAccessException unauthorizedEx)
+                {
+                    statusCode = (int)HttpStatusCode.Unauthorized; // 401 Unauthorized
+                    errorMessage = unauthorizedEx.Message; // Usa a mensagem da exceção ("E-mail não encontrado")
+                }
+                // Você pode adicionar mais 'else if' para outros tipos de exceção que você quer tratar de forma específica
+                // else if (exception is SomeCustomValidationException validationEx)
+                // {
+                //     statusCode = (int)HttpStatusCode.BadRequest; // 400 Bad Request
+                //     errorMessage = validationEx.Message;
+                // }
+                else
+                {
+                    // Para outras exceções não tratadas especificamente, ainda usamos a mensagem genérica em produção
+                    // ou a mensagem da exceção se estiver em desenvolvimento.
+                    if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
+                    {
+                        errorMessage = exception.Message;
+                    }
+                }
+            }
+
+            context.Response.StatusCode = statusCode;
+
+            // Cria o objeto para a resposta JSON
+            var errorResponse = new
+            {
+                status = statusCode,
+                message = errorMessage,
+                // Em desenvolvimento, você pode incluir mais detalhes para depuração
+                details = app.Environment.IsDevelopment() || app.Environment.IsStaging() ? exception?.ToString() : null // Inclui stack trace completo em dev
+            };
+
+            // Escreve a resposta JSON
+            await context.Response.WriteAsJsonAsync(errorResponse);
+        });
+    });
+    app.UseHsts();
+
+    // Mapeia o endpoint OpenAPI para gerar o JSON (ex: /openapi/v1.json)
+    //app.MapOpenApi();
+
+    app.UseSwagger();
+    // Configura a UI do Swagger para consumir o JSON gerado pelo MapOpenApi()
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "Cultiva API 1.0.5");
+        options.RoutePrefix = "swagger";
+    });
+}
+
+app.UseCors("AllowAngular");
+app.UseHttpsRedirection();
+
+// ESSA LINHA É CRUCIAL: Habilita o serviço de arquivos estáticos
+app.UseStaticFiles();
+
+// A ORDEM ABAIXO É OBRIGATÓRIA.
+// UseAuthentication lê o token do header e popula o User (ClaimsPrincipal).
+// UseAuthorization usa o User populado para verificar as permissões.
+// Se inverter, o [Authorize] não encontra o usuário e rejeita tudo com 401.
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllers();
+
+app.Run();

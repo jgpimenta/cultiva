@@ -15,6 +15,7 @@ public class PostagemRedeSocial : BaseEntity
     public ObjetivoPostagem ObjetivoDaPostagem { get; set; }
     public StatusPostagem Status { get; set; } = StatusPostagem.Planejado;
     public string? Link { get; set; }
+    public string? Legenda { get; set; }
 
     // Usuário responsável pelo planejamento/produção da postagem.
     public Guid UsuarioResponsavelId { get; set; }

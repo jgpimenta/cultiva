@@ -617,8 +617,8 @@ namespace Cultiva.API.Migrations
                         .HasColumnType("bit");
 
                     b.Property<string>("CTA")
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTime?>("DtAtualizacao")
                         .HasColumnType("datetime2");
@@ -632,8 +632,13 @@ namespace Cultiva.API.Migrations
                     b.Property<int>("FormatoDaPostagem")
                         .HasColumnType("int");
 
+                    b.Property<string>("Legenda")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
                     b.Property<string>("Link")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<int>("ObjetivoDaPostagem")
                         .HasColumnType("int");

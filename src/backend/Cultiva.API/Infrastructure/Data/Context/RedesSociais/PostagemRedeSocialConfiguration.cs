@@ -10,7 +10,9 @@ public class PostagemRedeSocialConfiguration : IEntityTypeConfiguration<Postagem
 
         builder.Property(p => p.Titulo).HasMaxLength(200).IsRequired();
         builder.Property(p => p.TemaPauta).HasMaxLength(2000);
-        builder.Property(p => p.CTA).HasMaxLength(2000);
+        builder.Property(p => p.CTA).HasMaxLength(100);
+        builder.Property(p => p.Link).HasMaxLength(200);
+        builder.Property(p => p.Legenda).HasMaxLength(2000);
 
         builder.HasIndex(p => p.ProjetoId);
         builder.HasIndex(p => p.RedeSocial);

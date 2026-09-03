@@ -80,19 +80,19 @@ export class PostagemRedeSocialListComponent implements OnInit {
 
   iconeRede(redeSocial: RedeSocial): string {
     const icones: Record<number, string> = {
-      [RedeSocial.YouTube]: 'fa-youtube',
-      [RedeSocial.Instagram]: 'fa-instagram',
-      [RedeSocial.X]: 'fa-x-twitter',
-      [RedeSocial.TikTok]: 'fa-tiktok',
-      [RedeSocial.Facebook]: 'fa-facebook',
-      [RedeSocial.LinkedIn]: 'fa-linkedin',
-      [RedeSocial.Outro]: 'fa-hashtag'
+      [RedeSocial.YouTube]: 'fa-brands fa-3x fa-youtube',
+      [RedeSocial.Instagram]: 'fa-brands fa-3x fa-instagram',
+      [RedeSocial.X]: 'fa-brands fa-3x fa-x-twitter',
+      [RedeSocial.TikTok]: 'fa-brands fa-3x fa-tiktok',
+      [RedeSocial.Facebook]: 'fa-brands fa-3x fa-facebook',
+      [RedeSocial.LinkedIn]: 'fa-brands fa-3x fa-linkedin',
+      [RedeSocial.Outro]: 'fa-solid fa-3x fa-lightbulb'
     };
     return icones[redeSocial] ?? 'fa-hashtag';
   }
 
   formatosPostagem: OpcaoFiltro[] = [
-    { valor: FormatoPostagem.Video, texto: 'Vídeo' },
+    { valor: FormatoPostagem.Video, texto: 'Longo' },
     { valor: FormatoPostagem.Reels, texto: 'Reels' },
     { valor: FormatoPostagem.Carrosel, texto: 'Carrossel' },
     { valor: FormatoPostagem.Story, texto: 'Story' },
@@ -138,6 +138,9 @@ export class PostagemRedeSocialListComponent implements OnInit {
             resultado = resultado.filter(p => p.titulo.toLowerCase().includes(termo));
           }
           this.postagens = resultado;
+          this.postagens = this.postagens.sort((a, b) =>
+            new Date(b.dtPublicacao).getTime() - new Date(a.dtPublicacao).getTime()
+          );
           this.carregando = false;
           this.cdr.detectChanges();
         },
@@ -196,7 +199,7 @@ export class PostagemRedeSocialListComponent implements OnInit {
 
   corStatus(status: StatusPostagem): string {
     switch (status) {
-      case StatusPostagem.Ideia: return 'status-padrao';
+      case StatusPostagem.Ideia: return 'status-ideia';
       case StatusPostagem.Planejado: return 'status-padrao';
       case StatusPostagem.EmProducao: return 'status-padrao';
       case StatusPostagem.AguardandoAprovacao: return 'status-aguardando';

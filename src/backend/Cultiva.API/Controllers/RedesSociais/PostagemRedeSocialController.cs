@@ -48,6 +48,7 @@ public class PostagemRedeSocialController : ControllerBase
                 TemaPauta = dto.TemaPauta,
                 CTA = dto.CTA,
                 Link = dto.Link,
+                Legenda = dto.Legenda,
                 ObjetivoDaPostagem = dto.ObjetivoDaPostagem,
                 Status = dto.Status ?? StatusPostagem.Planejado,
                 UsuarioResponsavelId = usuarioAtualId,
@@ -66,7 +67,8 @@ public class PostagemRedeSocialController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Erro ao criar postagem.");
-            return StatusCode(StatusCodes.Status500InternalServerError, new { message = ex.InnerException.Message });
+            var resultMessage = ex.InnerException != null ? ex.InnerException.Message : ex.Message;
+            return StatusCode(StatusCodes.Status500InternalServerError, new { message = resultMessage });
         }
     }
 
@@ -94,6 +96,7 @@ public class PostagemRedeSocialController : ControllerBase
                 TemaPauta = dto.TemaPauta,
                 CTA = dto.CTA,
                 Link = dto.Link,
+                Legenda = dto.Legenda,
                 ObjetivoDaPostagem = dto.ObjetivoDaPostagem,
                 Status = dto.Status ?? StatusPostagem.Planejado,
                 UsuarioResponsavelId = usuarioAtualId,
@@ -115,7 +118,8 @@ public class PostagemRedeSocialController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Erro ao atualizar postagem com ID {Id}.", id);
-            return StatusCode(StatusCodes.Status500InternalServerError, new { message = ex.InnerException.Message });
+            var resultMessage = ex.InnerException != null ? ex.InnerException.Message : ex.Message;
+            return StatusCode(StatusCodes.Status500InternalServerError, new { message = resultMessage });
         }
     }
 
@@ -195,6 +199,7 @@ public class PostagemRedeSocialController : ControllerBase
             TemaPauta = p.TemaPauta,
             CTA = p.CTA,
             Link = p.Link,
+            Legenda = p.Legenda,
             ObjetivoDaPostagem = p.ObjetivoDaPostagem,
             Status = p.Status,
             DtCriacao = p.DtCriacao,
