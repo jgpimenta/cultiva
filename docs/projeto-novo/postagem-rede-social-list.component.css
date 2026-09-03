@@ -1,0 +1,120 @@
+.rede-social-container {
+  padding: 24px;
+  background-color: #f8f9fb;
+  min-height: 100%;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 16px;
+  background-color: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 1px 4px rgba(16, 24, 40, 0.06);
+}
+
+.filtros mat-form-field {
+  min-width: 180px;
+}
+
+.carregando {
+  display: flex;
+  justify-content: center;
+  padding: 40px 0;
+}
+
+.tabela-postagens {
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.08);
+
+  th.mat-header-cell {
+    background-color: #eef1f6;
+    color: #344054;
+    font-weight: 600;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  td.mat-cell {
+    color: #1d2939;
+    font-size: 14px;
+  }
+
+  tr.mat-row:hover {
+    background-color: #f5f7fa;
+    transition: background-color 0.15s ease-in-out;
+  }
+}
+
+.col-descricao {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vazio {
+  padding: 40px;
+  text-align: center;
+  color: #98a2b3;
+  font-size: 14px;
+}
+
+mat-chip {
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.2px;
+}
+
+mat-chip.status-publicado {
+  background-color: #d1fae5 !important;
+  color: #027a48 !important;
+}
+
+mat-chip.status-cancelado {
+  background-color: #fee4e2 !important;
+  color: #b42318 !important;
+}
+
+mat-chip.status-aprovado {
+  background-color: #d1e9ff !important;
+  color: #175cd3 !important;
+}
+
+mat-chip.status-aguardando {
+  background-color: #fef0c7 !important;
+  color: #b54708 !important;
+}
+
+mat-chip.status-padrao {
+  background-color: #eaecf0 !important;
+  color: #475467 !important;
+}
+
+mat-chip.status-ideia {
+  background-color: #f3ce56 !important;
+  color: #475467 !important;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+
+  &:visited {
+    color: inherit;
+  }
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+::ng-deep .mat-column-redeSocial {
+  text-align: center;
+}

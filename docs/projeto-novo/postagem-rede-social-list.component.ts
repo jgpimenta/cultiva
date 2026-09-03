@@ -1,0 +1,213 @@
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatTableModule } from '@angular/material/table';
+import { MatSortModule, Sort } from '@angular/material/sort';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatSelectModule } from '@angular/material/select';
+import { MatInputModule } from '@angular/material/input';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { PostagemRedeSocialService } from '../../core/services/postagem-rede-social.service';
+import {
+  PostagemRedeSocial,
+  RedeSocial,
+  FormatoPostagem,
+  StatusPostagem
+} from '../../core/models/postagem-rede-social.model';
+
+interface OpcaoFiltro {
+  valor: number;
+  texto: string;
+}
+
+interface FiltroPostagem {
+  redeSocial?: RedeSocial;
+  formatoDaPostagem?: FormatoPostagem;
+  status?: StatusPostagem;
+  titulo?: string;
+}
+
+@Component({
+  selector: 'app-postagem-rede-social-list',
+  standalone: true,
+  imports: [
+    CommonModule,
+    RouterModule,
+    FormsModule,
+    MatTableModule,
+    MatSortModule,
+    MatButtonModule,
+    MatIconModule,
+    MatChipsModule,
+    MatSelectModule,
+    MatInputModule,
+    MatFormFieldModule,
+    MatProgressSpinnerModule,
+    MatTooltipModule
+  ],
+  templateUrl: './postagem-rede-social-list.component.html',
+  styleUrls: ['./postagem-rede-social-list.component.scss']
+})
+export class PostagemRedeSocialListComponent implements OnInit {
+  postagens: PostagemRedeSocial[] = [];
+  colunasExibidas: string[] = [
+    'dtPublicacao',
+    'redeSocial',
+    'formatoDaPostagem',
+    'titulo',
+    'temaPauta',
+    'status',
+    'acoes'
+  ];
+
+  filtro: FiltroPostagem = {};
+  carregando = false;
+
+  redes: OpcaoFiltro[] = [
+    { valor: RedeSocial.YouTube, texto: 'YouTube' },
+    { valor: RedeSocial.Instagram, texto: 'Instagram' },
+    { valor: RedeSocial.X, texto: 'X' },
+    { valor: RedeSocial.TikTok, texto: 'TikTok' },
+    { valor: RedeSocial.Facebook, texto: 'Facebook' },
+    { valor: RedeSocial.LinkedIn, texto: 'LinkedIn' },
+    { valor: RedeSocial.Outro, texto: 'Outro' }
+  ];
+
+  iconeRede(redeSocial: RedeSocial): string {
+    const icones: Record<number, string> = {
+      [RedeSocial.YouTube]: 'fa-brands fa-3x fa-youtube',
+      [RedeSocial.Instagram]: 'fa-brands fa-3x fa-instagram',
+      [RedeSocial.X]: 'fa-brands fa-3x fa-x-twitter',
+      [RedeSocial.TikTok]: 'fa-brands fa-3x fa-tiktok',
+      [RedeSocial.Facebook]: 'fa-brands fa-3x fa-facebook',
+      [RedeSocial.LinkedIn]: 'fa-brands fa-3x fa-linkedin',
+      [RedeSocial.Outro]: 'fa-solid fa-3x fa-lightbulb'
+    };
+    return icones[redeSocial] ?? 'fa-hashtag';
+  }
+
+  formatosPostagem: OpcaoFiltro[] = [
+    { valor: FormatoPostagem.Video, texto: 'Longo' },
+    { valor: FormatoPostagem.Reels, texto: 'Reels' },
+    { valor: FormatoPostagem.Carrosel, texto: 'Carrossel' },
+    { valor: FormatoPostagem.Story, texto: 'Story' },
+    { valor: FormatoPostagem.Shorts, texto: 'Shorts' },
+    { valor: FormatoPostagem.Live, texto: 'Live' },
+    { valor: FormatoPostagem.Foto, texto: 'Foto' },
+    { valor: FormatoPostagem.Outro, texto: 'Outro' }
+  ];
+
+  statusList: OpcaoFiltro[] = [
+    { valor: StatusPostagem.Ideia, texto: 'Ideia' },
+    { valor: StatusPostagem.Planejado, texto: 'Planejado' },
+    { valor: StatusPostagem.EmProducao, texto: 'Em Produção' },
+    { valor: StatusPostagem.AguardandoAprovacao, texto: 'Aguardando Aprovação' },
+    { valor: StatusPostagem.Aprovado, texto: 'Aprovado' },
+    { valor: StatusPostagem.Agendado, texto: 'Agendado' },
+    { valor: StatusPostagem.Publicado, texto: 'Publicado' },
+    { valor: StatusPostagem.Cancelado, texto: 'Cancelado' }
+  ];
+
+  constructor(
+    private postagemService: PostagemRedeSocialService,
+    private cdr: ChangeDetectorRef
+) {}
+
+  ngOnInit(): void {
+    this.carregarPostagens();
+  }
+
+  carregarPostagens(): void {
+    this.carregando = true;
+    this.postagemService
+      .pesquisar({
+        redeSocial: this.filtro.redeSocial,
+        status: this.filtro.status,
+        formatoDaPostagem: this.filtro.formatoDaPostagem
+      })
+      .subscribe({
+        next: (dados) => {
+          let resultado = dados;
+          if (this.filtro.titulo) {
+            const termo = this.filtro.titulo.toLowerCase();
+            resultado = resultado.filter(p => p.titulo.toLowerCase().includes(termo));
+          }
+          this.postagens = resultado;
+          this.postagens = this.postagens.sort((a, b) =>
+            new Date(b.dtPublicacao).getTime() - new Date(a.dtPublicacao).getTime()
+          );
+          this.carregando = false;
+          this.cdr.detectChanges();
+        },
+        error: () => {
+          this.carregando = false;
+          this.cdr.detectChanges();
+        }
+      });
+  }
+
+  aplicarFiltros(): void {
+    this.carregarPostagens();
+  }
+
+  limparFiltros(): void {
+    this.filtro = {};
+    this.carregarPostagens();
+  }
+
+  ordenar(sort: Sort): void {
+    const dados = [...this.postagens];
+    if (!sort.active || sort.direction === '') {
+      this.postagens = dados;
+      return;
+    }
+
+    this.postagens = dados.sort((a, b) => {
+      const valorA = (a as any)[sort.active];
+      const valorB = (b as any)[sort.active];
+      const direcao = sort.direction === 'asc' ? 1 : -1;
+
+      if (valorA < valorB) return -1 * direcao;
+      if (valorA > valorB) return 1 * direcao;
+      return 0;
+    });
+  }
+
+  excluir(id: string): void {
+    if (!confirm('Deseja realmente excluir esta postagem?')) {
+      return;
+    }
+    this.postagemService.deletar(id).subscribe(() => this.carregarPostagens());
+  }
+
+  labelRede(rede: RedeSocial): string {
+    return this.redes.find(r => r.valor === rede)?.texto ?? '';
+  }
+
+  labelFormato(formato: FormatoPostagem): string {
+    return this.formatosPostagem.find(t => t.valor === formato)?.texto ?? '';
+  }
+
+  labelStatus(status: StatusPostagem): string {
+    return this.statusList.find(s => s.valor === status)?.texto ?? '';
+  }
+
+  corStatus(status: StatusPostagem): string {
+    switch (status) {
+      case StatusPostagem.Ideia: return 'status-ideia';
+      case StatusPostagem.Planejado: return 'status-padrao';
+      case StatusPostagem.EmProducao: return 'status-padrao';
+      case StatusPostagem.AguardandoAprovacao: return 'status-aguardando';
+      case StatusPostagem.Aprovado: return 'status-aprovado';
+      case StatusPostagem.Agendado: return 'status-aguardando';
+      case StatusPostagem.Publicado: return 'status-publicado';
+      case StatusPostagem.Cancelado: return 'status-cancelado';
+      default: return 'status-padrao';
+    }
+  }
+}
