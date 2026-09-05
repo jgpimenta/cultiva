@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="../Cultiva.Launcher/Cultiva.Launcher.csproj" />
+  <Project Path="Cultiva.API.csproj" />
+</Solution>
