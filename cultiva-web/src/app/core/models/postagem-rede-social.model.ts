@@ -50,7 +50,7 @@ export interface PostagemRedeSocial {
   projetoId: string;
   projetoTitulo?: string;
   redeSocial: RedeSocial;
-  dtPublicacao: string;
+  dtPublicacao?: string;
   formatoDaPostagem: FormatoPostagem;
   titulo: string;
   temaPauta?: string;
@@ -66,7 +66,7 @@ export interface PostagemRedeSocial {
 export interface PostagemRedeSocialRequest {
   projetoId: string;
   redeSocial: RedeSocial;
-  dtPublicacao: string;
+  dtPublicacao?: string;
   formatoDaPostagem: FormatoPostagem;
   titulo: string;
   temaPauta?: string;

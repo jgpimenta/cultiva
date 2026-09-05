@@ -17,7 +17,7 @@ public class PostagemRedeSocialConfiguration : IEntityTypeConfiguration<Postagem
         builder.HasIndex(p => p.ProjetoId);
         builder.HasIndex(p => p.RedeSocial);
         builder.HasIndex(p => p.Status);
-        builder.HasIndex(p => p.DtPublicacao);
+        builder.HasIndex(p => p.DtCriacao);
 
         builder.HasQueryFilter(p => p.Ativo);
 

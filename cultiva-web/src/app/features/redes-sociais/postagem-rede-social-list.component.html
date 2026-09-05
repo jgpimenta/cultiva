@@ -56,6 +56,11 @@
     class="tabela-postagens"
     *ngIf="!carregando">
 
+    <ng-container matColumnDef="dtCriacao">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>Data de Criação</th>
+      <td mat-cell *matCellDef="let p">{{ p.dtCriacao | date: 'dd/MM/yyyy | EEE' }}</td>
+    </ng-container>
+
     <ng-container matColumnDef="dtPublicacao">
       <th mat-header-cell *matHeaderCellDef mat-sort-header>Data de Publicação</th>
       <td mat-cell *matCellDef="let p">{{ p.dtPublicacao | date: 'dd/MM/yyyy | EEE' }}</td>

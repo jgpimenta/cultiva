@@ -56,6 +56,7 @@ interface FiltroPostagem {
 export class PostagemRedeSocialListComponent implements OnInit {
   postagens: PostagemRedeSocial[] = [];
   colunasExibidas: string[] = [
+    'dtCriacao',
     'dtPublicacao',
     'redeSocial',
     'formatoDaPostagem',
@@ -139,7 +140,7 @@ export class PostagemRedeSocialListComponent implements OnInit {
           }
           this.postagens = resultado;
           this.postagens = this.postagens.sort((a, b) =>
-            new Date(b.dtPublicacao).getTime() - new Date(a.dtPublicacao).getTime()
+            new Date(b.dtCriacao).getTime() - new Date(a.dtCriacao).getTime()
           );
           this.carregando = false;
           this.cdr.detectChanges();

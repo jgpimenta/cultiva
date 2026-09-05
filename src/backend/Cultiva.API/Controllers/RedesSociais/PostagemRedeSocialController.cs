@@ -146,8 +146,7 @@ public class PostagemRedeSocialController : ControllerBase
         [FromQuery] DateTime? dtInicio,
         [FromQuery] DateTime? dtFim)
     {
-        var postagens = await _postagemService.PesquisarPostagensAsync(
-            projetoId, redeSocial, status, formatoDaPostagem, dtInicio, dtFim);
+        var postagens = await _postagemService.PesquisarPostagensAsync(projetoId, redeSocial, status, formatoDaPostagem, dtInicio, dtFim);
 
         var resposta = postagens.Select(MapToDTO).ToList();
         return Ok(resposta);

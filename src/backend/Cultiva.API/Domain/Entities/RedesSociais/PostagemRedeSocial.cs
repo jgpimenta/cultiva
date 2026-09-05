@@ -7,7 +7,7 @@ public class PostagemRedeSocial : BaseEntity
 {
     public Guid? ProjetoId { get; set; }
     public RedeSocial RedeSocial { get; set; }
-    public DateTime DtPublicacao { get; set; }
+    public DateTime? DtPublicacao { get; set; }
     public FormatoPostagem FormatoDaPostagem { get; set; }
     public string Titulo { get; set; } = string.Empty;
     public string? TemaPauta { get; set; }

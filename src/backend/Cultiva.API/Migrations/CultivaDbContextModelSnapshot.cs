@@ -626,7 +626,7 @@ namespace Cultiva.API.Migrations
                     b.Property<DateTime>("DtCriacao")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime>("DtPublicacao")
+                    b.Property<DateTime?>("DtPublicacao")
                         .HasColumnType("datetime2");
 
                     b.Property<int>("FormatoDaPostagem")
@@ -666,7 +666,7 @@ namespace Cultiva.API.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DtPublicacao");
+                    b.HasIndex("DtCriacao");
 
                     b.HasIndex("ProjetoId");
 

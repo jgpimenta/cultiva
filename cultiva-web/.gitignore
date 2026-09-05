@@ -42,3 +42,10 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Build do Cultiva Launcher
+tools/Cultiva.Launcher/bin/
+tools/Cultiva.Launcher/obj/
+
+# Publicação local
+tools/Cultiva.Launcher/publish/

@@ -59,7 +59,7 @@ export class PostagemRedeSocialFormComponent implements OnInit {
     this.form = this.fb.group({
       projetoId: ['21AC1ACF-C6C3-4168-BA33-2AEF93E04B13', Validators.required],
       redeSocial: [null, Validators.required],
-      dtPublicacao: [null, Validators.required],
+      dtPublicacao: [null],
       formatoDaPostagem: [null, Validators.required],
       titulo: ['', [Validators.required, Validators.maxLength(200)]],
       temaPauta: [''],
