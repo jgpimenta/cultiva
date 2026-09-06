@@ -212,11 +212,11 @@ export class PostagemRedeSocialListComponent implements OnInit {
     }
   }
 
-  isDataFutura(data: string | Date): boolean {
+  isDataFutura(data: string | Date, status: StatusPostagem): boolean {
     if (!data) return false;
     const dataPublicacao = new Date(data);
     const hoje = new Date();
     hoje.setHours(0, 0, 0, 0);
-    return dataPublicacao > hoje;
+    return dataPublicacao > hoje && status !== StatusPostagem.Publicado;
   }
 }
