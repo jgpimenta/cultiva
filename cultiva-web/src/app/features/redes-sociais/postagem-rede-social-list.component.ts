@@ -201,14 +201,22 @@ export class PostagemRedeSocialListComponent implements OnInit {
   corStatus(status: StatusPostagem): string {
     switch (status) {
       case StatusPostagem.Ideia: return 'status-ideia';
-      case StatusPostagem.Planejado: return 'status-padrao';
-      case StatusPostagem.EmProducao: return 'status-padrao';
+      case StatusPostagem.Planejado: return 'status-planejado';
+      case StatusPostagem.EmProducao: return 'status-emproducao';
       case StatusPostagem.AguardandoAprovacao: return 'status-aguardando';
       case StatusPostagem.Aprovado: return 'status-aprovado';
-      case StatusPostagem.Agendado: return 'status-aguardando';
+      case StatusPostagem.Agendado: return 'status-agendado';
       case StatusPostagem.Publicado: return 'status-publicado';
       case StatusPostagem.Cancelado: return 'status-cancelado';
       default: return 'status-padrao';
     }
+  }
+
+  isDataFutura(data: string | Date): boolean {
+    if (!data) return false;
+    const dataPublicacao = new Date(data);
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    return dataPublicacao > hoje;
   }
 }

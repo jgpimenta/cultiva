@@ -52,6 +52,12 @@
   }
 }
 
+mat-chip.data-futura {
+  background-color: #B3E8D1 !important;
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+
 .col-descricao {
   max-width: 320px;
   overflow: hidden;
@@ -72,24 +78,44 @@ mat-chip {
   letter-spacing: 0.2px;
 }
 
-mat-chip.status-publicado {
-  background-color: #d1fae5 !important;
-  color: #027a48 !important;
+mat-chip.status-ideia {
+  background-color: #FFD1B3 !important;
+  color: #475467 !important;
 }
 
-mat-chip.status-cancelado {
-  background-color: #fee4e2 !important;
-  color: #b42318 !important;
+mat-chip.status-planejado {
+  background-color: #FFF0B3 !important;
+  color: #475467 !important;
 }
 
-mat-chip.status-aprovado {
-  background-color: #d1e9ff !important;
-  color: #175cd3 !important;
+mat-chip.status-emproducao {
+  background-color: #C6B3E8 !important;
+  color: #475467 !important;
 }
 
 mat-chip.status-aguardando {
-  background-color: #fef0c7 !important;
-  color: #b54708 !important;
+  background-color: #C6B3E8 !important;
+  color: #475467 !important;
+}
+
+mat-chip.status-aprovado {
+  background-color: #B3DDE8 !important;
+  color: #475467 !important;
+}
+
+mat-chip.status-agendado {
+  background-color: #B3C6E8 !important;
+  color: #475467 !important;
+}
+
+mat-chip.status-publicado {
+  background-color: #B3E8D1 !important;
+  color: #475467 !important;
+}
+
+mat-chip.status-cancelado {
+  background-color: #E8B3C6 !important;
+  color: #475467 !important;
 }
 
 mat-chip.status-padrao {
@@ -97,10 +123,7 @@ mat-chip.status-padrao {
   color: #475467 !important;
 }
 
-mat-chip.status-ideia {
-  background-color: #f3ce56 !important;
-  color: #475467 !important;
-}
+
 
 a {
   color: inherit;
