@@ -91,11 +91,9 @@
     </mat-select>
   </mat-form-field>
 
-  @if (!modoEdicao) {
-    <mat-checkbox formControlName="criarCopiaInstagram">
-      Criar cópia automática para o Instagram (sem legenda, CTA e link)
-    </mat-checkbox>
-  }
+  <mat-checkbox formControlName="criarCopiaInstagram">
+    Criar cópia automática para o Instagram (sem legenda, CTA e link)
+  </mat-checkbox>
 
   @if (mensagemErro) {
     <div class="mensagem-erro">

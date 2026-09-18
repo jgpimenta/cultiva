@@ -1,0 +1,116 @@
+<form [formGroup]="form" (ngSubmit)="salvar()" class="projeto-form">
+  <h2>{{ modoEdicao ? 'Editar Projeto' : 'Novo Projeto' }}</h2>
+
+  @if (mensagemErro) {
+    <div class="mensagem-erro">{{ mensagemErro }}</div>
+  }
+
+  <mat-form-field appearance="outline">
+    <mat-label>Título</mat-label>
+    <input matInput formControlName="titulo" maxlength="200" />
+    @if (form.get('titulo')?.hasError('required') && form.get('titulo')?.touched) {
+      <mat-error>O título é obrigatório</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Segmento</mat-label>
+    <mat-select formControlName="segmento">
+      <mat-option [value]="segmentoEnum.Musica">Música</mat-option>
+      <mat-option [value]="segmentoEnum.Audiovisual">Audiovisual</mat-option>
+      <mat-option [value]="segmentoEnum.ArtesVisuais">Artes Visuais</mat-option>
+      <mat-option [value]="segmentoEnum.Literatura">Literatura</mat-option>
+      <mat-option [value]="segmentoEnum.PatrimonioCultural">Patrimônio Cultural</mat-option>
+      <mat-option [value]="segmentoEnum.Circo">Circo</mat-option>
+      <mat-option [value]="segmentoEnum.Danca">Dança</mat-option>
+      <mat-option [value]="segmentoEnum.Teatro">Teatro</mat-option>
+      <mat-option [value]="segmentoEnum.Esporte">Esporte</mat-option>
+      <mat-option [value]="segmentoEnum.Outro">Outro</mat-option>
+    </mat-select>
+    @if (form.get('segmento')?.hasError('required') && form.get('segmento')?.touched) {
+      <mat-error>Selecione um segmento</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Status</mat-label>
+    <mat-select formControlName="status">
+      <mat-option [value]="statusEnum.Incluido">Incluído</mat-option>
+      <mat-option [value]="statusEnum.EmAvaliacao">Em Avaliação</mat-option>
+      <mat-option [value]="statusEnum.Aprovado">Aprovado</mat-option>
+      <mat-option [value]="statusEnum.EmAndamento">Em Andamento</mat-option>
+      <mat-option [value]="statusEnum.PrestacaoContas">Prestação de Contas</mat-option>
+      <mat-option [value]="statusEnum.Concluido">Concluído</mat-option>
+      <mat-option [value]="statusEnum.Cancelado">Cancelado</mat-option>
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Prioridade</mat-label>
+    <mat-select formControlName="prioridade">
+      <mat-option [value]="prioridadeEnum.Baixa">Baixa</mat-option>
+      <mat-option [value]="prioridadeEnum.Media">Média</mat-option>
+      <mat-option [value]="prioridadeEnum.Alta">Alta</mat-option>
+      <mat-option [value]="prioridadeEnum.Critica">Crítica</mat-option>
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Resumo</mat-label>
+    <textarea matInput formControlName="resumo" rows="3"></textarea>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Descrição</mat-label>
+    <textarea matInput formControlName="descricao" rows="3"></textarea>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Objetivo</mat-label>
+    <textarea matInput formControlName="objetivo" rows="2"></textarea>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Justificativa</mat-label>
+    <textarea matInput formControlName="justificativa" rows="2"></textarea>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Metodologia</mat-label>
+    <textarea matInput formControlName="metodologia" rows="2"></textarea>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Modalidades</mat-label>
+    <input matInput formControlName="modalidades" />
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Número SALIC</mat-label>
+    <input matInput formControlName="numeroSalic" />
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Data Prevista de Início</mat-label>
+    <input matInput [matDatepicker]="pickerInicio" formControlName="dtPrevistaInicio" />
+    <mat-datepicker-toggle matSuffix [for]="pickerInicio"></mat-datepicker-toggle>
+    <mat-datepicker #pickerInicio></mat-datepicker>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Data Prevista de Término</mat-label>
+    <input matInput [matDatepicker]="pickerFim" formControlName="dtPrevistaFim" />
+    <mat-datepicker-toggle matSuffix [for]="pickerFim"></mat-datepicker-toggle>
+    <mat-datepicker #pickerFim></mat-datepicker>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Público Estimado</mat-label>
+    <input matInput type="number" formControlName="publicoEstimado" />
+  </mat-form-field>
+
+  <div class="acoes">
+    <button mat-stroked-button type="button" (click)="cancelar()">Cancelar</button>
+    <button mat-flat-button color="primary" type="submit">Salvar</button>
+  </div>
+</form>

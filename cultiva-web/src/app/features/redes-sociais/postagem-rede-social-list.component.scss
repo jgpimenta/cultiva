@@ -58,6 +58,12 @@ mat-chip.data-futura {
   padding: 4px 8px;
 }
 
+mat-chip.data-futura-vazio {
+  background-color: #f3d3cb !important;
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+
 .col-descricao {
   max-width: 320px;
   overflow: hidden;
@@ -122,8 +128,6 @@ mat-chip.status-padrao {
   background-color: #eaecf0 !important;
   color: #475467 !important;
 }
-
-
 
 a {
   color: inherit;

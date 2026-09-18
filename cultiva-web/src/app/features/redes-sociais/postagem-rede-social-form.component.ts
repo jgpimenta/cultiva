@@ -149,7 +149,6 @@ export class PostagemRedeSocialFormComponent implements OnInit {
     acao.subscribe({
       next: () => {
         const deveCriarCopia =
-          !this.modoEdicao &&
           criarCopiaInstagram &&
           dados.redeSocial !== this.redeSocialEnum.Instagram;
 

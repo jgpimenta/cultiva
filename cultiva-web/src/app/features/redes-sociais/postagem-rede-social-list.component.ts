@@ -69,6 +69,8 @@ export class PostagemRedeSocialListComponent implements OnInit {
   filtro: FiltroPostagem = {};
   carregando = false;
 
+  ordenacaoAtual: Sort = { active: 'dtPublicacao', direction: 'desc' };
+
   redes: OpcaoFiltro[] = [
     { valor: RedeSocial.YouTube, texto: 'YouTube' },
     { valor: RedeSocial.Instagram, texto: 'Instagram' },
@@ -139,9 +141,7 @@ export class PostagemRedeSocialListComponent implements OnInit {
             resultado = resultado.filter(p => p.titulo.toLowerCase().includes(termo));
           }
           this.postagens = resultado;
-          this.postagens = this.postagens.sort((a, b) =>
-            new Date(b.dtCriacao).getTime() - new Date(a.dtCriacao).getTime()
-          );
+          this.aplicarOrdenacao();
           this.carregando = false;
           this.cdr.detectChanges();
         },
@@ -162,19 +162,38 @@ export class PostagemRedeSocialListComponent implements OnInit {
   }
 
   ordenar(sort: Sort): void {
-    const dados = [...this.postagens];
-    if (!sort.active || sort.direction === '') {
-      this.postagens = dados;
+    this.ordenacaoAtual = sort;
+    this.aplicarOrdenacao();
+  }
+
+
+  private aplicarOrdenacao(): void {
+    const { active, direction } = this.ordenacaoAtual;
+
+    if (!active || !direction) {
       return;
     }
 
-    this.postagens = dados.sort((a, b) => {
-      const valorA = (a as any)[sort.active];
-      const valorB = (b as any)[sort.active];
-      const direcao = sort.direction === 'asc' ? 1 : -1;
+    const dados = [...this.postagens];
+    const dir = direction === 'asc' ? 1 : -1;
 
-      if (valorA < valorB) return -1 * direcao;
-      if (valorA > valorB) return 1 * direcao;
+    this.postagens = dados.sort((a, b) => {
+      const valorA = (a as any)[active];
+      const valorB = (b as any)[active];
+
+      const aVazio = valorA === null || valorA === undefined || valorA === '';
+      const bVazio = valorB === null || valorB === undefined || valorB === '';
+
+      if (aVazio && bVazio) return 0;
+      if (aVazio) return 1;
+      if (bVazio) return -1;
+
+      if (active === 'dtPublicacao' || active === 'dtCriacao') {
+        return (new Date(valorA).getTime() - new Date(valorB).getTime()) * dir;
+      }
+
+      if (valorA < valorB) return -1 * dir;
+      if (valorA > valorB) return 1 * dir;
       return 0;
     });
   }
@@ -214,9 +233,11 @@ export class PostagemRedeSocialListComponent implements OnInit {
 
   isDataFutura(data: string | Date, status: StatusPostagem): boolean {
     if (!data) return false;
+    
     const dataPublicacao = new Date(data);
     const hoje = new Date();
     hoje.setHours(0, 0, 0, 0);
-    return dataPublicacao > hoje && status !== StatusPostagem.Publicado;
+
+    return dataPublicacao > hoje && status !== StatusPostagem.Publicado 
   }
 }
