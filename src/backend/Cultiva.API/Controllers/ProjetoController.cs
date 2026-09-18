@@ -60,7 +60,7 @@ public class ProjetoController : ControllerBase
             };
 
             var projetoCriado = await _projetoService.CriarProjetoAsync(novoprojeto);
-            return CreatedAtAction(nameof(ObterProjetoPorId), new { id = projetoCriado.Id }, projetoCriado);
+            return CreatedAtAction(nameof(ObterProjetoPorId), new { id = projetoCriado.Id }, MapToProjetoDTO(projetoCriado));
         }
         catch (ArgumentException ex)
         {
@@ -122,7 +122,7 @@ public class ProjetoController : ControllerBase
             };
 
             var projetoAtualizado = await _projetoService.AtualizarProjetoAsync(id, projeto, usuarioLogado);
-            return Ok(projetoAtualizado);
+            return Ok(MapToProjetoDTO(projetoAtualizado));
         }
         catch (ArgumentException ex)
         {

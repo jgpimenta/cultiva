@@ -94,7 +94,11 @@ builder.Services.AddScoped<UsuarioService>();
 builder.Services.AddScoped<PostagemRedeSocialService>();
 
 // ─── Controllers e OpenAPI ──────────────────────────────────────────────────
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+    });
 builder.Services.AddEndpointsApiExplorer(); // Necessário para o OpenAPI
 
 // Configuração do OpenAPI nativo do .NET

@@ -14,6 +14,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatButtonModule } from '@angular/material/button';
 import { ProjetoService } from '../../core/services/projeto.service';
 import { TipoSegmento, ProjetoStatus, TarefaPrioridade } from '../../core/models/projeto.model';
+import { AutenticacaoService } from '../../core/services/autenticacao.service';
 
 @Component({
   selector: 'app-projeto-form',
@@ -43,6 +44,7 @@ export class ProjetoFormComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private projetoService: ProjetoService,
+    private autenticacaoService: AutenticacaoService,
     private route: ActivatedRoute,
     private router: Router,
     private cdr: ChangeDetectorRef
@@ -57,12 +59,12 @@ export class ProjetoFormComponent implements OnInit {
       justificativa: [''],
       metodologia: [''],
       segmento: [null, Validators.required],
-      status: [ProjetoStatus.Incluido],
-      prioridade: [TarefaPrioridade.Media],
+      status: [null],
+      prioridade: [null],
       dtPrevistaInicio: [null],
       dtPrevistaFim: [null],
       publicoEstimado: [null],
-      empresaId: [null],
+      empresaId: ['E6C36124-27D7-4B8C-AC0B-379087A11A58'],
       usuarioId: [null, Validators.required]
     });
   }
@@ -70,6 +72,11 @@ export class ProjetoFormComponent implements OnInit {
   ngOnInit(): void {
     this.projetoId = this.route.snapshot.paramMap.get('id') ?? undefined;
     this.modoEdicao = !!this.projetoId;
+
+    const usuarioLogadoId = this.autenticacaoService.obterUsuarioLogadoId();
+    if (usuarioLogadoId) {
+      this.form.patchValue({ usuarioId: usuarioLogadoId });
+    }
 
     if (this.modoEdicao && this.projetoId) {
       this.projetoService.obterPorId(this.projetoId).subscribe({

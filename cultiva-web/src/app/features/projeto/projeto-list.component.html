@@ -16,17 +16,17 @@
 
     <ng-container matColumnDef="segmento">
       <th mat-header-cell *matHeaderCellDef mat-sort-header>Segmento</th>
-      <td mat-cell *matCellDef="let p">{{ p.segmento }}</td>
+      <td mat-cell *matCellDef="let p">{{ labelSegmento(p.segmento) }}</td> 
     </ng-container>
 
     <ng-container matColumnDef="status">
       <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
-      <td mat-cell *matCellDef="let p">{{ p.status }}</td>
+      <td mat-cell *matCellDef="let p">{{ labelStatus(p.status) }}</td>
     </ng-container>
 
     <ng-container matColumnDef="prioridade">
       <th mat-header-cell *matHeaderCellDef mat-sort-header>Prioridade</th>
-      <td mat-cell *matCellDef="let p">{{ p.prioridade }}</td>
+      <td mat-cell *matCellDef="let p">{{ labelPrioridade(p.prioridade) }}</td>
     </ng-container>
 
     <ng-container matColumnDef="dtPrevistaInicio">

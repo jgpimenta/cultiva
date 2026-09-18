@@ -14,5 +14,10 @@ export const routes: Routes = [
     canActivate: [autenticacaoGuard],
     loadChildren: () => import('./features/redes-sociais/redes-sociais.routes').then(m => m.REDES_SOCIAIS_ROUTES)
   },
+  {
+    path: 'projetos',
+    canActivate: [autenticacaoGuard],
+    loadChildren: () => import('./features/projeto/projeto.routes').then(m => m.PROJETO_ROUTES)
+  },
   { path: '', redirectTo: 'login', pathMatch: 'full' }
 ];

@@ -42,4 +42,35 @@ export class AutenticacaoService {
   logout(): void {
     localStorage.removeItem(this.chaveToken);
   }
+
+  obterUsuarioLogadoId(): string | null {
+    const token = this.obterToken();
+    if (!token) return null;
+
+    try {
+      const payload = this.decodificarToken(token);
+      console.log('Payload do token:', payload); // temporário, remova depois de confirmar a claim certa
+
+      return (
+        payload['sub'] ??
+        payload['nameid'] ??
+        payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'] ??
+        null
+      );
+    } catch {
+      return null;
+    }
+  }  
+
+  private decodificarToken(token: string): any {
+    const base64Url = token.split('.')[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split('')
+        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    );
+    return JSON.parse(jsonPayload);
+  }
 }

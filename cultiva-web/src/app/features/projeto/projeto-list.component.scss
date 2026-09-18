@@ -21,3 +21,49 @@
     width: 100%;
   }
 }
+
+mat-chip {
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.2px;
+}
+
+mat-chip.status-incluido {
+  background-color: #FFD1B3 !important;
+  color: #475467 !important;
+}
+
+mat-chip.status-emavaliacao {
+  background-color: #FFF0B3 !important;
+  color: #475467 !important;
+}
+
+mat-chip.status-aprovado {
+  background-color: #B3C6E8 !important;
+  color: #475467 !important;
+}
+
+mat-chip.status-emandamento {
+  background-color: #B3E8D1 !important;
+  color: #475467 !important;
+}
+
+mat-chip.status-prestacaocontas {
+  background-color: #C6B3E8 !important;
+  color: #475467 !important;
+}
+
+mat-chip.status-concluido {
+  background-color: #B3DDE8 !important;
+  color: #475467 !important;
+}
+
+mat-chip.status-cancelado {
+  background-color: #E8B3C6 !important;
+  color: #475467 !important;
+}
+
+mat-chip.status-padrao {
+  background-color: #eaecf0 !important;
+  color: #475467 !important;
+}
