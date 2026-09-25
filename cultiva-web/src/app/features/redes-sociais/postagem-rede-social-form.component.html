@@ -2,6 +2,18 @@
   <h2>{{ modoEdicao ? 'Editar' : 'Nova' }} Postagem</h2>
 
   <mat-form-field appearance="outline">
+    <mat-label>Projeto</mat-label>
+    <mat-select formControlName="projetoId">
+      @for (projeto of projetos; track projeto.id) {
+        <mat-option [value]="projeto.id">{{ projeto.titulo }}</mat-option>
+      }
+    </mat-select>
+    @if (form.get('projetoId')?.hasError('required') && form.get('projetoId')?.touched) {
+      <mat-error>Selecione um projeto</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
     <mat-label>Rede Social</mat-label>
     <mat-select formControlName="redeSocial">
       <mat-option [value]="redeSocialEnum.YouTube">YouTube</mat-option>

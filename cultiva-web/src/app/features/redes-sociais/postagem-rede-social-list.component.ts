@@ -13,6 +13,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { PostagemRedeSocialService } from '../../core/services/postagem-rede-social.service';
+import { ProjetoService } from '../../core/services/projeto.service';
+import { Projeto } from '../../core/models/projeto.model';
 import {
   PostagemRedeSocial,
   RedeSocial,
@@ -30,6 +32,7 @@ interface FiltroPostagem {
   formatoDaPostagem?: FormatoPostagem;
   status?: StatusPostagem;
   titulo?: string;
+  projetoId?: string;
 }
 
 @Component({
@@ -55,9 +58,12 @@ interface FiltroPostagem {
 })
 export class PostagemRedeSocialListComponent implements OnInit {
   postagens: PostagemRedeSocial[] = [];
+  projetos: Projeto[] = [];
+  mapaProjetos = new Map<string, string>();
   colunasExibidas: string[] = [
     'dtCriacao',
     'dtPublicacao',
+    'projetoId',
     'redeSocial',
     'formatoDaPostagem',
     'titulo',
@@ -118,11 +124,28 @@ export class PostagemRedeSocialListComponent implements OnInit {
 
   constructor(
     private postagemService: PostagemRedeSocialService,
+    private projetoService: ProjetoService,
     private cdr: ChangeDetectorRef
 ) {}
 
   ngOnInit(): void {
+    this.carregarProjetos();
     this.carregarPostagens();
+  }
+
+  carregarProjetos(): void {
+    this.projetoService.listar().subscribe({
+      next: (projetos) => {
+        this.mapaProjetos = new Map(projetos.map(p => [p.id, p.titulo]));
+        this.projetos = projetos;
+        this.cdr.detectChanges();
+      },
+      error: (err) => console.error('Erro ao carregar projetos:', err)
+    });
+  }
+
+  labelProjeto(projetoId: string): string {
+    return this.mapaProjetos.get(projetoId) ?? 'Projeto não encontrado';
   }
 
   carregarPostagens(): void {
@@ -131,7 +154,8 @@ export class PostagemRedeSocialListComponent implements OnInit {
       .pesquisar({
         redeSocial: this.filtro.redeSocial,
         status: this.filtro.status,
-        formatoDaPostagem: this.filtro.formatoDaPostagem
+        formatoDaPostagem: this.filtro.formatoDaPostagem,
+        projetoId: this.filtro.projetoId
       })
       .subscribe({
         next: (dados) => {

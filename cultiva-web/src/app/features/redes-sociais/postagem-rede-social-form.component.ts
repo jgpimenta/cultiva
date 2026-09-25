@@ -14,6 +14,8 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { PostagemRedeSocialService } from '../../core/services/postagem-rede-social.service';
+import { ProjetoService } from '../../core/services/projeto.service';
+import { Projeto } from '../../core/models/projeto.model';
 import {
   RedeSocial,
   StatusPostagem,
@@ -40,6 +42,7 @@ import {
 
 export class PostagemRedeSocialFormComponent implements OnInit {
   form: FormGroup;
+  projetos: Projeto[] = [];
   postagemId?: string;
   modoEdicao = false;
   mensagemErro: string | null = null;
@@ -52,12 +55,13 @@ export class PostagemRedeSocialFormComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private postagemService: PostagemRedeSocialService,
+    private projetoService: ProjetoService,
     private route: ActivatedRoute,
     private router: Router,
     private cdr: ChangeDetectorRef
   ) {
     this.form = this.fb.group({
-      projetoId: ['21AC1ACF-C6C3-4168-BA33-2AEF93E04B13', Validators.required],
+      projetoId: [null, Validators.required],
       redeSocial: [null, Validators.required],
       dtPublicacao: [null],
       formatoDaPostagem: [null, Validators.required],
@@ -83,6 +87,14 @@ export class PostagemRedeSocialFormComponent implements OnInit {
   };
 
   ngOnInit(): void {
+    this.projetoService.listar().subscribe({
+      next: (projetos) => {
+        this.projetos = projetos;
+        this.cdr.detectChanges();
+      },
+      error: (err) => console.error('Erro ao carregar projetos:', err)
+    });   
+    
     this.postagemId = this.route.snapshot.paramMap.get('id') ?? undefined;
     this.modoEdicao = !!this.postagemId;
 
