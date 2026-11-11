@@ -237,8 +237,13 @@ if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
     // Configura a UI do Swagger para consumir o JSON gerado pelo MapOpenApi()
     app.UseSwaggerUI(options =>
     {
-        options.SwaggerEndpoint("/swagger/v1/swagger.json", "Cultiva API 1.0.5");
-        options.RoutePrefix = "swagger";
+        //options.SwaggerEndpoint("/swagger/v1/swagger.json", "Cultiva API 1.0.5");
+        //options.RoutePrefix = "swagger";
+        // Define o caminho do JSON baseado no ambiente
+        string swaggerEndpoint = app.Environment.IsDevelopment()
+            ? "/swagger/v1/swagger.json"
+            : "/cultiva/api/swagger/v1/swagger.json";
+        options.SwaggerEndpoint(swaggerEndpoint, "Cultiva API 1.0.5");
     });
 }
 
@@ -256,5 +261,27 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// --- BLOCO PARA APLICAR MIGRATIONS AUTOMATICAMENTE NO STARTUP ---
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    try
+    {
+        var context = services.GetRequiredService<CultivaDbContext>();
+
+        // Executa apenas se não estiver em ambiente de Desenvolvimento local
+        if (!app.Environment.IsDevelopment())
+        {
+            context.Database.Migrate(); // Cria o banco e as tabelas se não existirem
+        }
+    }
+    catch (Exception ex)
+    {
+        var logger = services.GetRequiredService<ILogger<Program>>();
+        logger.LogError(ex, "Ocorreu um erro ao aplicar as migrations no banco.");
+    }
+}
+// -----------------------------------------------------------------
 
 app.Run();

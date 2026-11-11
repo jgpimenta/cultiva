@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Teste de Login - Cultiva</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 40px; max-width: 800px; }
+    textarea { width: 100%; margin-top: 20px; font-size: 12px; }
+    button { margin-top: 10px; padding: 10px 20px; cursor: pointer; }
+    #status { margin-top: 10px; color: green; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h2>Gerador de Token — Cultiva Dev 1.2</h2>
+  <p>Clique no botão abaixo, faça login com o Google, e copie o token para usar no Swagger.</p>
+
+  <div id="g_id_onload"
+       data-client_id="797509305981-04etvlmtk3on2t8skbj57pj46c0eersm.apps.googleusercontent.com"
+       data-callback="receberToken">
+  </div>
+  <div class="g_id_signin" data-type="standard" data-size="large"></div>
+
+  <p id="status"></p>
+  <textarea id="token" rows="8" placeholder="O token vai aparecer aqui após o login..."></textarea>
+  <br>
+  <button onclick="copiar()">Copiar Token</button>
+
+  <script>
+    function receberToken(response) {
+      document.getElementById('token').value = response.credential;
+      document.getElementById('status').textContent =
+        'Token recebido! Cole no Swagger após "Bearer ".';
+    }
+
+    function copiar() {
+      const t = document.getElementById('token');
+      t.select();
+      document.execCommand('copy');
+      document.getElementById('status').textContent = 'Copiado!';
+    }
+  </script>
+</body>
+</html>

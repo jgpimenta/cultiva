@@ -1,0 +1,6 @@
+@CultivaYoutube.API_HostAddress = http://localhost:5016
+
+GET {{CultivaYoutube.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

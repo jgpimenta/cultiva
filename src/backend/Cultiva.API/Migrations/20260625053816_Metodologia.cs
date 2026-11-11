@@ -77,37 +77,11 @@ namespace Cultiva.API.Migrations
                 oldType: "nvarchar(max)",
                 oldNullable: true);
 
-            migrationBuilder.CreateIndex(
-                name: "IX_Projeto_DtPrevistaInicio",
-                table: "Projeto",
-                column: "DtPrevistaInicio");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Projeto_EmpresaId_Status",
-                table: "Projeto",
-                columns: new[] { "EmpresaId", "Status" });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Projeto_Prioridade",
-                table: "Projeto",
-                column: "Prioridade");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropIndex(
-                name: "IX_Projeto_DtPrevistaInicio",
-                table: "Projeto");
-
-            migrationBuilder.DropIndex(
-                name: "IX_Projeto_EmpresaId_Status",
-                table: "Projeto");
-
-            migrationBuilder.DropIndex(
-                name: "IX_Projeto_Prioridade",
-                table: "Projeto");
-
             migrationBuilder.AlterColumn<string>(
                 name: "Titulo",
                 table: "Projeto",

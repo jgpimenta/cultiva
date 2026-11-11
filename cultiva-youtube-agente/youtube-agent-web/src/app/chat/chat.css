@@ -1,0 +1,26 @@
+textarea { width: 100%; padding: 8px; }
+.resposta { white-space: pre-wrap; background: #f4f4f4; padding: 12px; }
+.erro { color: #b00020; }
+
+.resposta {
+  background: #fafafa;
+  padding: 12px;
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.resposta ::ng-deep table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.resposta ::ng-deep th,
+.resposta ::ng-deep td {
+  border: 1px solid #ddd;
+  padding: 8px;
+}
+
+.resposta ::ng-deep th {
+  background: #c7e8f0;
+  text-align: left;
+}

@@ -1,15 +1,14 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-//import { environment } from '../../../environments/environment';
+import { environment } from '../../../environments/environment';
 import { Projeto, ProjetoRequest, ProjetoStatus, TipoSegmento } from '../models/projeto.model';
 
 @Injectable({
   providedIn: 'root'
 })
 export class ProjetoService {
-  //private readonly baseUrl = `${environment.apiUrl}/Projeto`;
-  private readonly baseUrl = 'http://localhost:5193/Projeto';
+  private readonly baseUrl = `${environment.apiUrl}/Projeto`;
 
   constructor(private http: HttpClient) {}
 

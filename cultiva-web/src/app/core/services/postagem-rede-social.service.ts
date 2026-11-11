@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-//import { environment } from '../../../environments/environment';
+import { environment } from '../../../environments/environment';
 import {
   PostagemRedeSocial,
   PostagemRedeSocialRequest,
@@ -14,8 +14,7 @@ import {
   providedIn: 'root'
 })
 export class PostagemRedeSocialService {
-  //private readonly baseUrl = `${environment.apiUrl}/PostagemRedeSocial`;
-  private readonly baseUrl = 'http://localhost:5193/PostagemRedeSocial';
+  private readonly baseUrl = `${environment.apiUrl}/PostagemRedeSocial`;
 
   constructor(private http: HttpClient) {}
 

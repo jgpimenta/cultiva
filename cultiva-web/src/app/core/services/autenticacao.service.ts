@@ -2,11 +2,13 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import { UsuarioLogado } from '../models/usuario.model';
 
 @Injectable({ providedIn: 'root' })
 export class AutenticacaoService {
-  private readonly apiUrl = 'http://localhost:5193/autenticacao';
+  // private readonly apiUrl = 'http://localhost:5193/autenticacao';
+  private readonly apiUrl = `${environment.apiUrl}/autenticacao`;
   private readonly chaveToken = 'cultiva_token';
 
   constructor(private http: HttpClient) {}

@@ -1,0 +1,20 @@
+<h2>Agente do YouTube</h2>
+
+<textarea
+  [(ngModel)]="message"
+  rows="3"
+  placeholder="Ex.: Mostra os 5 últimos vídeos do @JaimePimenta"></textarea>
+
+<button (click)="send()" [disabled]="loading()">
+  {{ loading() ? 'Consultando...' : 'Enviar' }}
+</button>
+
+@if (error()) {
+  <p class="erro">{{ error() }}</p>
+}
+
+@if (reply()) {
+  <div class="resposta">
+    <markdown [data]="reply()"></markdown>
+  </div>
+}
