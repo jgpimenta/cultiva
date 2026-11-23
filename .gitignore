@@ -1,8 +1,10 @@
 # .NET
+**/publish/
 **/bin/
 **/obj/
 **/.vs/
 *.user
+*.zip
 appsettings.Development.json
 
 # Python
