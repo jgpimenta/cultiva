@@ -1,0 +1,203 @@
+/*
+ * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+ * - Keep every @import in this top block, above @theme and the rest of the file. Never @import a
+ *   remote URL; fonts load via <link> in src/routes/__root.tsx.
+ */
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * "por aí" design system: warm paper, deep ink, sunny yellow (from the channel logo).
+ * High contrast, hard offset shadows, rounded geometric display type.
+ */
+
+@theme inline {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-border: var(--ink-border);
+  --color-signal: var(--signal);
+  --color-signal-foreground: var(--signal-foreground);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --shadow-pop: 5px 5px 0 0 var(--ink);
+  --shadow-pop-sm: 3px 3px 0 0 var(--ink);
+  --shadow-pop-sun: 6px 6px 0 0 var(--primary);
+  --shadow-soft: 0 24px 60px -24px color-mix(in oklab, var(--ink) 45%, transparent);
+}
+
+:root {
+  --radius: 1rem;
+  --background: oklch(0.975 0.012 90);
+  --foreground: oklch(0.17 0.012 260);
+  --card: oklch(0.995 0.004 90);
+  --card-foreground: oklch(0.17 0.012 260);
+  --popover: oklch(0.995 0.004 90);
+  --popover-foreground: oklch(0.17 0.012 260);
+  --primary: oklch(0.88 0.165 92);
+  --primary-foreground: oklch(0.17 0.012 260);
+  --secondary: oklch(0.935 0.03 92);
+  --secondary-foreground: oklch(0.17 0.012 260);
+  --muted: oklch(0.94 0.012 90);
+  --muted-foreground: oklch(0.44 0.015 260);
+  --accent: oklch(0.935 0.03 92);
+  --accent-foreground: oklch(0.17 0.012 260);
+  --destructive: oklch(0.58 0.22 27);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(0.17 0.012 260 / 14%);
+  --input: oklch(0.17 0.012 260 / 18%);
+  --ring: oklch(0.17 0.012 260);
+
+  --ink: oklch(0.17 0.012 260);
+  --ink-foreground: oklch(0.975 0.012 90);
+  --ink-muted: oklch(0.72 0.012 260);
+  --ink-border: oklch(1 0 0 / 12%);
+  --signal: oklch(0.6 0.22 27);
+  --signal-foreground: oklch(0.99 0 0);
+
+  --chart-1: oklch(0.88 0.165 92);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(0.975 0.012 90);
+  --sidebar-foreground: oklch(0.17 0.012 260);
+  --sidebar-primary: oklch(0.17 0.012 260);
+  --sidebar-primary-foreground: oklch(0.975 0.012 90);
+  --sidebar-accent: oklch(0.935 0.03 92);
+  --sidebar-accent-foreground: oklch(0.17 0.012 260);
+  --sidebar-border: oklch(0.17 0.012 260 / 14%);
+  --sidebar-ring: oklch(0.17 0.012 260);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+}
+
+/* Small uppercase label above section titles */
+@utility eyebrow {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Yellow marker highlight behind a word */
+@utility highlight {
+  background-image: linear-gradient(transparent 58%, var(--primary) 58%, var(--primary) 92%, transparent 92%);
+  padding-inline: 0.08em;
+  box-decoration-break: clone;
+}
+
+/* Darkens the bottom of a photo so text on it stays readable */
+@utility photo-fade {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 45%, color-mix(in oklab, var(--ink) 80%, transparent) 100%);
+    pointer-events: none;
+  }
+}
+
+@keyframes float-y {
+  0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)); }
+  50% { transform: translateY(-10px) rotate(var(--tilt, 0deg)); }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@utility animate-float {
+  animation: float-y 6s ease-in-out infinite;
+}
+
+@utility animate-rise {
+  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@utility animate-marquee {
+  animation: marquee 40s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float,
+  .animate-rise,
+  .animate-marquee {
+    animation: none;
+  }
+}
