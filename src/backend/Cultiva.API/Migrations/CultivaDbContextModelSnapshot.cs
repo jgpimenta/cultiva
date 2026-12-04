@@ -869,6 +869,328 @@ namespace Cultiva.API.Migrations
                     b.ToTable("Usuario", (string)null);
                 });
 
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.CotacaoMoeda", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("DataHoraRegistro")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTime>("DtCriacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("MoedaId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Taxa")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.HasIndex("MoedaId", "DataHoraRegistro")
+                        .IsDescending(false, true);
+
+                    b.ToTable("CotacaoMoeda", (string)null);
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.Moeda", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasColumnType("char(3)");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("Simbolo")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("nvarchar(5)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.ToTable("Moeda", (string)null);
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.TipoTransporte", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nome")
+                        .IsUnique();
+
+                    b.ToTable("TipoTransporte", (string)null);
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.ViagemCategoria", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nome")
+                        .IsUnique();
+
+                    b.ToTable("ViagemCategoria", (string)null);
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.ViagemCidade", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Cidade")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateOnly>("DataFim")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("DataInicio")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("DtAtualizacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DtCriacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Pais")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("ViagemProjetoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ViagemProjetoId");
+
+                    b.ToTable("ViagemCidade", (string)null);
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.ViagemItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("Comprado")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("CotacaoCongeladaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("DataCompra")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime?>("DtAtualizacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DtCriacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Link")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<int>("MoedaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Observacoes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<decimal?>("ValorBrlCongelado")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("ValorOriginal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("ViagemCategoriaId")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("ViagemCidadeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ViagemProjetoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CotacaoCongeladaId");
+
+                    b.HasIndex("MoedaId");
+
+                    b.HasIndex("ViagemCategoriaId");
+
+                    b.HasIndex("ViagemCidadeId");
+
+                    b.HasIndex("ViagemProjetoId");
+
+                    b.ToTable("ViagemItem", (string)null);
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.ViagemItemHospedagem", b =>
+                {
+                    b.Property<Guid>("ViagemItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CheckIn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("CheckOut")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Endereco")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("LinkReserva")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<string>("NomeLocal")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("ViagemItemId");
+
+                    b.ToTable("ViagemItemHospedagem", (string)null);
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.ViagemItemTransporte", b =>
+                {
+                    b.Property<Guid>("ViagemItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("DataHoraChegada")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("DataHoraSaida")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Destino")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Origem")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int?>("TempoViagemMinutos")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TipoTransporteId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ViagemItemId");
+
+                    b.HasIndex("TipoTransporteId");
+
+                    b.ToTable("ViagemItemTransporte", (string)null);
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.ViagemProjeto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<DateOnly?>("DataFim")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("DataInicio")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("DtAtualizacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DtCriacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("ViagemProjeto", (string)null);
+                });
+
             modelBuilder.Entity("Cultiva.API.Domain.Entities.Empresa", b =>
                 {
                     b.HasOne("Cultiva.API.Domain.Entities.Cidade", null)
@@ -1045,6 +1367,118 @@ namespace Cultiva.API.Migrations
                     b.Navigation("Empresa");
                 });
 
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.CotacaoMoeda", b =>
+                {
+                    b.HasOne("Cultiva.API.Domain.Entities.Viagens.Moeda", "Moeda")
+                        .WithMany()
+                        .HasForeignKey("MoedaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Cultiva.API.Domain.Entities.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Moeda");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.ViagemCidade", b =>
+                {
+                    b.HasOne("Cultiva.API.Domain.Entities.Viagens.ViagemProjeto", "Projeto")
+                        .WithMany("Cidades")
+                        .HasForeignKey("ViagemProjetoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Projeto");
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.ViagemItem", b =>
+                {
+                    b.HasOne("Cultiva.API.Domain.Entities.Viagens.CotacaoMoeda", "CotacaoCongelada")
+                        .WithMany()
+                        .HasForeignKey("CotacaoCongeladaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Cultiva.API.Domain.Entities.Viagens.Moeda", "Moeda")
+                        .WithMany()
+                        .HasForeignKey("MoedaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Cultiva.API.Domain.Entities.Viagens.ViagemCategoria", "Categoria")
+                        .WithMany()
+                        .HasForeignKey("ViagemCategoriaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Cultiva.API.Domain.Entities.Viagens.ViagemCidade", "Cidade")
+                        .WithMany("Itens")
+                        .HasForeignKey("ViagemCidadeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Cultiva.API.Domain.Entities.Viagens.ViagemProjeto", "Projeto")
+                        .WithMany("Itens")
+                        .HasForeignKey("ViagemProjetoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Categoria");
+
+                    b.Navigation("Cidade");
+
+                    b.Navigation("CotacaoCongelada");
+
+                    b.Navigation("Moeda");
+
+                    b.Navigation("Projeto");
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.ViagemItemHospedagem", b =>
+                {
+                    b.HasOne("Cultiva.API.Domain.Entities.Viagens.ViagemItem", "Item")
+                        .WithOne("Hospedagem")
+                        .HasForeignKey("Cultiva.API.Domain.Entities.Viagens.ViagemItemHospedagem", "ViagemItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Item");
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.ViagemItemTransporte", b =>
+                {
+                    b.HasOne("Cultiva.API.Domain.Entities.Viagens.TipoTransporte", "Tipo")
+                        .WithMany()
+                        .HasForeignKey("TipoTransporteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Cultiva.API.Domain.Entities.Viagens.ViagemItem", "Item")
+                        .WithOne("Transporte")
+                        .HasForeignKey("Cultiva.API.Domain.Entities.Viagens.ViagemItemTransporte", "ViagemItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Item");
+
+                    b.Navigation("Tipo");
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.ViagemProjeto", b =>
+                {
+                    b.HasOne("Cultiva.API.Domain.Entities.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
+                });
+
             modelBuilder.Entity("Cultiva.API.Domain.Entities.Cidade", b =>
                 {
                     b.Navigation("Empresas");
@@ -1088,6 +1522,25 @@ namespace Cultiva.API.Migrations
                     b.Navigation("ResponsavelAtividades");
 
                     b.Navigation("UsuariosLogins");
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.ViagemCidade", b =>
+                {
+                    b.Navigation("Itens");
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.ViagemItem", b =>
+                {
+                    b.Navigation("Hospedagem");
+
+                    b.Navigation("Transporte");
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.ViagemProjeto", b =>
+                {
+                    b.Navigation("Cidades");
+
+                    b.Navigation("Itens");
                 });
 #pragma warning restore 612, 618
         }

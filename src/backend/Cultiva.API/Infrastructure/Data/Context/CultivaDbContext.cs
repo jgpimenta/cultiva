@@ -1,5 +1,6 @@
 ﻿using Cultiva.API.Domain.Entities;
 using Cultiva.API.Domain.Entities.RedesSociais;
+using Cultiva.API.Domain.Entities.Viagens;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection;
 
@@ -21,6 +22,17 @@ public class CultivaDbContext : DbContext
     public DbSet<IndicadorCidade> IndicadorCidades => Set<IndicadorCidade>();
     public DbSet<RegistroLogin> RegistroLogins => Set<RegistroLogin>();
     public DbSet<PostagemRedeSocial> PostagensRedeSocial => Set<PostagemRedeSocial>();
+
+    // Viagens
+    public DbSet<Moeda> Moedas => Set<Moeda>();
+    public DbSet<TipoTransporte> TiposTransporte => Set<TipoTransporte>();
+    public DbSet<ViagemCategoria> ViagemCategorias => Set<ViagemCategoria>();
+    public DbSet<CotacaoMoeda> CotacoesMoeda => Set<CotacaoMoeda>();
+    public DbSet<ViagemProjeto> ViagensProjeto => Set<ViagemProjeto>();
+    public DbSet<ViagemCidade> ViagensCidade => Set<ViagemCidade>();
+    public DbSet<ViagemItem> ViagemItens => Set<ViagemItem>();
+    public DbSet<ViagemItemTransporte> ViagemItensTransporte => Set<ViagemItemTransporte>();
+    public DbSet<ViagemItemHospedagem> ViagemItensHospedagem => Set<ViagemItemHospedagem>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

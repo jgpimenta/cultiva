@@ -1,0 +1,14 @@
+﻿namespace Cultiva.API.Domain.Entities.Viagens;
+
+public class ViagemProjeto : BaseEntity
+{
+    public string Nome { get; set; } = string.Empty;
+    public DateOnly? DataInicio { get; set; }
+    public DateOnly? DataFim { get; set; }
+
+    public Guid UsuarioId { get; set; }
+    public Usuario Usuario { get; set; } = null!;
+
+    public ICollection<ViagemCidade> Cidades { get; set; } = new List<ViagemCidade>();
+    public ICollection<ViagemItem> Itens { get; set; } = new List<ViagemItem>();
+}
