@@ -2,6 +2,7 @@
 // the channel's videos: replace or remove them when real articles are ready.
 const ibira = "/fotos/parque-mulungu.jpg";
 const metro = "/fotos/metro-vila-madalena.jpg";
+const pinacoteca = "/fotos/pinacoteca.jpg";
 
 export type PostSection = { heading?: string; paragraphs?: string[]; tips?: string[] };
 
@@ -89,6 +90,45 @@ export const POSTS: Post[] = [
           "Cada linha tem uma cor. Siga a cor nas placas.",
           "Olhe o nome da última estação: ele mostra o sentido do trem.",
           "Baixe o mapa no celular antes de sair.",
+        ],
+      },
+    ],
+  },
+    {
+    slug: "pinacoteca-museu-sp",
+    title: "A Pinacoteca de SP pode ser bem legal",
+    excerpt: "Como visitar um museu sem parecer algo chato",
+    date: "2026-12-09",
+    tag: "Museus",
+    cover: pinacoteca,
+    coverAlt: "Pinacoteca do seu jeito mais legal",
+    videoId: "5QfqbmU_u_U",
+    sections: [
+      {
+        paragraphs: [
+          "A Pinacoteca é o museu mais antigo de São Paulo e guarda segredo como um porco enjaulado.",
+        ],
+      },
+      {
+        heading: "É de graça",
+        tips: [
+          "De sábado você não paga para entrar",
+          "Funciona das 09h00 até as 17h00",
+          "Você pode visitar os 3 prédios do museu com o mesmo ingresso",
+        ],
+      },
+      {
+        heading: "O que tem de interessante",
+        paragraphs: [
+          "Obras de arte que fazem a gente pensar e provocar pela vida",
+        ],
+      },
+      {
+        heading: "Para não se perder",
+        tips: [
+          "Fica em frente a estação Luz",
+          "Do lado da Pinacotec tem o parque da Luz",
+          "E apesar dos cuidados, é um local seguro",
         ],
       },
     ],

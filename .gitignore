@@ -6,6 +6,7 @@
 *.user
 *.zip
 appsettings.Development.json
+**/deploy/
 
 # Python
 __pycache__/

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { PRODUCTS, confirmedProductPrice, type Product } from "@/lib/site";
 
 const TITLE = "Loja de viagem — Por Aí com Jaime";
-const DESCRIPTION = "Indicações de produtos para viagem, com compra e entrega pelo marketplace.";
+const DESCRIPTION = "Dicas de produtos para viagem, com compra e entrega pelo marketplace.";
 
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 

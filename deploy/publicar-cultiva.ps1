@@ -43,8 +43,6 @@ $projApi   = Join-Path $raiz 'src\backend\Cultiva.API\Cultiva.API.csproj'
 $saida     = Join-Path $PSScriptRoot 'saida'
 $pacote    = Join-Path $saida 'cultiva'
 $pacoteApi = Join-Path $pacote 'api'
-$arqConfig = Join-Path $PSScriptRoot 'publicar.config.json'
-$arqCred   = Join-Path $PSScriptRoot '.ftp-credencial.xml'
 
 $incluirFront = -not $SomenteApi
 $incluirApi   = -not $SomenteFront
@@ -126,84 +124,7 @@ if (-not $Enviar) {
 }
 
 # ─── 3. Envio por FTP ───────────────────────────────────────────────────────
-if (-not (Test-Path $arqConfig)) {
-    throw "Crie $arqConfig a partir de publicar.config.exemplo.json com os dados de FTP da SmarterASP."
-}
-$config = Get-Content $arqConfig -Raw | ConvertFrom-Json
-$pastaRemota = $config.pastaRemota.TrimEnd('/')
-$usarTls = [bool]$config.usarTls
-
-# Senha: guardada criptografada para o seu usuário do Windows (DPAPI), nunca em texto puro
-if (Test-Path $arqCred) {
-    $credencial = Import-Clixml $arqCred
-}
-else {
-    $credencial = Get-Credential -UserName $config.ftpUsuario -Message 'Senha do FTP da SmarterASP'
-    if (-not $credencial) { throw 'Envio cancelado.' }
-    $resposta = Read-Host 'Guardar a senha criptografada neste computador para os próximos envios? (s/n)'
-    if ($resposta -eq 's') { $credencial | Export-Clixml $arqCred }
-}
-$credFtp = $credencial.GetNetworkCredential()
-
-function New-RequisicaoFtp([string]$caminho, [string]$metodo) {
-    $req = [System.Net.FtpWebRequest]::Create("ftp://$($config.ftpHost)$caminho")
-    $req.Method = $metodo
-    $req.Credentials = $credFtp
-    $req.EnableSsl = $usarTls
-    $req.UseBinary = $true
-    $req.UsePassive = $true
-    $req.KeepAlive = $true
-    return $req
-}
-
-$pastasCriadas = @{}
-function New-PastaFtp([string]$caminho) {
-    if ($pastasCriadas.ContainsKey($caminho)) { return }
-    try { (New-RequisicaoFtp $caminho ([System.Net.WebRequestMethods+Ftp]::MakeDirectory)).GetResponse().Close() }
-    catch [System.Net.WebException] { } # já existe
-    $pastasCriadas[$caminho] = $true
-}
-
-function Send-ArquivoFtp([string]$local, [string]$remoto) {
-    $bytes = [IO.File]::ReadAllBytes($local)
-    $req = New-RequisicaoFtp $remoto ([System.Net.WebRequestMethods+Ftp]::UploadFile)
-    $req.ContentLength = $bytes.Length
-    $fluxo = $req.GetRequestStream()
-    $fluxo.Write($bytes, 0, $bytes.Length)
-    $fluxo.Close()
-    $req.GetResponse().Close()
-}
-
-function Remove-ArquivoFtp([string]$remoto) {
-    try { (New-RequisicaoFtp $remoto ([System.Net.WebRequestMethods+Ftp]::DeleteFile)).GetResponse().Close() }
-    catch [System.Net.WebException] { }
-}
-
-function Send-PastaFtp([string]$local, [string]$remoto, [string[]]$ignorar = @()) {
-    New-PastaFtp $remoto
-    $arquivos = Get-ChildItem $local -Recurse -File | Where-Object {
-        $relativo = $_.FullName.Substring($local.Length + 1)
-        -not ($ignorar | Where-Object { $relativo -like $_ })
-    }
-    $total = @($arquivos).Count
-    $i = 0
-    foreach ($arquivo in $arquivos) {
-        $i++
-        $relativo = $arquivo.FullName.Substring($local.Length + 1).Replace('\', '/')
-        $pasta = Split-Path $relativo -Parent
-        if ($pasta) {
-            $acumulado = $remoto
-            foreach ($parte in $pasta.Replace('\', '/').Split('/')) {
-                $acumulado = "$acumulado/$parte"
-                New-PastaFtp $acumulado
-            }
-        }
-        Write-Progress -Activity "Enviando para $remoto" -Status $relativo -PercentComplete ($i * 100 / [Math]::Max($total, 1))
-        Send-ArquivoFtp $arquivo.FullName "$remoto/$relativo"
-    }
-    Write-Progress -Activity "Enviando para $remoto" -Completed
-    Write-Host "  $total arquivos enviados para $remoto"
-}
+. (Join-Path $PSScriptRoot 'ftp-comum.ps1')
 
 $remotoApi = "$pastaRemota/api"
 $offline = Join-Path $saida 'app_offline.htm'
