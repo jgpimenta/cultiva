@@ -43,6 +43,13 @@
     <Folder Include="wwwroot\" />
   </ItemGroup>
 
+<!-- Saídas antigas de publish/zip dentro do projeto não entram no build nem no publish -->
+<ItemGroup>
+	<Compile Remove="publish\**;zipados\**" />
+	<Content Remove="publish\**;zipados\**" />
+	<None Remove="publish\**;zipados\**" />
+</ItemGroup>
+
 <ItemGroup>
 	<Content Update="appsettings.Staging.json">
 		<CopyToOutputDirectory>Always</CopyToOutputDirectory>

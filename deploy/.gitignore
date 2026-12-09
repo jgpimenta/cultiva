@@ -1,0 +1,4 @@
+# Saída do build/publish e dados locais do FTP (não vão para o git)
+saida/
+publicar.config.json
+.ftp-credencial.xml

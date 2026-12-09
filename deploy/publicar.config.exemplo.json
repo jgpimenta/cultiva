@@ -1,0 +1,6 @@
+{
+  "ftpHost": "ftp.site4now.net",
+  "ftpUsuario": "SEU_USUARIO_FTP",
+  "pastaRemota": "/jaimepimenta/cultiva",
+  "usarTls": true
+}
