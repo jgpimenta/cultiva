@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map } from 'rxjs';
 import { MatIconModule } from '@angular/material/icon';
 import { AutenticacaoService } from '../../core/services/autenticacao.service';
 
@@ -16,7 +18,7 @@ interface ItemMenu {
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatIconModule],
+  imports: [RouterOutlet, RouterLink, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="shell" [class.recolhido]="recolhido()" [class.menu-aberto]="menuAberto()">
@@ -32,7 +34,7 @@ interface ItemMenu {
 
           @for (item of menuVisivel; track item.rota) {
             @if (item.disponivel) {
-              <a class="item" [routerLink]="item.rota" routerLinkActive="ativo" [title]="item.nome" (click)="fecharMenu()">
+              <a class="item" [routerLink]="item.rota" [class.ativo]="estaAtivo(item, urlAtual())" [title]="item.nome" (click)="fecharMenu()">
                 <mat-icon>{{ item.icone }}</mat-icon>
                 <span class="texto">{{ item.nome }}</span>
               </a>
@@ -339,10 +341,32 @@ export class ShellComponent {
   readonly menu: ItemMenu[] = [
     { nome: 'Projetos', icone: 'folder', rota: '/projetos', disponivel: true },
     { nome: 'Redes Sociais', icone: 'share', rota: '/redes-sociais', disponivel: true },
-    { nome: 'Gestão de Viagens', icone: 'flight', rota: '/viagens', disponivel: false },
-    { nome: 'Comparativo', icone: 'compare_arrows', rota: '/viagens/comparativo', disponivel: false },
+    { nome: 'Gestão de Viagens', icone: 'flight', rota: '/viagens', disponivel: true },
+    { nome: 'Comparativo', icone: 'compare_arrows', rota: '/viagens/comparativo', disponivel: true },
     { nome: 'Usuários', icone: 'manage_accounts', rota: '/usuarios', disponivel: true, somenteAdministrador: true },
   ];
+
+  /** URL atual, para destacar o item do menu. */
+  readonly urlAtual = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  /**
+   * Item ativo: a URL é a rota dele ou está abaixo dela, e nenhum outro item mais
+   * específico combina (ex.: /viagens/comparativo destaca só "Comparativo").
+   */
+  estaAtivo(item: ItemMenu, url: string): boolean {
+    const caminho = url.split(/[?#]/)[0];
+    const combina = (rota: string) => caminho === rota || caminho.startsWith(rota + '/');
+    return (
+      combina(item.rota) &&
+      !this.menu.some((outro) => outro.rota.length > item.rota.length && outro.rota.startsWith(item.rota) && combina(outro.rota))
+    );
+  }
 
   alternarMenu(): void {
     if (this.telaPequena.matches) {

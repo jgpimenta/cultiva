@@ -1,0 +1,522 @@
+@if (carregando() && !viagem()) {
+  <p class="vazio">Carregando viagem...</p>
+} @else if (!viagem()) {
+  @if (erro(); as mensagem) {
+    <app-alert tone="danger" [message]="mensagem" />
+  }
+  <p class="vazio">
+    <button mat-stroked-button type="button" (click)="voltar()"><mat-icon>arrow_back</mat-icon> Voltar para as viagens</button>
+  </p>
+} @else {
+  @let v = viagem()!;
+  <app-page-header
+    [title]="v.nome"
+    [subtitle]="v.dataInicio
+      ? (v.dataInicio | date: 'dd/MM/yyyy' : 'UTC') + (v.dataFim ? ' a ' + (v.dataFim | date: 'dd/MM/yyyy' : 'UTC') : '')
+      : 'Período ainda não definido'">
+    <button mat-stroked-button type="button" (click)="voltar()">
+      <mat-icon>arrow_back</mat-icon> Viagens
+    </button>
+    <button mat-stroked-button type="button" (click)="editarViagem()">
+      <mat-icon>edit</mat-icon> Editar
+    </button>
+    <button mat-icon-button type="button" color="warn" title="Excluir viagem" (click)="excluirViagem()">
+      <mat-icon>delete</mat-icon>
+    </button>
+  </app-page-header>
+
+  @if (erro(); as mensagem) {
+    <app-alert class="bloco" tone="danger" [message]="mensagem" />
+  }
+  @if (aviso(); as mensagem) {
+    <app-alert class="bloco" tone="warning" [message]="mensagem" />
+  }
+
+  @if (resumo(); as r) {
+    <section class="kpis">
+      <app-kpi-card label="Custo total" [value]="dinheiro(r.totais.total.brl)" icon="payments" iconTone="info"
+        [sub]="itens().length + (itens().length === 1 ? ' item' : ' itens')" />
+      <app-kpi-card label="Já comprado" [value]="dinheiro(r.totais.realizado.brl)" icon="check_circle" iconTone="success"
+        [sub]="percentualComprado() + '% do total · valor congelado'" subTone="success" />
+      <app-kpi-card label="A comprar" [value]="dinheiro(r.totais.pendente.brl)" icon="shopping_cart" iconTone="warning"
+        sub="Pela cotação atual" />
+      <app-kpi-card label="Itens comprados" [value]="qtdComprados() + ' de ' + itens().length" icon="task_alt" iconTone="purple"
+        [sub]="cidades().length + (cidades().length === 1 ? ' cidade' : ' cidades') + ' no roteiro'" />
+    </section>
+
+    @if (r.totais.itensSemCotacao > 0) {
+      <app-alert class="bloco" tone="warning"
+        [message]="r.totais.itensSemCotacao + (r.totais.itensSemCotacao === 1 ? ' item ficou' : ' itens ficaram') + ' fora dos totais por falta de cotação da moeda. Registre a cotação na aba Cotações.'" />
+    }
+  }
+
+  <div class="barra-moedas">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="campo-moedas">
+      <mat-label>Ver valores também em</mat-label>
+      <mat-select multiple [value]="moedasExtras()" (selectionChange)="aoMudarMoedasExtras($event.value)">
+        @for (m of moedasEstrangeiras(); track m.id) {
+          <mat-option [value]="m.codigo">{{ m.codigo }} · {{ m.nome }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <mat-tab-group class="cv-card abas" animationDuration="0ms" mat-stretch-tabs="false">
+    <!-- ================================================================ ITENS -->
+    <mat-tab label="Itens">
+      <div class="aba">
+        <div class="acoes-aba">
+          <app-segmented [opcoes]="opcoesFiltro" [selecionado]="filtroItens()" (mudou)="aoMudarFiltroItens($event)" />
+          <button mat-flat-button color="primary" type="button" (click)="novoItem()">
+            <mat-icon>add</mat-icon> Novo item
+          </button>
+        </div>
+
+        @if (itemEditando() !== undefined) {
+          <form class="painel" [formGroup]="formItem" (ngSubmit)="salvarItem()">
+            <h4>{{ itemEditando() ? 'Editar item' : 'Novo item' }}</h4>
+            @if (itemEditando()?.comprado) {
+              <p class="dica">Item comprado: valor e moeda ficam travados. Desmarque a compra para alterá-los.</p>
+            }
+            @if (erroItem(); as msg) {
+              <div class="cv-form__erro">{{ msg }}</div>
+            }
+
+            <div class="cv-form__grade">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Categoria</mat-label>
+                <mat-select formControlName="viagemCategoriaId">
+                  @for (c of categorias(); track c.id) {
+                    <mat-option [value]="c.id">{{ c.nome }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+                <mat-label>Descrição</mat-label>
+                <input matInput formControlName="descricao" maxlength="300" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Cidade</mat-label>
+                <mat-select formControlName="viagemCidadeId">
+                  <mat-option value="">Viagem toda</mat-option>
+                  @for (c of cidades(); track c.id) {
+                    <mat-option [value]="c.id">{{ c.cidade }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Valor</mat-label>
+                <input matInput type="number" step="0.01" min="0" formControlName="valorOriginal" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Moeda</mat-label>
+                <mat-select formControlName="moedaId">
+                  @for (m of moedas(); track m.id) {
+                    <mat-option [value]="m.id">{{ m.codigo }} · {{ m.nome }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+                <mat-label>Link</mat-label>
+                <mat-icon matPrefix>link</mat-icon>
+                <input matInput formControlName="link" placeholder="https://..." />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-3">
+                <mat-label>Observações</mat-label>
+                <input matInput formControlName="observacoes" maxlength="1000" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Detalhes</mat-label>
+                <mat-select formControlName="tipoDetalhe">
+                  <mat-option value="nenhum">Sem detalhes</mat-option>
+                  <mat-option value="transporte">Transporte</mat-option>
+                  <mat-option value="hospedagem">Hospedagem</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+
+            @if (formItem.value.tipoDetalhe === 'transporte') {
+              <div class="cv-form__grade sub" formGroupName="transporte">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>Tipo de transporte</mat-label>
+                  <mat-select formControlName="tipoTransporteId">
+                    @for (t of tiposTransporte(); track t.id) {
+                      <mat-option [value]="t.id">{{ t.nome }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>Origem</mat-label>
+                  <input matInput formControlName="origem" maxlength="150" />
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>Destino</mat-label>
+                  <input matInput formControlName="destino" maxlength="150" />
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>Duração (minutos)</mat-label>
+                  <input matInput type="number" min="0" formControlName="tempoViagemMinutos" />
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+                  <mat-label>Saída</mat-label>
+                  <input matInput type="datetime-local" formControlName="dataHoraSaida" />
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+                  <mat-label>Chegada</mat-label>
+                  <input matInput type="datetime-local" formControlName="dataHoraChegada" />
+                </mat-form-field>
+              </div>
+            }
+
+            @if (formItem.value.tipoDetalhe === 'hospedagem') {
+              <div class="cv-form__grade sub" formGroupName="hospedagem">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+                  <mat-label>Nome do local</mat-label>
+                  <input matInput formControlName="nomeLocal" maxlength="200" />
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+                  <mat-label>Endereço</mat-label>
+                  <input matInput formControlName="endereco" maxlength="400" />
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>Check-in</mat-label>
+                  <input matInput type="datetime-local" formControlName="checkIn" />
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>Check-out</mat-label>
+                  <input matInput type="datetime-local" formControlName="checkOut" />
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+                  <mat-label>Link da reserva</mat-label>
+                  <input matInput formControlName="linkReserva" placeholder="https://..." />
+                </mat-form-field>
+              </div>
+            }
+
+            <div class="cv-form__botoes">
+              <button mat-stroked-button type="button" (click)="fecharItem()">Cancelar</button>
+              <button mat-flat-button color="primary" type="submit"><mat-icon>check</mat-icon> Salvar</button>
+            </div>
+          </form>
+        }
+
+        @if (itensFiltrados().length === 0) {
+          <p class="vazio">
+            @if (itens().length === 0) {
+              Nenhum item ainda. Cadastre passagens, hospedagens, passeios e outros custos em <strong>Novo item</strong>.
+            } @else {
+              Nenhum item neste filtro.
+            }
+          </p>
+        } @else {
+          <div class="tabela-rolagem">
+            <table class="tabela">
+              <thead>
+                <tr>
+                  <th class="col-check" title="Comprado">Comprado</th>
+                  <th>Descrição</th>
+                  <th>Categoria</th>
+                  <th>Cidade</th>
+                  <th class="num">Valor</th>
+                  <th class="num">Em BRL</th>
+                  @for (cod of moedasExtras(); track cod) {
+                    <th class="num">{{ cod }}</th>
+                  }
+                  <th class="col-acoes"></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (i of itensPagina(); track i.id) {
+                  <tr [class.comprado]="i.comprado">
+                    <td class="col-check">
+                      <mat-checkbox
+                        [checked]="i.comprado"
+                        [disabled]="processandoItem() === i.id"
+                        [matTooltip]="i.comprado ? 'Comprado em ' + (i.dataCompra | date: 'dd/MM/yyyy HH:mm') + '. Clique para desmarcar.' : 'Marcar como comprado (congela a cotação de hoje)'"
+                        (change)="alternarCompra(i)" />
+                    </td>
+                    <td>
+                      <div class="descricao">
+                        @if (i.link) {
+                          <a [href]="i.link" target="_blank" rel="noopener">{{ i.descricao }}</a>
+                        } @else {
+                          {{ i.descricao }}
+                        }
+                      </div>
+                      @if (i.transporte; as t) {
+                        <div class="detalhe">
+                          <mat-icon>commute</mat-icon>
+                          {{ t.tipoTransporteNome }}: {{ t.origem }} → {{ t.destino }}
+                          @if (t.dataHoraSaida) { · {{ t.dataHoraSaida | date: 'dd/MM HH:mm' }} }
+                          @if (t.tempoViagemMinutos) { · {{ duracao(t.tempoViagemMinutos) }} }
+                        </div>
+                      }
+                      @if (i.hospedagem; as h) {
+                        <div class="detalhe">
+                          <mat-icon>hotel</mat-icon>
+                          {{ h.nomeLocal }} · {{ h.checkIn | date: 'dd/MM' }} a {{ h.checkOut | date: 'dd/MM' }}
+                          ({{ h.noites }} {{ h.noites === 1 ? 'noite' : 'noites' }})
+                        </div>
+                      }
+                      @if (i.observacoes) {
+                        <div class="detalhe obs">{{ i.observacoes }}</div>
+                      }
+                    </td>
+                    <td><app-status-chip [label]="i.categoriaNome" tone="info" /></td>
+                    <td>{{ i.cidadeNome || '—' }}</td>
+                    <td class="num">{{ dinheiro(i.valorOriginal, i.moedaCodigo) }}</td>
+                    <td class="num">
+                      @if (i.valorBrlAtual === null || i.valorBrlAtual === undefined) {
+                        <span class="sem-cotacao" matTooltip="Sem cotação para {{ i.moedaCodigo }}">sem cotação</span>
+                      } @else {
+                        <span [matTooltip]="i.comprado ? 'Valor congelado na compra' : 'Pela cotação atual'">
+                          {{ dinheiro(i.valorBrlAtual) }}
+                          @if (i.comprado) { <mat-icon class="cadeado">lock</mat-icon> }
+                        </span>
+                      }
+                    </td>
+                    @for (cod of moedasExtras(); track cod) {
+                      <td class="num">{{ dinheiro(i.valores[cod], cod) }}</td>
+                    }
+                    <td class="col-acoes">
+                      <button mat-icon-button type="button" title="Editar" (click)="editarItem(i)"><mat-icon>edit</mat-icon></button>
+                      <button mat-icon-button type="button" color="warn" title="Excluir" (click)="excluirItem(i)"><mat-icon>delete</mat-icon></button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <mat-paginator
+            [length]="itensFiltrados().length"
+            [pageIndex]="pagina()"
+            [pageSize]="tamanhoPagina()"
+            [pageSizeOptions]="[10, 25, 50]"
+            (page)="aoMudarPagina($event)" />
+        }
+      </div>
+    </mat-tab>
+
+    <!-- ================================================================ ROTEIRO -->
+    <mat-tab label="Roteiro">
+      <div class="aba">
+        <div class="acoes-aba">
+          <span class="legenda">Cidades na ordem em que serão visitadas.</span>
+          <button mat-flat-button color="primary" type="button" (click)="novaCidade()">
+            <mat-icon>add_location_alt</mat-icon> Nova cidade
+          </button>
+        </div>
+
+        @if (cidadeEditando() !== undefined) {
+          <form class="painel" [formGroup]="formCidade" (ngSubmit)="salvarCidade()">
+            <h4>{{ cidadeEditando() ? 'Editar cidade' : 'Nova cidade' }}</h4>
+            @if (erroCidade(); as msg) {
+              <div class="cv-form__erro">{{ msg }}</div>
+            }
+            <div class="cv-form__grade">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>País</mat-label>
+                <input matInput formControlName="pais" maxlength="100" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+                <mat-label>Cidade</mat-label>
+                <input matInput formControlName="cidade" maxlength="150" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Ordem</mat-label>
+                <input matInput type="number" min="0" formControlName="ordem" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+                <mat-label>Chegada</mat-label>
+                <input matInput [matDatepicker]="pickerChegada" formControlName="dataInicio" />
+                <mat-datepicker-toggle matSuffix [for]="pickerChegada" />
+                <mat-datepicker #pickerChegada />
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+                <mat-label>Saída</mat-label>
+                <input matInput [matDatepicker]="pickerSaida" [min]="formCidade.value.dataInicio" formControlName="dataFim" />
+                <mat-datepicker-toggle matSuffix [for]="pickerSaida" />
+                <mat-datepicker #pickerSaida />
+              </mat-form-field>
+            </div>
+            <div class="cv-form__botoes">
+              <button mat-stroked-button type="button" (click)="fecharCidade()">Cancelar</button>
+              <button mat-flat-button color="primary" type="submit"><mat-icon>check</mat-icon> Salvar</button>
+            </div>
+          </form>
+        }
+
+        @if (cidades().length === 0) {
+          <p class="vazio">Nenhuma cidade no roteiro ainda.</p>
+        } @else {
+          <ol class="roteiro">
+            @for (c of cidades(); track c.id) {
+              <li class="parada">
+                <span class="ordem">{{ c.ordem }}</span>
+                <div class="info">
+                  <strong>{{ c.cidade }}</strong>
+                  <span class="pais">{{ c.pais }}</span>
+                </div>
+                <div class="datas">
+                  {{ c.dataInicio | date: 'dd/MM/yyyy' : 'UTC' }} a {{ c.dataFim | date: 'dd/MM/yyyy' : 'UTC' }}
+                  <app-status-chip [label]="noites(c) + (noites(c) === 1 ? ' noite' : ' noites')" tone="neutral" />
+                </div>
+                <div class="col-acoes">
+                  <button mat-icon-button type="button" title="Editar" (click)="editarCidade(c)"><mat-icon>edit</mat-icon></button>
+                  <button mat-icon-button type="button" color="warn" title="Excluir" (click)="excluirCidade(c)"><mat-icon>delete</mat-icon></button>
+                </div>
+              </li>
+            }
+          </ol>
+        }
+      </div>
+    </mat-tab>
+
+    <!-- ================================================================ RESUMO -->
+    <mat-tab label="Resumo de custos">
+      <div class="aba">
+        @if (resumo(); as r) {
+          @if (r.categorias.length === 0) {
+            <p class="vazio">Cadastre itens para ver o resumo por categoria.</p>
+          } @else {
+            <div class="progresso">
+              <span>Comprado: <strong>{{ percentualComprado() }}%</strong> do custo total</span>
+              <app-progress-bar [value]="percentualComprado()" tone="success" />
+            </div>
+            <div class="tabela-rolagem">
+              <table class="tabela">
+                <thead>
+                  <tr>
+                    <th>Categoria</th>
+                    <th class="num">Já comprado</th>
+                    <th class="num">A comprar</th>
+                    <th class="num">Total (BRL)</th>
+                    @for (cod of r.moedas; track cod) {
+                      @if (cod !== 'BRL') { <th class="num">Total ({{ cod }})</th> }
+                    }
+                    <th class="num">Sem cotação</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (c of r.categorias; track c.id) {
+                    <tr>
+                      <td>{{ c.nome }}</td>
+                      <td class="num">{{ dinheiro(c.valores.realizado.brl) }}</td>
+                      <td class="num">{{ dinheiro(c.valores.pendente.brl) }}</td>
+                      <td class="num forte">{{ dinheiro(c.valores.total.brl) }}</td>
+                      @for (cod of r.moedas; track cod) {
+                        @if (cod !== 'BRL') { <td class="num">{{ dinheiro(c.valores.total.convertidos[cod], cod) }}</td> }
+                      }
+                      <td class="num">{{ c.valores.itensSemCotacao || '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td>Total</td>
+                    <td class="num">{{ dinheiro(r.totais.realizado.brl) }}</td>
+                    <td class="num">{{ dinheiro(r.totais.pendente.brl) }}</td>
+                    <td class="num">{{ dinheiro(r.totais.total.brl) }}</td>
+                    @for (cod of r.moedas; track cod) {
+                      @if (cod !== 'BRL') { <td class="num">{{ dinheiro(r.totais.total.convertidos[cod], cod) }}</td> }
+                    }
+                    <td class="num">{{ r.totais.itensSemCotacao || '—' }}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          }
+        }
+      </div>
+    </mat-tab>
+
+    <!-- ================================================================ COTAÇÕES -->
+    <mat-tab label="Cotações">
+      <div class="aba">
+        <p class="legenda">
+          Quanto vale 1 unidade de cada moeda em reais. A cotação mais recente é usada nos itens ainda não comprados;
+          ao marcar um item como comprado, a cotação do momento fica congelada nele.
+        </p>
+
+        <form class="painel" [formGroup]="formCotacao" #formDirCotacao="ngForm" (ngSubmit)="registrarCotacao(formDirCotacao)">
+          <h4>Registrar cotação</h4>
+          @if (erroCotacao(); as msg) {
+            <div class="cv-form__erro">{{ msg }}</div>
+          }
+          <div class="cv-form__grade">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+              <mat-label>Moeda</mat-label>
+              <mat-select formControlName="moedaId">
+                @for (m of moedasEstrangeiras(); track m.id) {
+                  <mat-option [value]="m.id">{{ m.codigo }} · {{ m.nome }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>1 unidade = R$</mat-label>
+              <input matInput type="number" step="0.0001" min="0" formControlName="taxa" />
+            </mat-form-field>
+            <div class="botao-linha">
+              <button mat-flat-button color="primary" type="submit"><mat-icon>add</mat-icon> Registrar</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="cotacoes">
+          <div>
+            <h4>Cotações atuais</h4>
+            @if (cotacoes().length === 0) {
+              <p class="vazio">Nenhuma cotação registrada.</p>
+            } @else {
+              <table class="tabela">
+                <thead>
+                  <tr><th>Moeda</th><th class="num">Taxa (R$)</th><th>Registrada em</th><th></th></tr>
+                </thead>
+                <tbody>
+                  @for (c of cotacoes(); track c.id) {
+                    <tr [class.selecionada]="moedaHistorico() === c.moedaId">
+                      <td><strong>{{ c.codigo }}</strong></td>
+                      <td class="num">{{ c.taxa | number: '1.2-6' }}</td>
+                      <td>{{ c.dataHoraRegistro | date: 'dd/MM/yyyy HH:mm' }}</td>
+                      <td class="col-acoes">
+                        <button mat-icon-button type="button" title="Ver histórico" (click)="verHistorico(c.moedaId)">
+                          <mat-icon>history</mat-icon>
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </div>
+
+          @if (moedaHistorico() !== null) {
+            <div>
+              <h4>Histórico · {{ nomeMoeda(moedaHistorico()) }}</h4>
+              <div class="historico">
+                <table class="tabela">
+                  <thead><tr><th>Registrada em</th><th class="num">Taxa (R$)</th></tr></thead>
+                  <tbody>
+                    @for (h of historico(); track h.id) {
+                      <tr>
+                        <td>{{ h.dataHoraRegistro | date: 'dd/MM/yyyy HH:mm' }}</td>
+                        <td class="num">{{ h.taxa | number: '1.2-6' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+}

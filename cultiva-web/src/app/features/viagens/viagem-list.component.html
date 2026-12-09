@@ -1,0 +1,81 @@
+<app-page-header
+  title="Gestão de Viagens"
+  subtitle="Planeje roteiros, custos e compras das viagens em várias moedas.">
+  <button mat-stroked-button type="button" (click)="comparar()">
+    <mat-icon>compare_arrows</mat-icon>
+    Comparativo
+  </button>
+  <button mat-flat-button color="primary" type="button" (click)="novaViagem()">
+    <mat-icon>add</mat-icon>
+    Nova viagem
+  </button>
+</app-page-header>
+
+@if (erro(); as mensagem) {
+  <app-alert tone="danger" [message]="mensagem" />
+}
+
+<section class="kpis">
+  <app-kpi-card label="Viagens" [value]="total()" icon="flight" iconTone="info" sub="Cadastradas" />
+  <app-kpi-card label="Próximas" [value]="proximas()" icon="event" iconTone="purple" sub="Ainda vão acontecer" />
+  <app-kpi-card label="Em andamento" [value]="emAndamento()" icon="luggage" iconTone="success" sub="Acontecendo agora" />
+  <app-kpi-card label="Itens planejados" [value]="totalItens()" icon="receipt_long" iconTone="warning" sub="Em todas as viagens" />
+</section>
+
+<div class="filtro">
+  <app-segmented [opcoes]="opcoesFiltro" [selecionado]="filtro()" (mudou)="aoMudarFiltro($event)" />
+</div>
+
+@if (carregando()) {
+  <p class="vazio">Carregando viagens...</p>
+} @else if (viagensFiltradas().length === 0) {
+  <p class="vazio">
+    @if (total() === 0) {
+      Nenhuma viagem cadastrada ainda. Clique em <strong>Nova viagem</strong> para começar.
+    } @else {
+      Nenhuma viagem encontrada para este filtro.
+    }
+  </p>
+} @else {
+  <section class="grid">
+    @for (viagem of viagensFiltradas(); track viagem.id) {
+      <article class="cv-card viagem" (click)="abrir(viagem.id)">
+        <div class="topo">
+          <app-status-chip [label]="label(viagem)" [tone]="tone(viagem)" />
+          @if (dias(viagem); as d) {
+            <app-status-chip [label]="d + (d === 1 ? ' dia' : ' dias')" tone="neutral" />
+          }
+        </div>
+
+        <h3>{{ viagem.nome }}</h3>
+
+        <dl>
+          <div>
+            <dt>Início</dt>
+            <dd>{{ viagem.dataInicio ? (viagem.dataInicio | date: 'dd/MM/yyyy' : 'UTC') : '—' }}</dd>
+          </div>
+          <div>
+            <dt>Fim</dt>
+            <dd>{{ viagem.dataFim ? (viagem.dataFim | date: 'dd/MM/yyyy' : 'UTC') : '—' }}</dd>
+          </div>
+          <div>
+            <dt>Itens</dt>
+            <dd>{{ viagem.totalItens }}</dd>
+          </div>
+        </dl>
+
+        <div class="rodape">
+          <button mat-icon-button type="button" title="Abrir" (click)="$event.stopPropagation(); abrir(viagem.id)">
+            <mat-icon>visibility</mat-icon>
+          </button>
+          <button mat-icon-button type="button" title="Editar" (click)="$event.stopPropagation(); editar(viagem.id)">
+            <mat-icon>edit</mat-icon>
+          </button>
+          <button mat-icon-button type="button" color="warn" title="Excluir" (click)="$event.stopPropagation(); excluir(viagem)">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
+      </article>
+    }
+  </section>
+}

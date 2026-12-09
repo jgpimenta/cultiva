@@ -1,0 +1,113 @@
+<app-page-header title="Comparativo de viagens" subtitle="Compare o custo de duas ou mais viagens, no total e por categoria.">
+  <button mat-stroked-button type="button" (click)="voltar()">
+    <mat-icon>arrow_back</mat-icon> Viagens
+  </button>
+</app-page-header>
+
+@if (erro(); as mensagem) {
+  <app-alert class="bloco" tone="danger" [message]="mensagem" />
+}
+
+@if (carregando()) {
+  <p class="vazio">Carregando viagens...</p>
+} @else if (viagens().length < 2) {
+  <p class="vazio">Cadastre pelo menos duas viagens para comparar.</p>
+} @else {
+  <section class="cv-card filtros">
+    <div class="escolha">
+      <span class="rotulo">Viagens a comparar</span>
+      <div class="opcoes">
+        @for (v of viagens(); track v.id) {
+          <mat-checkbox [checked]="estaSelecionada(v.id)" (change)="alternar(v.id)">
+            {{ v.nome }}
+            @if (v.dataInicio) {
+              <span class="data">{{ v.dataInicio | date: 'MM/yyyy' : 'UTC' }}</span>
+            }
+          </mat-checkbox>
+        }
+      </div>
+    </div>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="campo-moeda">
+      <mat-label>Moeda</mat-label>
+      <mat-select [value]="moeda()" (selectionChange)="aoMudarMoeda($event.value)">
+        @for (m of moedas(); track m.id) {
+          <mat-option [value]="m.codigo">{{ m.codigo }} · {{ m.nome }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </section>
+
+  @if (selecionadas().length < 2) {
+    <p class="vazio">Marque pelo menos duas viagens.</p>
+  } @else if (comparando() && !comparativo()) {
+    <p class="vazio">Comparando...</p>
+  } @else if (comparativo(); as c) {
+    <section class="totais" [class.atualizando]="comparando()">
+      @for (p of c.projetos; track p.projetoId) {
+        <article class="cv-card total" [class.melhor]="maisBarato() === p.projetoId" (click)="abrir(p.projetoId)">
+          <div class="cabeca">
+            <h3>{{ p.nome }}</h3>
+            @if (maisBarato() === p.projetoId) {
+              <app-status-chip label="Mais barata" tone="success" />
+            }
+          </div>
+          <strong class="valor">{{ dinheiro(p.total, c.moeda) }}</strong>
+          <div class="barra"><div class="preenchimento" [style.width.%]="largura(p.total)"></div></div>
+          <dl>
+            <div><dt>Já comprado</dt><dd>{{ dinheiro(p.realizado, c.moeda) }}</dd></div>
+            <div><dt>A comprar</dt><dd>{{ dinheiro(p.pendente, c.moeda) }}</dd></div>
+          </dl>
+          @if (p.itensSemCotacao > 0) {
+            <span class="aviso">
+              <mat-icon>warning</mat-icon>
+              {{ p.itensSemCotacao }} {{ p.itensSemCotacao === 1 ? 'item sem cotação ficou' : 'itens sem cotação ficaram' }} de fora
+            </span>
+          }
+        </article>
+      }
+    </section>
+
+    <section class="cv-card tabela-card">
+      <h3>Por categoria ({{ c.moeda }})</h3>
+      @if (c.categorias.length === 0) {
+        <p class="vazio">As viagens selecionadas ainda não têm itens.</p>
+      } @else {
+        <div class="tabela-rolagem">
+          <table class="tabela">
+            <thead>
+              <tr>
+                <th>Categoria</th>
+                @for (p of c.projetos; track p.projetoId) {
+                  <th class="num">{{ p.nome }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (cat of c.categorias; track cat.id) {
+                @let menor = menorDaLinha(cat.totais);
+                <tr>
+                  <td>{{ cat.nome }}</td>
+                  @for (p of c.projetos; track p.projetoId) {
+                    <td class="num" [class.menor]="menor !== null && cat.totais[p.projetoId] === menor">
+                      {{ valorCategoria(cat.totais[p.projetoId], c.moeda) }}
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>Total</td>
+                @for (p of c.projetos; track p.projetoId) {
+                  <td class="num">{{ dinheiro(p.total, c.moeda) }}</td>
+                }
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <p class="legenda">Em verde, a opção mais barata de cada categoria. “—” = viagem sem itens na categoria.</p>
+      }
+    </section>
+  }
+}

@@ -1,0 +1,49 @@
+<form [formGroup]="form" (ngSubmit)="salvar()" class="cv-form estreito">
+  <header class="cv-form__topo">
+    <span class="cv-form__icone"><mat-icon>flight_takeoff</mat-icon></span>
+    <div>
+      <h2>{{ viagemId ? 'Editar' : 'Nova' }} viagem</h2>
+      <p>Dê um nome e, se já souber, o período. Cidades e itens são adicionados depois.</p>
+    </div>
+  </header>
+
+  @if (mensagemErro(); as msg) {
+    <div class="cv-form__erro">{{ msg }}</div>
+  }
+
+  <section class="cv-form__secao">
+    <h3>Dados da viagem</h3>
+    <div class="cv-form__grade">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-4">
+        <mat-label>Nome da viagem</mat-label>
+        <input matInput formControlName="nome" maxlength="150" placeholder="Ex.: Europa 2027 - opção trem" />
+        @if (form.get('nome')?.hasError('required') && form.get('nome')?.touched) {
+          <mat-error>Informe o nome</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+        <mat-label>Início</mat-label>
+        <input matInput [matDatepicker]="pickerInicio" formControlName="dataInicio" />
+        <mat-datepicker-toggle matSuffix [for]="pickerInicio" />
+        <mat-datepicker #pickerInicio />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+        <mat-label>Fim</mat-label>
+        <input matInput [matDatepicker]="pickerFim" [min]="form.value.dataInicio" formControlName="dataFim" />
+        <mat-datepicker-toggle matSuffix [for]="pickerFim" />
+        <mat-datepicker #pickerFim />
+      </mat-form-field>
+    </div>
+  </section>
+
+  <footer class="cv-form__rodape">
+    <div class="cv-form__botoes">
+      <button mat-stroked-button type="button" (click)="cancelar()">Cancelar</button>
+      <button mat-flat-button color="primary" type="submit" [disabled]="salvando()">
+        <mat-icon>check</mat-icon> Salvar
+      </button>
+    </div>
+  </footer>
+</form>

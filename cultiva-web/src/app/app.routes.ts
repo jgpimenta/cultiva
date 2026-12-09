@@ -23,6 +23,10 @@ export const routes: Routes = [
           import('./features/redes-sociais/redes-sociais.routes').then((m) => m.REDES_SOCIAIS_ROUTES),
       },
       {
+        path: 'viagens',
+        loadChildren: () => import('./features/viagens/viagens.routes').then((m) => m.VIAGENS_ROUTES),
+      },
+      {
         // Cadastro de quem pode entrar no Cultiva: só o superadministrador
         path: 'usuarios',
         canActivate: [administradorGuard],
