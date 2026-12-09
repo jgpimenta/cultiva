@@ -12,6 +12,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { PostagemRedeSocialService } from '../../core/services/postagem-rede-social.service';
 import { ProjetoService } from '../../core/services/projeto.service';
@@ -34,6 +35,7 @@ import {
     MatSelectModule,
     MatDatepickerModule,
     MatButtonModule,
+    MatIconModule,
     MatCheckboxModule
   ],
   templateUrl: './postagem-rede-social-form.component.html',

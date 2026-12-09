@@ -12,6 +12,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { PostagemRedeSocialService } from '../../core/services/postagem-rede-social.service';
 import { ProjetoService } from '../../core/services/projeto.service';
 import { Projeto } from '../../core/models/projeto.model';
@@ -35,6 +36,25 @@ interface FiltroPostagem {
   projetoId?: string;
 }
 
+/** Textos do paginador do Angular Material em português. */
+function paginadorEmPortugues(): MatPaginatorIntl {
+  const intl = new MatPaginatorIntl();
+  intl.itemsPerPageLabel = 'Itens por página:';
+  intl.firstPageLabel = 'Primeira página';
+  intl.lastPageLabel = 'Última página';
+  intl.nextPageLabel = 'Próxima página';
+  intl.previousPageLabel = 'Página anterior';
+  intl.getRangeLabel = (pagina, tamanho, total) => {
+    if (total === 0) {
+      return '0 de 0';
+    }
+    const inicio = pagina * tamanho;
+    const fim = Math.min(inicio + tamanho, total);
+    return `${inicio + 1} – ${fim} de ${total}`;
+  };
+  return intl;
+}
+
 @Component({
   selector: 'app-postagem-rede-social-list',
   standalone: true,
@@ -51,8 +71,10 @@ interface FiltroPostagem {
     MatInputModule,
     MatFormFieldModule,
     MatProgressSpinnerModule,
-    MatTooltipModule
+    MatTooltipModule,
+    MatPaginatorModule
   ],
+  providers: [{ provide: MatPaginatorIntl, useFactory: paginadorEmPortugues }],
   templateUrl: './postagem-rede-social-list.component.html',
   styleUrls: ['./postagem-rede-social-list.component.scss']
 })
@@ -74,6 +96,20 @@ export class PostagemRedeSocialListComponent implements OnInit {
 
   filtro: FiltroPostagem = {};
   carregando = false;
+
+  paginaAtual = 0;
+  tamanhoPagina = 10;
+
+  /** Só as postagens da página atual; a lista completa continua em `postagens`. */
+  get postagensDaPagina(): PostagemRedeSocial[] {
+    const inicio = this.paginaAtual * this.tamanhoPagina;
+    return this.postagens.slice(inicio, inicio + this.tamanhoPagina);
+  }
+
+  mudarPagina(evento: PageEvent): void {
+    this.paginaAtual = evento.pageIndex;
+    this.tamanhoPagina = evento.pageSize;
+  }
 
   ordenacaoAtual: Sort = { active: 'dtPublicacao', direction: 'desc' };
 
@@ -166,6 +202,9 @@ export class PostagemRedeSocialListComponent implements OnInit {
           }
           this.postagens = resultado;
           this.aplicarOrdenacao();
+          // Depois de excluir, a última página pode ter ficado vazia
+          const ultimaPagina = Math.max(0, Math.ceil(resultado.length / this.tamanhoPagina) - 1);
+          this.paginaAtual = Math.min(this.paginaAtual, ultimaPagina);
           this.carregando = false;
           this.cdr.detectChanges();
         },
@@ -177,16 +216,19 @@ export class PostagemRedeSocialListComponent implements OnInit {
   }
 
   aplicarFiltros(): void {
+    this.paginaAtual = 0;
     this.carregarPostagens();
   }
 
   limparFiltros(): void {
     this.filtro = {};
+    this.paginaAtual = 0;
     this.carregarPostagens();
   }
 
   ordenar(sort: Sort): void {
     this.ordenacaoAtual = sort;
+    this.paginaAtual = 0;
     this.aplicarOrdenacao();
   }
 

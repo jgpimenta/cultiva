@@ -1,0 +1,138 @@
+// Formulário padrão do Cultiva (criação e edição de projetos e postagens).
+// Os campos ficam numa grade de 4 colunas, para caber na tela do computador sem rolagem.
+// Use .largo-2, .largo-3 ou .largo-4 num campo para ele ocupar mais colunas.
+
+.cv-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-space-3);
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--cv-space-4) var(--cv-space-6);
+  background: var(--cv-surface);
+  border: 1px solid var(--cv-border);
+  border-radius: var(--cv-radius-lg);
+  box-shadow: var(--cv-shadow-sm);
+  box-sizing: border-box;
+}
+
+.cv-form__topo {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-space-3);
+
+  h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--cv-text);
+  }
+
+  p {
+    margin: 2px 0 0;
+    color: var(--cv-text-muted);
+  }
+}
+
+.cv-form__icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--cv-radius-md);
+  background: var(--cv-primary-soft);
+  color: var(--cv-primary-hover);
+}
+
+.cv-form__erro {
+  padding: var(--cv-space-3) var(--cv-space-4);
+  border-radius: var(--cv-radius-md);
+  background: var(--cv-danger-soft);
+  color: var(--cv-danger-text);
+}
+
+.cv-form__secao {
+  padding-top: var(--cv-space-3);
+  border-top: 1px solid var(--cv-border);
+
+  h3 {
+    margin: 0 0 var(--cv-space-3);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--cv-text-subtle);
+  }
+}
+
+.cv-form__grade {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--cv-space-3) var(--cv-space-4);
+
+  mat-form-field {
+    width: 100%;
+    min-width: 0;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  .largo-2 { grid-column: span 2; }
+  .largo-3 { grid-column: span 3; }
+  .largo-4 { grid-column: 1 / -1; }
+}
+
+.cv-form__rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cv-space-3);
+  padding-top: var(--cv-space-3);
+  border-top: 1px solid var(--cv-border);
+}
+
+.cv-form__botoes {
+  display: flex;
+  gap: var(--cv-space-3);
+  margin-left: auto;
+
+  button {
+    min-width: 110px;
+  }
+}
+
+// Tablet: 2 colunas
+@media (max-width: 1100px) {
+  .cv-form__grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    .largo-3 { grid-column: 1 / -1; }
+  }
+}
+
+// Celular: 1 coluna
+@media (max-width: 600px) {
+  .cv-form {
+    padding: var(--cv-space-4);
+  }
+
+  .cv-form__grade {
+    grid-template-columns: minmax(0, 1fr);
+
+    .largo-2,
+    .largo-3 { grid-column: auto; }
+  }
+
+  .cv-form__botoes {
+    width: 100%;
+
+    button {
+      flex: 1;
+    }
+  }
+}

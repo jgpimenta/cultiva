@@ -1,120 +1,139 @@
-<form [formGroup]="form" (ngSubmit)="salvar()" class="postagem-form">
-  <h2>{{ modoEdicao ? 'Editar' : 'Nova' }} Postagem</h2>
-
-  <mat-form-field appearance="outline">
-    <mat-label>Projeto</mat-label>
-    <mat-select formControlName="projetoId">
-      @for (projeto of projetos; track projeto.id) {
-        <mat-option [value]="projeto.id">{{ projeto.titulo }}</mat-option>
-      }
-    </mat-select>
-    @if (form.get('projetoId')?.hasError('required') && form.get('projetoId')?.touched) {
-      <mat-error>Selecione um projeto</mat-error>
-    }
-  </mat-form-field>
-
-  <mat-form-field appearance="outline">
-    <mat-label>Rede Social</mat-label>
-    <mat-select formControlName="redeSocial">
-      <mat-option [value]="redeSocialEnum.YouTube">YouTube</mat-option>
-      <mat-option [value]="redeSocialEnum.Instagram">Instagram</mat-option>
-      <mat-option [value]="redeSocialEnum.X">X</mat-option>
-      <mat-option [value]="redeSocialEnum.TikTok">TikTok</mat-option>
-      <mat-option [value]="redeSocialEnum.Facebook">Facebook</mat-option>
-      <mat-option [value]="redeSocialEnum.LinkedIn">LinkedIn</mat-option>
-      <mat-option [value]="redeSocialEnum.Outro">Outro</mat-option>
-    </mat-select>
-  </mat-form-field>
-
-  <mat-form-field appearance="outline">
-    <mat-label>Data de Publicação</mat-label>
-    <input matInput [matDatepicker]="picker" formControlName="dtPublicacao">
-    <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
-    <mat-datepicker #picker></mat-datepicker>
-  </mat-form-field>
-
-  <mat-form-field appearance="outline">
-    <mat-label>Formato da Postagem</mat-label>
-    <mat-select formControlName="formatoDaPostagem">
-      <mat-option [value]="formatoPostagemEnum.Video">Vídeo</mat-option>
-      <mat-option [value]="formatoPostagemEnum.Reels">Reels</mat-option>
-      <mat-option [value]="formatoPostagemEnum.Carrosel">Carrossel</mat-option>
-      <mat-option [value]="formatoPostagemEnum.Story">Story</mat-option>
-      <mat-option [value]="formatoPostagemEnum.Shorts">Shorts</mat-option>
-      <mat-option [value]="formatoPostagemEnum.Live">Live</mat-option>
-      <mat-option [value]="formatoPostagemEnum.Foto">Foto</mat-option>
-      <mat-option [value]="formatoPostagemEnum.Outro">Outro</mat-option>
-    </mat-select>
-  </mat-form-field>
-
-  <mat-form-field appearance="outline">
-    <mat-label>Título</mat-label>
-    <input matInput formControlName="titulo" maxlength="200">
-  </mat-form-field>
-
-  <mat-form-field appearance="outline">
-    <mat-label>Tema / Pauta</mat-label>
-    <textarea matInput formControlName="temaPauta" rows="4"></textarea>
-  </mat-form-field>
-
-    <mat-form-field appearance="outline">
-    <mat-label>Legenda/Descrição</mat-label>
-    <textarea matInput formControlName="legenda" rows="4"></textarea>
-  </mat-form-field>
-
-  <mat-form-field appearance="outline">
-    <mat-label>Link</mat-label>
-    <input matInput formControlName="link" placeholder="https://...">
-  </mat-form-field>
-
-  <mat-form-field appearance="outline">
-    <mat-label>CTA (Chamada para Ação)</mat-label>
-    <input matInput formControlName="cta">
-  </mat-form-field>
-
-  <mat-form-field appearance="outline">
-    <mat-label>Objetivo da Postagem</mat-label>
-    <mat-select formControlName="objetivoDaPostagem">
-      <mat-option [value]="objetivoPostagemEnum.Informativo">Informativo</mat-option>
-      <mat-option [value]="objetivoPostagemEnum.Curiosidade">Curiosidade</mat-option>
-      <mat-option [value]="objetivoPostagemEnum.Artistico">Artístico</mat-option>
-      <mat-option [value]="objetivoPostagemEnum.Institucional">Institucional</mat-option>
-      <mat-option [value]="objetivoPostagemEnum.Educacional">Educacional</mat-option>
-      <mat-option [value]="objetivoPostagemEnum.Promocional">Promocional</mat-option>
-      <mat-option [value]="objetivoPostagemEnum.Entretenimento">Entretenimento</mat-option>
-      <mat-option [value]="objetivoPostagemEnum.Engajamento">Engajamento</mat-option>
-      <mat-option [value]="objetivoPostagemEnum.Noticia">Notícia</mat-option>
-      <mat-option [value]="objetivoPostagemEnum.Evento">Evento</mat-option>
-      <mat-option [value]="objetivoPostagemEnum.Outro">Outro</mat-option>
-    </mat-select>
-  </mat-form-field>
-
-  <mat-form-field appearance="outline">
-    <mat-label>Status</mat-label>
-    <mat-select formControlName="status">
-      <mat-option [value]="statusEnum.Ideia">Ideia</mat-option>
-      <mat-option [value]="statusEnum.Planejado">Planejado</mat-option>
-      <mat-option [value]="statusEnum.EmProducao">Em Produção</mat-option>
-      <mat-option [value]="statusEnum.AguardandoAprovacao">Aguardando Aprovação</mat-option>
-      <mat-option [value]="statusEnum.Aprovado">Aprovado</mat-option>
-      <mat-option [value]="statusEnum.Agendado">Agendado</mat-option>
-      <mat-option [value]="statusEnum.Publicado">Publicado</mat-option>
-      <mat-option [value]="statusEnum.Cancelado">Cancelado</mat-option>
-    </mat-select>
-  </mat-form-field>
-
-  <mat-checkbox formControlName="criarCopiaInstagram">
-    Criar cópia automática para o Instagram (sem legenda, CTA e link)
-  </mat-checkbox>
+<form [formGroup]="form" (ngSubmit)="salvar()" class="cv-form">
+  <header class="cv-form__topo">
+    <span class="cv-form__icone"><mat-icon>campaign</mat-icon></span>
+    <div>
+      <h2>{{ modoEdicao ? 'Editar' : 'Nova' }} postagem</h2>
+      <p>Planeje onde e quando publicar e prepare o conteúdo.</p>
+    </div>
+  </header>
 
   @if (mensagemErro) {
-    <div class="mensagem-erro">
-      {{ mensagemErro }}
-    </div>
+    <div class="cv-form__erro">{{ mensagemErro }}</div>
   }
 
-  <div class="form-actions">
-    <button mat-button type="button" (click)="cancelar()">Cancelar</button>
-    <button mat-raised-button color="primary" type="submit">Salvar</button>
-  </div>
+  <section class="cv-form__secao">
+    <h3>Planejamento</h3>
+    <div class="cv-form__grade">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Projeto</mat-label>
+        <mat-select formControlName="projetoId">
+          @for (projeto of projetos; track projeto.id) {
+            <mat-option [value]="projeto.id">{{ projeto.titulo }}</mat-option>
+          }
+        </mat-select>
+        @if (form.get('projetoId')?.hasError('required') && form.get('projetoId')?.touched) {
+          <mat-error>Selecione um projeto</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Rede social</mat-label>
+        <mat-select formControlName="redeSocial">
+          <mat-option [value]="redeSocialEnum.YouTube">YouTube</mat-option>
+          <mat-option [value]="redeSocialEnum.Instagram">Instagram</mat-option>
+          <mat-option [value]="redeSocialEnum.X">X</mat-option>
+          <mat-option [value]="redeSocialEnum.TikTok">TikTok</mat-option>
+          <mat-option [value]="redeSocialEnum.Facebook">Facebook</mat-option>
+          <mat-option [value]="redeSocialEnum.LinkedIn">LinkedIn</mat-option>
+          <mat-option [value]="redeSocialEnum.Outro">Outro</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Formato da postagem</mat-label>
+        <mat-select formControlName="formatoDaPostagem">
+          <mat-option [value]="formatoPostagemEnum.Video">Vídeo</mat-option>
+          <mat-option [value]="formatoPostagemEnum.Reels">Reels</mat-option>
+          <mat-option [value]="formatoPostagemEnum.Carrosel">Carrossel</mat-option>
+          <mat-option [value]="formatoPostagemEnum.Story">Story</mat-option>
+          <mat-option [value]="formatoPostagemEnum.Shorts">Shorts</mat-option>
+          <mat-option [value]="formatoPostagemEnum.Live">Live</mat-option>
+          <mat-option [value]="formatoPostagemEnum.Foto">Foto</mat-option>
+          <mat-option [value]="formatoPostagemEnum.Outro">Outro</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Data de publicação</mat-label>
+        <input matInput [matDatepicker]="picker" formControlName="dtPublicacao">
+        <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+        <mat-datepicker #picker></mat-datepicker>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+        <mat-label>Objetivo da postagem</mat-label>
+        <mat-select formControlName="objetivoDaPostagem">
+          <mat-option [value]="objetivoPostagemEnum.Informativo">Informativo</mat-option>
+          <mat-option [value]="objetivoPostagemEnum.Curiosidade">Curiosidade</mat-option>
+          <mat-option [value]="objetivoPostagemEnum.Artistico">Artístico</mat-option>
+          <mat-option [value]="objetivoPostagemEnum.Institucional">Institucional</mat-option>
+          <mat-option [value]="objetivoPostagemEnum.Educacional">Educacional</mat-option>
+          <mat-option [value]="objetivoPostagemEnum.Promocional">Promocional</mat-option>
+          <mat-option [value]="objetivoPostagemEnum.Entretenimento">Entretenimento</mat-option>
+          <mat-option [value]="objetivoPostagemEnum.Engajamento">Engajamento</mat-option>
+          <mat-option [value]="objetivoPostagemEnum.Noticia">Notícia</mat-option>
+          <mat-option [value]="objetivoPostagemEnum.Evento">Evento</mat-option>
+          <mat-option [value]="objetivoPostagemEnum.Outro">Outro</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+        <mat-label>Status</mat-label>
+        <mat-select formControlName="status">
+          <mat-option [value]="statusEnum.Ideia">Ideia</mat-option>
+          <mat-option [value]="statusEnum.Planejado">Planejado</mat-option>
+          <mat-option [value]="statusEnum.EmProducao">Em Produção</mat-option>
+          <mat-option [value]="statusEnum.AguardandoAprovacao">Aguardando Aprovação</mat-option>
+          <mat-option [value]="statusEnum.Aprovado">Aprovado</mat-option>
+          <mat-option [value]="statusEnum.Agendado">Agendado</mat-option>
+          <mat-option [value]="statusEnum.Publicado">Publicado</mat-option>
+          <mat-option [value]="statusEnum.Cancelado">Cancelado</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+  </section>
+
+  <section class="cv-form__secao">
+    <h3>Conteúdo</h3>
+    <div class="cv-form__grade">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-4">
+        <mat-label>Título</mat-label>
+        <input matInput formControlName="titulo" maxlength="200">
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+        <mat-label>Tema / pauta</mat-label>
+        <textarea matInput formControlName="temaPauta" rows="4"></textarea>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+        <mat-label>Legenda / descrição</mat-label>
+        <textarea matInput formControlName="legenda" rows="4"></textarea>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+        <mat-label>Link</mat-label>
+        <mat-icon matPrefix>link</mat-icon>
+        <input matInput formControlName="link" placeholder="https://...">
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+        <mat-label>CTA (chamada para ação)</mat-label>
+        <input matInput formControlName="cta">
+      </mat-form-field>
+    </div>
+  </section>
+
+  <footer class="cv-form__rodape">
+    <mat-checkbox formControlName="criarCopiaInstagram">
+      Criar cópia automática para o Instagram (sem legenda, CTA e link)
+    </mat-checkbox>
+
+    <div class="cv-form__botoes">
+      <button mat-stroked-button type="button" (click)="cancelar()">Cancelar</button>
+      <button mat-flat-button color="primary" type="submit">
+        <mat-icon>check</mat-icon> Salvar
+      </button>
+    </div>
+  </footer>
 </form>

@@ -1,5 +1,6 @@
 @use '@angular/material' as mat;
 @use 'styles/tokens';
+@use 'styles/formulario';
 
 // Tema Material: verde como primária (ação), teal como terciária (gráficos).
 // As cores exatas dos tokens são aplicadas via CSS variables nos componentes do Cultiva.

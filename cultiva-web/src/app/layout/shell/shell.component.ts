@@ -17,7 +17,9 @@ interface ItemMenu {
   imports: [RouterOutlet, RouterLink, RouterLinkActive, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="shell" [class.recolhido]="recolhido()">
+    <div class="shell" [class.recolhido]="recolhido()" [class.menu-aberto]="menuAberto()">
+      <div class="fundo" (click)="fecharMenu()"></div>
+
       <aside class="sidebar">
         <div class="marca">
           <img src="brand/cultiva_logo_branca.png" alt="Cultiva" />
@@ -28,7 +30,7 @@ interface ItemMenu {
 
           @for (item of menu; track item.rota) {
             @if (item.disponivel) {
-              <a class="item" [routerLink]="item.rota" routerLinkActive="ativo" [title]="item.nome">
+              <a class="item" [routerLink]="item.rota" routerLinkActive="ativo" [title]="item.nome" (click)="fecharMenu()">
                 <mat-icon>{{ item.icone }}</mat-icon>
                 <span class="texto">{{ item.nome }}</span>
               </a>
@@ -52,7 +54,7 @@ interface ItemMenu {
 
       <div class="conteudo">
         <header class="topo">
-          <button type="button" class="icone" title="Recolher menu" (click)="alternarMenu()">
+          <button type="button" class="icone" title="Menu" aria-label="Abrir ou recolher o menu" (click)="alternarMenu()">
             <mat-icon>menu</mat-icon>
           </button>
 
@@ -106,6 +108,7 @@ interface ItemMenu {
     .marca img {
       display: block;
       width: 120px;
+      margin: 0 auto;
     }
     .grupo {
       padding: var(--cv-space-2) var(--cv-space-3);
@@ -259,13 +262,76 @@ interface ItemMenu {
     .shell.recolhido .marca img {
       display: none;
     }
+
+    /* Fundo escuro atrás da gaveta (só no celular/tablet) */
+    .fundo {
+      display: none;
+    }
+
+    /* Celular e tablet: o menu vira uma gaveta que abre por cima do conteúdo */
+    @media (max-width: 900px) {
+      .sidebar,
+      .shell.recolhido .sidebar {
+        position: fixed;
+        left: 0;
+        z-index: 20;
+        width: var(--cv-sidebar-width);
+        max-width: 85vw;
+        height: 100dvh;
+        overflow-y: auto;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+      }
+      .shell.menu-aberto .sidebar {
+        transform: translateX(0);
+        box-shadow: 0 0 24px rgba(0, 0, 0, 0.3);
+      }
+      .shell.recolhido .texto,
+      .shell.recolhido .grupo,
+      .shell.recolhido .breve {
+        display: inline;
+      }
+      .shell.recolhido .marca img {
+        display: block;
+      }
+      .shell.menu-aberto .fundo {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 15;
+        background: rgba(0, 0, 0, 0.4);
+      }
+      .busca {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+      }
+      .espaco {
+        display: none;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .topo {
+        gap: var(--cv-space-2);
+        padding: 0 var(--cv-space-3);
+      }
+      .area {
+        padding: var(--cv-space-3);
+      }
+    }
   `],
 })
 export class ShellComponent {
   private readonly auth = inject(AutenticacaoService);
   private readonly router = inject(Router);
 
+  /** Desktop: menu mostra só os ícones. */
   readonly recolhido = signal(false);
+  /** Celular/tablet: gaveta do menu aberta. */
+  readonly menuAberto = signal(false);
+
+  private readonly telaPequena = window.matchMedia('(max-width: 900px)');
 
   /** Ordem do menu: Projetos, Redes Sociais, Gestão de Viagens e Comparativo. */
   readonly menu: ItemMenu[] = [
@@ -276,7 +342,15 @@ export class ShellComponent {
   ];
 
   alternarMenu(): void {
-    this.recolhido.update((valor) => !valor);
+    if (this.telaPequena.matches) {
+      this.menuAberto.update((valor) => !valor);
+    } else {
+      this.recolhido.update((valor) => !valor);
+    }
+  }
+
+  fecharMenu(): void {
+    this.menuAberto.set(false);
   }
 
   sair(): void {

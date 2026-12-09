@@ -17,7 +17,8 @@
 }
 
 .filtros mat-form-field {
-  min-width: 180px;
+  flex: 1 1 180px;
+  min-width: 0;
 }
 
 .carregando {
@@ -26,11 +27,17 @@
   padding: 40px 0;
 }
 
+/* Em telas estreitas a tabela rola para o lado, em vez de espremer as colunas */
+.tabela-rolagem {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.08);
+}
+
 .tabela-postagens {
   width: 100%;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.08);
+  min-width: 960px;
 
   th.mat-header-cell {
     background-color: #eef1f6;
@@ -64,8 +71,14 @@ mat-chip.data-futura-vazio {
   padding: 4px 8px;
 }
 
+/* max-width: 0 deixa a coluna encolher e usar só o espaço que sobra (com reticências) */
+.mat-column-temaPauta {
+  width: 30%;
+  min-width: 140px;
+  max-width: 0;
+}
+
 .col-descricao {
-  max-width: 320px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -140,6 +153,56 @@ a {
   &:hover {
     text-decoration: underline;
   }
+}
+
+.postagem-list-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (max-width: 600px) {
+  .rede-social-container {
+    padding: 0;
+  }
+
+  .postagem-list-header h2 {
+    font-size: 20px;
+  }
+
+  .filtros {
+    padding: 12px;
+  }
+
+  .filtros mat-form-field {
+    flex-basis: 100%;
+  }
+
+  .filtros button {
+    flex: 1;
+  }
+}
+
+/* Datas sempre em uma linha só: "30/09/2026 | qua." */
+.mat-column-dtCriacao,
+.mat-column-dtPublicacao {
+  white-space: nowrap;
+}
+
+/* Editar e excluir lado a lado, centralizados na coluna */
+.mat-column-acoes {
+  width: 112px;
+  text-align: center;
+  white-space: nowrap;
+  // Coluna fixa à direita: precisa de fundo para não mostrar as colunas que rolam por baixo
+  background: var(--mat-table-background-color, #fff);
+  box-shadow: -1px 0 0 #eaecf0;
+}
+
+.paginador {
+  border-top: 1px solid #eaecf0;
 }
 
 ::ng-deep .mat-column-redeSocial {

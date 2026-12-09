@@ -58,13 +58,13 @@
     <mat-spinner diameter="36"></mat-spinner>
   </div>
 
+  <div class="tabela-rolagem" *ngIf="!carregando">
   <table
     mat-table
-    [dataSource]="postagens"
+    [dataSource]="postagensDaPagina"
     matSort
     (matSortChange)="ordenar($event)"
-    class="tabela-postagens"
-    *ngIf="!carregando">
+    class="tabela-postagens">
 
     <ng-container matColumnDef="dtCriacao">
       <th mat-header-cell *matHeaderCellDef mat-sort-header>Data de Criação</th>
@@ -126,7 +126,7 @@
       </td>
     </ng-container>
 
-    <ng-container matColumnDef="acoes">
+    <ng-container matColumnDef="acoes" stickyEnd>
       <th mat-header-cell *matHeaderCellDef>Ações</th>
       <td mat-cell *matCellDef="let p">
         <button mat-icon-button [routerLink]="[p.id, 'editar']">
@@ -141,6 +141,18 @@
     <tr mat-header-row *matHeaderRowDef="colunasExibidas"></tr>
     <tr mat-row *matRowDef="let p; columns: colunasExibidas"></tr>
   </table>
+  </div>
+
+  <mat-paginator
+    *ngIf="!carregando && postagens.length > 0"
+    class="paginador"
+    [length]="postagens.length"
+    [pageIndex]="paginaAtual"
+    [pageSize]="tamanhoPagina"
+    [pageSizeOptions]="[10, 25, 50]"
+    showFirstLastButtons
+    (page)="mudarPagina($event)">
+  </mat-paginator>
 
   <p *ngIf="!carregando && postagens.length === 0" class="vazio">
     Nenhuma postagem encontrada com os filtros selecionados.

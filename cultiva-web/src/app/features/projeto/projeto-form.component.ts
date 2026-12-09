@@ -12,6 +12,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { ProjetoService } from '../../core/services/projeto.service';
 import { TipoSegmento, ProjetoStatus, TarefaPrioridade } from '../../core/models/projeto.model';
 import { AutenticacaoService } from '../../core/services/autenticacao.service';
@@ -26,7 +27,8 @@ import { AutenticacaoService } from '../../core/services/autenticacao.service';
     MatInputModule,
     MatSelectModule,
     MatDatepickerModule,
-    MatButtonModule
+    MatButtonModule,
+    MatIconModule
   ],
   templateUrl: './projeto-form.component.html',
   styleUrls: ['./projeto-form.component.scss']
