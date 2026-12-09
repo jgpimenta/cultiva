@@ -1,52 +1,67 @@
-<div class="projeto-list">
-  <div class="cabecalho">
-    <h2>Projetos</h2>
-    <button mat-flat-button color="primary" (click)="novoProjeto()">Novo Projeto</button>
-  </div>
+<app-page-header
+  title="Projetos"
+  subtitle="Acompanhe iniciativas, prazos e status dos projetos culturais.">
+  <button mat-flat-button color="primary" type="button" (click)="novoProjeto()">
+    <mat-icon>create_new_folder</mat-icon>
+    Novo projeto
+  </button>
+</app-page-header>
 
-  @if (mensagemErro) {
-    <div class="mensagem-erro">{{ mensagemErro }}</div>
-  }
+@if (erro(); as mensagem) {
+  <app-alert tone="danger" [message]="mensagem" />
+}
 
-  <table mat-table [dataSource]="projetos" matSort (matSortChange)="ordenar($event)">
-    <ng-container matColumnDef="titulo">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header>Título</th>
-      <td mat-cell *matCellDef="let p">{{ p.titulo }}</td>
-    </ng-container>
+<section class="kpis">
+  <app-kpi-card label="Total de projetos" [value]="total()" icon="folder" iconTone="info" sub="Cadastrados" />
+  <app-kpi-card label="Em andamento" [value]="emAndamento()" icon="play_circle" iconTone="success" sub="Ritmo ativo" />
+  <app-kpi-card label="Em avaliação" [value]="emAvaliacao()" icon="hourglass_top" iconTone="warning" sub="Aguardando análise" />
+  <app-kpi-card label="Concluídos" [value]="concluidos()" icon="check_circle" iconTone="neutral" sub="Finalizados" />
+</section>
 
-    <ng-container matColumnDef="segmento">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header>Segmento</th>
-      <td mat-cell *matCellDef="let p">{{ labelSegmento(p.segmento) }}</td> 
-    </ng-container>
-
-    <ng-container matColumnDef="status">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
-      <td mat-cell *matCellDef="let p">{{ labelStatus(p.status) }}</td>
-    </ng-container>
-
-    <ng-container matColumnDef="prioridade">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header>Prioridade</th>
-      <td mat-cell *matCellDef="let p">{{ labelPrioridade(p.prioridade) }}</td>
-    </ng-container>
-
-    <ng-container matColumnDef="dtPrevistaInicio">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header>Início Previsto</th>
-      <td mat-cell *matCellDef="let p">{{ p.dtPrevistaInicio | date: 'dd/MM/yyyy' : 'UTC' }}</td>
-    </ng-container>
-
-    <ng-container matColumnDef="acoes">
-      <th mat-header-cell *matHeaderCellDef>Ações</th>
-      <td mat-cell *matCellDef="let p">
-        <button mat-icon-button (click)="editarProjeto(p.id)">
-          <mat-icon>edit</mat-icon>
-        </button>
-        <button mat-icon-button (click)="excluirProjeto(p.id)">
-          <mat-icon>delete</mat-icon>
-        </button>
-      </td>
-    </ng-container>
-
-    <tr mat-header-row *matHeaderRowDef="colunasExibidas"></tr>
-    <tr mat-row *matRowDef="let row; columns: colunasExibidas;"></tr>
-  </table>
+<div class="filtro">
+  <app-segmented [opcoes]="opcoesFiltro" [selecionado]="filtro()" (mudou)="aoMudarFiltro($event)" />
 </div>
+
+@if (carregando()) {
+  <p class="vazio">Carregando projetos...</p>
+} @else if (projetosFiltrados().length === 0) {
+  <p class="vazio">Nenhum projeto encontrado para este filtro.</p>
+} @else {
+  <section class="grid">
+    @for (projeto of projetosFiltrados(); track projeto.id) {
+      <article class="cv-card projeto" (click)="editarProjeto(projeto.id)">
+        <div class="topo">
+          <app-status-chip [label]="labelStatus(projeto.status)" [tone]="toneStatus(projeto.status)" />
+          <app-status-chip [label]="labelPrioridade(projeto.prioridade)" [tone]="tonePrioridade(projeto.prioridade)" />
+        </div>
+
+        <h3>{{ projeto.titulo }}</h3>
+        <p class="resumo">{{ projeto.resumo || projeto.descricao || 'Sem descrição.' }}</p>
+
+        <dl>
+          <div>
+            <dt>Segmento</dt>
+            <dd>{{ labelSegmento(projeto.segmento) }}</dd>
+          </div>
+          <div>
+            <dt>Início</dt>
+            <dd>{{ projeto.dtPrevistaInicio ? (projeto.dtPrevistaInicio | date: 'dd/MM/yyyy' : 'UTC') : '—' }}</dd>
+          </div>
+          <div>
+            <dt>Término</dt>
+            <dd>{{ projeto.dtPrevistaFim ? (projeto.dtPrevistaFim | date: 'dd/MM/yyyy' : 'UTC') : '—' }}</dd>
+          </div>
+        </dl>
+
+        <div class="rodape">
+          <button mat-icon-button type="button" title="Editar" (click)="$event.stopPropagation(); editarProjeto(projeto.id)">
+            <mat-icon>edit</mat-icon>
+          </button>
+          <button mat-icon-button type="button" color="warn" title="Excluir" (click)="$event.stopPropagation(); excluirProjeto(projeto.id)">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
+      </article>
+    }
+  </section>
+}

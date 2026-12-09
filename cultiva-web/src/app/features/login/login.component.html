@@ -1,5 +1,13 @@
-<!-- features/login/login.component.html -->
-<div class="login-container">
-  <h1>Cultiva</h1>
-  <div #googleButton></div>
-</div>
+<main class="login">
+  <section class="cartao">
+    <img class="logo" src="brand/cultiva_logo_verde.png" alt="Cultiva" />
+
+    <p class="chamada">Entre com sua conta Google para continuar.</p>
+
+    @if (mensagemErro(); as mensagem) {
+      <app-alert tone="danger" [message]="mensagem" />
+    }
+
+    <div #googleButton class="botao-google"></div>
+  </section>
+</main>

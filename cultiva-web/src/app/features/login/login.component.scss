@@ -1,0 +1,45 @@
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.login {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: var(--cv-space-5);
+  background: var(--cv-bg);
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--cv-space-4);
+  width: 100%;
+  max-width: 380px;
+  box-sizing: border-box;
+  padding: var(--cv-space-6) var(--cv-space-5);
+  background: var(--cv-surface);
+  border: 1px solid var(--cv-border);
+  border-radius: var(--cv-radius-lg);
+  box-shadow: var(--cv-shadow-md);
+}
+
+.logo {
+  width: 150px;
+  height: auto;
+}
+
+.chamada {
+  margin: 0;
+  text-align: center;
+  color: var(--cv-text-muted);
+}
+
+.botao-google {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}

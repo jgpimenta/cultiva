@@ -1,83 +1,123 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { MatTableModule } from '@angular/material/table';
-import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatChipsModule } from '@angular/material/chips';
 import { ProjetoService } from '../../core/services/projeto.service';
-import { Projeto } from '../../core/models/projeto.model';
-import {
-  ProjetoStatus,
-  TarefaPrioridade,
-  TipoSegmento
-} from '../../core/models/projeto.model';
+import { Projeto, ProjetoStatus, TarefaPrioridade, TipoSegmento } from '../../core/models/projeto.model';
+import { CV_UI, CvOpcao, CvTone } from '../../shared/ui/cv-ui';
 
-interface OpcaoFiltro {
-  valor: number;
-  texto: string;
-}
+type FiltroStatus = 'todos' | 'andamento' | 'avaliacao' | 'concluidos' | 'cancelados';
+
 @Component({
   selector: 'app-projeto-list',
   standalone: true,
-  imports: [CommonModule, MatTableModule, MatSortModule, MatButtonModule, MatIconModule, MatChipsModule],
+  imports: [CommonModule, MatButtonModule, MatIconModule, ...CV_UI],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './projeto-list.component.html',
-  styleUrls: ['./projeto-list.component.scss']
+  styleUrl: './projeto-list.component.scss',
 })
 export class ProjetoListComponent implements OnInit {
-  projetos: Projeto[] = [];
-  colunasExibidas = ['titulo', 'segmento', 'status', 'prioridade', 'dtPrevistaInicio', 'acoes'];
-  mensagemErro: string | null = null;
+  private readonly projetoService = inject(ProjetoService);
+  private readonly router = inject(Router);
 
-  constructor(
-    private projetoService: ProjetoService,
-    private router: Router,
-    private cdr: ChangeDetectorRef
-  ) {}
+  readonly projetos = signal<Projeto[]>([]);
+  readonly carregando = signal(true);
+  readonly erro = signal<string | null>(null);
+  readonly filtro = signal<FiltroStatus>('todos');
+
+  readonly opcoesFiltro: CvOpcao[] = [
+    { valor: 'todos', texto: 'Todos' },
+    { valor: 'andamento', texto: 'Em andamento' },
+    { valor: 'avaliacao', texto: 'Em avaliação' },
+    { valor: 'concluidos', texto: 'Concluídos' },
+    { valor: 'cancelados', texto: 'Cancelados' },
+  ];
+
+  readonly total = computed(() => this.projetos().length);
+  readonly emAndamento = computed(() => this.contarStatus(ProjetoStatus.EmAndamento));
+  readonly emAvaliacao = computed(() => this.contarStatus(ProjetoStatus.EmAvaliacao));
+  readonly concluidos = computed(() => this.contarStatus(ProjetoStatus.Concluido));
+
+  readonly projetosFiltrados = computed(() => {
+    const filtro = this.filtro();
+    return this.projetos().filter((p) => this.correspondeAoFiltro(p, filtro));
+  });
+
+  // Rótulos e tons (mapeados a partir dos enums do modelo)
+  private readonly rotulosStatus: Record<number, string> = {
+    [ProjetoStatus.Incluido]: 'Incluído',
+    [ProjetoStatus.EmAvaliacao]: 'Em avaliação',
+    [ProjetoStatus.Aprovado]: 'Aprovado',
+    [ProjetoStatus.EmAndamento]: 'Em andamento',
+    [ProjetoStatus.PrestacaoContas]: 'Prestação de contas',
+    [ProjetoStatus.Concluido]: 'Concluído',
+    [ProjetoStatus.Cancelado]: 'Cancelado',
+  };
+
+  private readonly tonsStatus: Record<number, CvTone> = {
+    [ProjetoStatus.Incluido]: 'neutral',
+    [ProjetoStatus.EmAvaliacao]: 'warning',
+    [ProjetoStatus.Aprovado]: 'info',
+    [ProjetoStatus.EmAndamento]: 'success',
+    [ProjetoStatus.PrestacaoContas]: 'purple',
+    [ProjetoStatus.Concluido]: 'neutral',
+    [ProjetoStatus.Cancelado]: 'danger',
+  };
+
+  private readonly rotulosPrioridade: Record<number, string> = {
+    [TarefaPrioridade.Baixa]: 'Baixa',
+    [TarefaPrioridade.Media]: 'Média',
+    [TarefaPrioridade.Alta]: 'Alta',
+    [TarefaPrioridade.Critica]: 'Crítica',
+  };
+
+  private readonly tonsPrioridade: Record<number, CvTone> = {
+    [TarefaPrioridade.Baixa]: 'neutral',
+    [TarefaPrioridade.Media]: 'info',
+    [TarefaPrioridade.Alta]: 'warning',
+    [TarefaPrioridade.Critica]: 'danger',
+  };
+
+  private readonly rotulosSegmento: Record<number, string> = {
+    [TipoSegmento.Musica]: 'Música',
+    [TipoSegmento.Audiovisual]: 'Audiovisual',
+    [TipoSegmento.ArtesVisuais]: 'Artes Visuais',
+    [TipoSegmento.Literatura]: 'Literatura',
+    [TipoSegmento.PatrimonioCultural]: 'Patrimônio Cultural',
+    [TipoSegmento.Circo]: 'Circo',
+    [TipoSegmento.Danca]: 'Dança',
+    [TipoSegmento.Teatro]: 'Teatro',
+    [TipoSegmento.Esporte]: 'Esporte',
+    [TipoSegmento.Outro]: 'Outro',
+  };
 
   ngOnInit(): void {
-    this.carregarProjetos();
+    this.carregar();
   }
 
-  carregarProjetos(): void {
+  carregar(): void {
+    this.carregando.set(true);
+    this.erro.set(null);
+
     this.projetoService.listar().subscribe({
-      next: (projetos) => {
-        this.projetos = projetos.sort(
-          (a, b) => new Date(b.dtCriacao).getTime() - new Date(a.dtCriacao).getTime()
+      next: (lista) => {
+        const ordenados = [...lista].sort(
+          (a, b) => new Date(b.dtCriacao).getTime() - new Date(a.dtCriacao).getTime(),
         );
-        this.cdr.detectChanges();
+        this.projetos.set(ordenados);
+        this.carregando.set(false);
       },
       error: (err) => {
         console.error('Erro ao carregar projetos:', err);
-        this.mensagemErro = 'Não foi possível carregar a lista de projetos.';
-      }
+        this.erro.set('Não foi possível carregar os projetos.');
+        this.carregando.set(false);
+      },
     });
   }
 
-  ordenar(sort: Sort): void {
-    const dados = [...this.projetos];
-    if (!sort.active || sort.direction === '') {
-      this.projetos = dados;
-      return;
-    }
-
-    this.projetos = dados.sort((a, b) => {
-      const valorA = (a as any)[sort.active];
-      const valorB = (b as any)[sort.active];
-      const direcao = sort.direction === 'asc' ? 1 : -1;
-
-      const aVazio = valorA === null || valorA === undefined || valorA === '';
-      const bVazio = valorB === null || valorB === undefined || valorB === '';
-
-      if (aVazio && bVazio) return 0;
-      if (aVazio) return 1;
-      if (bVazio) return -1;
-
-      if (valorA < valorB) return -1 * direcao;
-      if (valorA > valorB) return 1 * direcao;
-      return 0;
-    });
+  aoMudarFiltro(valor: string): void {
+    this.filtro.set(valor as FiltroStatus);
   }
 
   novoProjeto(): void {
@@ -92,66 +132,45 @@ export class ProjetoListComponent implements OnInit {
     if (!confirm('Deseja realmente excluir este projeto?')) return;
 
     this.projetoService.deletar(id).subscribe({
-      next: () => this.carregarProjetos(),
+      next: () => this.carregar(),
       error: (err) => {
         console.error('Erro ao excluir projeto:', err);
-        this.mensagemErro = 'Não foi possível excluir o projeto.';
-      }
+        this.erro.set('Não foi possível excluir o projeto.');
+      },
     });
   }
 
-  prioridade: OpcaoFiltro[] = [
-    { valor: TarefaPrioridade.Baixa, texto: 'Baixa' },
-    { valor: TarefaPrioridade.Media, texto: 'Média' },
-    { valor: TarefaPrioridade.Alta, texto: 'Alta' },
-    { valor: TarefaPrioridade.Critica, texto: 'Crítica' }
-  ];
+  labelStatus(status: ProjetoStatus): string {
+    return this.rotulosStatus[status] ?? '';
+  }
+
+  toneStatus(status: ProjetoStatus): CvTone {
+    return this.tonsStatus[status] ?? 'neutral';
+  }
 
   labelPrioridade(prioridade: TarefaPrioridade): string {
-    return this.prioridade.find(s => s.valor === prioridade)?.texto ?? '';
+    return this.rotulosPrioridade[prioridade] ?? '';
   }
 
-  segmento: OpcaoFiltro[] = [
-    { valor: TipoSegmento.Musica, texto: 'Música' },
-    { valor: TipoSegmento.Audiovisual, texto: 'Audiovisual' },
-    { valor: TipoSegmento.ArtesVisuais, texto: 'Artes Visuais' },
-    { valor: TipoSegmento.Literatura, texto: 'Literatura' },
-    { valor: TipoSegmento.PatrimonioCultural, texto: 'Patrimônio Cultural' },
-    { valor: TipoSegmento.Circo, texto: 'Circo' },
-    { valor: TipoSegmento.Danca, texto: 'Dança' },
-    { valor: TipoSegmento.Teatro, texto: 'Teatro' },
-    { valor: TipoSegmento.Esporte, texto: 'Esporte' },
-    { valor: TipoSegmento.Outro, texto: 'Outro' }
-  ];
+  tonePrioridade(prioridade: TarefaPrioridade): CvTone {
+    return this.tonsPrioridade[prioridade] ?? 'neutral';
+  }
 
   labelSegmento(segmento: TipoSegmento): string {
-    return this.segmento.find(s => s.valor === segmento)?.texto ?? '';
+    return this.rotulosSegmento[segmento] ?? '';
   }
 
-  statusList: OpcaoFiltro[] = [
-    { valor: ProjetoStatus.Incluido, texto: 'Ideia' },
-    { valor: ProjetoStatus.EmAvaliacao, texto: 'Em Avaliação' },
-    { valor: ProjetoStatus.Aprovado, texto: 'Aprovado' },
-    { valor: ProjetoStatus.EmAndamento, texto: 'Em Andamento' },
-    { valor: ProjetoStatus.PrestacaoContas, texto: 'Prestação de Contas' },
-    { valor: ProjetoStatus.Concluido, texto: 'Concluído' },
-    { valor: ProjetoStatus.Cancelado, texto: 'Cancelado' }
-  ];
-
-  labelStatus(status: ProjetoStatus): string {
-    return this.statusList.find(s => s.valor === status)?.texto ?? '';
+  private contarStatus(status: ProjetoStatus): number {
+    return this.projetos().filter((p) => p.status === status).length;
   }
-  
-  corStatus(status: ProjetoStatus): string {
-    switch (status) {
-      case ProjetoStatus.Incluido: return 'status-ideia';
-      case ProjetoStatus.EmAvaliacao: return 'status-planejado';
-      case ProjetoStatus.Aprovado: return 'status-aprovado';
-      case ProjetoStatus.EmAndamento: return 'status-emandamento';
-      case ProjetoStatus.PrestacaoContas: return 'status-prestacaocontas';
-      case ProjetoStatus.Concluido: return 'status-concluido';
-      case ProjetoStatus.Cancelado: return 'status-cancelado';
-      default: return 'status-padrao';
+
+  private correspondeAoFiltro(projeto: Projeto, filtro: FiltroStatus): boolean {
+    switch (filtro) {
+      case 'andamento': return projeto.status === ProjetoStatus.EmAndamento;
+      case 'avaliacao': return projeto.status === ProjetoStatus.EmAvaliacao;
+      case 'concluidos': return projeto.status === ProjetoStatus.Concluido;
+      case 'cancelados': return projeto.status === ProjetoStatus.Cancelado;
+      default: return true;
     }
   }
 }

@@ -1,0 +1,82 @@
+// Design tokens do Cultiva. Tema claro. Todos os componentes consomem estas variáveis.
+// Para trocar uma cor do sistema inteiro, altere apenas aqui.
+
+:root {
+  /* Marca */
+  --cv-brand: #1e5c38;            /* verde da logo (identidade) */
+  --cv-primary: #16a34a;          /* ação: botões principais, destaques */
+  --cv-primary-hover: #15803d;
+  --cv-primary-soft: #dcfce7;
+  --cv-teal: #0d9488;             /* gráficos */
+  --cv-teal-soft: #ccfbf1;
+
+  /* Superfícies */
+  --cv-bg: #f7f8fa;
+  --cv-surface: #ffffff;
+  --cv-surface-muted: #f3f4f6;
+  --cv-border: #e5e7eb;
+
+  /* Texto */
+  --cv-text: #111827;
+  --cv-text-muted: #6b7280;
+  --cv-text-subtle: #9ca3af;
+
+  /* Status */
+  --cv-success: #16a34a;
+  --cv-success-soft: #dcfce7;
+  --cv-success-text: #166534;
+
+  --cv-warning: #f59e0b;
+  --cv-warning-soft: #fef3c7;
+  --cv-warning-text: #92400e;
+
+  --cv-danger: #dc2626;
+  --cv-danger-soft: #fee2e2;
+  --cv-danger-text: #991b1b;
+
+  --cv-info: #2563eb;
+  --cv-info-soft: #dbeafe;
+  --cv-info-text: #1e40af;
+
+  --cv-neutral: #6b7280;
+  --cv-neutral-soft: #f3f4f6;
+  --cv-neutral-text: #374151;
+
+  --cv-purple: #9333ea;
+  --cv-purple-soft: #f3e8ff;
+  --cv-purple-text: #6b21a8;
+
+  /* Sidebar (escura) */
+  --cv-sidebar-bg: #0b0d10;
+  --cv-sidebar-hover: #161a20;
+  --cv-sidebar-active-bg: #132018;
+  --cv-sidebar-text: #9ca3af;
+  --cv-sidebar-text-strong: #f9fafb;
+  --cv-sidebar-active: #22c55e;
+
+  /* Espaçamento (escala de 4px) */
+  --cv-space-1: 4px;
+  --cv-space-2: 8px;
+  --cv-space-3: 12px;
+  --cv-space-4: 16px;
+  --cv-space-5: 24px;
+  --cv-space-6: 32px;
+
+  /* Raios */
+  --cv-radius-sm: 6px;
+  --cv-radius-md: 10px;
+  --cv-radius-lg: 14px;
+  --cv-radius-pill: 999px;
+
+  /* Sombras */
+  --cv-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --cv-shadow-md: 0 1px 3px rgba(16, 24, 40, 0.08), 0 1px 2px rgba(16, 24, 40, 0.04);
+
+  /* Tipografia */
+  --cv-font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Dimensões de layout */
+  --cv-sidebar-width: 240px;
+  --cv-sidebar-collapsed: 72px;
+  --cv-header-height: 64px;
+}
