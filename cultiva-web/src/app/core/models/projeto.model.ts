@@ -28,10 +28,36 @@ export enum TarefaPrioridade {
   Critica = 4
 }
 
+/** Função de um usuário dentro de um projeto (igual ao enum FuncaoNoProjeto da API). */
+export enum FuncaoNoProjeto {
+  Proprietario = 1,
+  Gestor = 2,
+  Colaborador = 3,
+  Visualizador = 4
+}
+
+export const NOMES_FUNCAO: Record<FuncaoNoProjeto, string> = {
+  [FuncaoNoProjeto.Proprietario]: 'Proprietário',
+  [FuncaoNoProjeto.Gestor]: 'Gestor',
+  [FuncaoNoProjeto.Colaborador]: 'Colaborador',
+  [FuncaoNoProjeto.Visualizador]: 'Visualizador'
+};
+
+// O que cada função pode fazer (mesmas regras do AcessoProjetoService da API;
+// a API é quem garante, aqui é só para mostrar ou esconder botões).
+export const podeEditarProjeto = (f?: FuncaoNoProjeto | null) =>
+  f === FuncaoNoProjeto.Proprietario || f === FuncaoNoProjeto.Gestor;
+export const podeGerenciarEquipe = podeEditarProjeto;
+export const podeExcluirProjeto = (f?: FuncaoNoProjeto | null) => f === FuncaoNoProjeto.Proprietario;
+export const podeEditarPostagens = (f?: FuncaoNoProjeto | null) =>
+  f === FuncaoNoProjeto.Proprietario || f === FuncaoNoProjeto.Gestor || f === FuncaoNoProjeto.Colaborador;
+export const podeExcluirPostagens = podeEditarProjeto;
+
 export interface ProjetoUsuario {
   usuarioId: string;
   usuarioNome?: string;
-  role: string;
+  usuarioEmail?: string;
+  role: FuncaoNoProjeto;
 }
 
 export interface ProjetoHistoricoStatus {
@@ -85,6 +111,8 @@ export interface Projeto {
   proprietarioNome?: string;
   dtCriacao: string;
   dtAtualizacao?: string;
+  /** Função do usuário logado neste projeto. */
+  minhaFuncao?: FuncaoNoProjeto | null;
   usuariosDoProjeto?: ProjetoUsuario[];
   historicoDoStatus?: ProjetoHistoricoStatus[];
 }

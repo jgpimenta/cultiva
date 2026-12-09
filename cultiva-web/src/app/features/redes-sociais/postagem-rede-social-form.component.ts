@@ -16,7 +16,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { PostagemRedeSocialService } from '../../core/services/postagem-rede-social.service';
 import { ProjetoService } from '../../core/services/projeto.service';
-import { Projeto } from '../../core/models/projeto.model';
+import { Projeto, podeEditarPostagens } from '../../core/models/projeto.model';
 import {
   RedeSocial,
   StatusPostagem,
@@ -91,7 +91,10 @@ export class PostagemRedeSocialFormComponent implements OnInit {
   ngOnInit(): void {
     this.projetoService.listar().subscribe({
       next: (projetos) => {
-        this.projetos = projetos;
+        // Só os projetos em que o usuário pode criar/editar postagens
+        // (mais o projeto atual da postagem, para o campo não ficar vazio na edição)
+        const projetoAtual = this.form.get('projetoId')?.value;
+        this.projetos = projetos.filter((p) => podeEditarPostagens(p.minhaFuncao) || p.id === projetoAtual);
         this.cdr.detectChanges();
       },
       error: (err) => console.error('Erro ao carregar projetos:', err)

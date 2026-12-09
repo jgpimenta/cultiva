@@ -846,6 +846,9 @@ namespace Cultiva.API.Migrations
                     b.Property<bool>("UsuarioGoogle")
                         .HasColumnType("bit");
 
+                    b.Property<int>("VersaoToken")
+                        .HasColumnType("int");
+
                     b.Property<string>("Whatsapp")
                         .HasColumnType("nvarchar(max)");
 

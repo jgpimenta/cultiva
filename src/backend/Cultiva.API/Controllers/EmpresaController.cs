@@ -13,6 +13,8 @@ namespace Cultiva.API.Controllers;
 /// o controller cuida apenas do mapeamento HTTP e tratamento de erros.
 /// </summary>
 [ApiController]
+// Cadastro de usuários e empresas: só o superadministrador
+[Authorize(Policy = "ApenasAdministrador")]
 [Route("[controller]")]
 public class EmpresaController : ControllerBase
 {

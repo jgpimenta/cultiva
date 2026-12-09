@@ -9,6 +9,8 @@ using System.Security.Claims;
 namespace Cultiva.API.Controllers;
 
 [ApiController]
+// Cadastro de usuários e empresas: só o superadministrador
+[Authorize(Policy = "ApenasAdministrador")]
 [Route("[controller]")]
 public class UsuarioController : ControllerBase
 {
@@ -121,7 +123,6 @@ public class UsuarioController : ControllerBase
     /// <param name="id">ID do usuário.</param>
     /// <returns>O usuário encontrado.</returns>
     [HttpGet("obter-usuario-por-id/{id}")]
-    [AllowAnonymous]
     [ProducesResponseType(typeof(AutenticacaoResponseDTO), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -145,7 +146,6 @@ public class UsuarioController : ControllerBase
     /// <param name="email">Email do usuário.</param>
     /// <returns>O usuário encontrado.</returns>
     [HttpGet("obter-usuario-por-email/{email}")]
-    [AllowAnonymous]
     [ProducesResponseType(typeof(AutenticacaoResponseDTO), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -169,7 +169,6 @@ public class UsuarioController : ControllerBase
     /// <param cpf="cpf">CPF do usuário.</param>
     /// <returns>O usuário encontrado.</returns>
     [HttpGet("obter-usuario-por-cpf/{cpf}")]
-    [AllowAnonymous]
     [ProducesResponseType(typeof(AutenticacaoResponseDTO), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -193,7 +192,6 @@ public class UsuarioController : ControllerBase
     /// <param cpf="cpf">CPF do usuário.</param>
     /// <returns>O usuário encontrado.</returns>
     [HttpGet("obter-usuario-por-nome/{nome}")]
-    [AllowAnonymous]
     [ProducesResponseType(typeof(AutenticacaoResponseDTO), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -261,7 +259,6 @@ public class UsuarioController : ControllerBase
     }
 
     [HttpPost("confirmar-email")]
-    [AllowAnonymous]
     [ProducesResponseType(typeof(AutenticacaoResponseDTO), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

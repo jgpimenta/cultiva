@@ -117,7 +117,10 @@ public class ProjetoService
     /// <returns>O projeto encontrado, ou null se não existir.</returns>
     public async Task<Projeto?> ObterProjetoPorIdAsync(Guid projetoId)
     {
-        return await _context.Projetos.FindAsync(projetoId);
+        return await _context.Projetos
+            .Include(p => p.Proprietario)
+            .Include(p => p.UsuariosDoProjeto).ThenInclude(pu => pu.Usuario)
+            .FirstOrDefaultAsync(p => p.Id == projetoId);
     }
 
     /// <summary>
@@ -202,9 +205,10 @@ public class ProjetoService
         string? titulo = null,
         ProjetoStatus? status = null,
         Guid? usuario = null,
-        Guid? empresa = null)
+        Guid? empresa = null,
+        IQueryable<Projeto>? projetosVisiveis = null)
     {
-        IQueryable<Projeto> query = _context.Projetos.AsQueryable();
+        IQueryable<Projeto> query = projetosVisiveis ?? _context.Projetos.AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(resumo))
         {
@@ -334,6 +338,47 @@ public class ProjetoService
         await _context.SaveChangesAsync();
 
         return projeto;
+    }
+
+    /// <summary>
+    /// Adiciona à equipe um usuário já cadastrado e ativo, buscando pelo e-mail.
+    /// Se ele já estiver na equipe, só atualiza a função.
+    /// </summary>
+    public async Task AdicionarUsuarioPorEmailAsync(Guid projetoId, string email, FuncaoNoProjeto funcao)
+    {
+        var emailNormalizado = AutenticacaoService.NormalizarEmail(email);
+
+        var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Email == emailNormalizado);
+        if (usuario == null)
+        {
+            throw new ArgumentException("Não há usuário ativo com este e-mail. Peça ao administrador para cadastrá-lo.");
+        }
+
+        var projeto = await _context.Projetos
+                                    .Include(p => p.UsuariosDoProjeto)
+                                    .FirstOrDefaultAsync(p => p.Id == projetoId);
+        if (projeto == null)
+        {
+            throw new ArgumentException($"Projeto com ID {projetoId} não encontrado.");
+        }
+
+        if (projeto.UsuarioId == usuario.Id)
+        {
+            throw new ArgumentException("Este usuário é o proprietário do projeto.");
+        }
+
+        var existente = projeto.UsuariosDoProjeto.FirstOrDefault(pu => pu.UsuarioId == usuario.Id);
+        if (existente != null)
+        {
+            existente.Role = funcao;
+        }
+        else
+        {
+            projeto.AdicionarUsuario(usuario.Id, funcao);
+        }
+
+        projeto.DtAtualizacao = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
     }
 
     /// <summary>

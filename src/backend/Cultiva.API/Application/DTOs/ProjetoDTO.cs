@@ -54,6 +54,8 @@ public class ProjetoResponseDTO
     public string? ProprietarioNome { get; set; }
     public DateTime DtCriacao { get; set; }
     public DateTime? DtAtualizacao { get; set; }
+    /// <summary>Função do usuário logado neste projeto (o front usa para mostrar ou esconder ações).</summary>
+    public FuncaoNoProjeto? MinhaFuncao { get; set; }
     public ICollection<ProjetoUsuarioDTO>? UsuariosDoProjeto { get; set; }
     public ICollection<ProjetoHistoricoStatusDTO>? HistoricoDoStatus { get; set; }
 }
@@ -62,6 +64,7 @@ public class ProjetoUsuarioDTO
 {
     public Guid UsuarioId { get; set; }
     public string? UsuarioNome { get; set; }
+    public string? UsuarioEmail { get; set; }
     public FuncaoNoProjeto Role { get; set; }
 }
 
@@ -86,6 +89,14 @@ public class AdicionarUsuarioProjetoDTO
     [Required(ErrorMessage = "O ID do usuário é obrigatório.")]
     public Guid UsuarioId { get; set; }
     public FuncaoNoProjeto Funcao { get; set; } // Opcional para remoção, obrigatório para adição
+}
+
+public class AdicionarUsuarioPorEmailDTO
+{
+    [Required(ErrorMessage = "O e-mail do usuário é obrigatório.")]
+    [EmailAddress(ErrorMessage = "E-mail inválido.")]
+    public string Email { get; set; } = string.Empty;
+    public FuncaoNoProjeto Funcao { get; set; } = FuncaoNoProjeto.Colaborador;
 }
 
 public class AdicionarDocumentoRequestDTO

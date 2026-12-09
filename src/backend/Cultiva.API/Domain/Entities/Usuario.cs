@@ -29,6 +29,13 @@ public class Usuario : BaseEntity
     public Genero? Genero { get; set; }
     public Guid? EmpresaId { get; set; }
 
+    /// <summary>
+    /// Versão atual dos tokens do usuário. Vai dentro do JWT (claim "ver") e é conferida
+    /// a cada requisição: ao sair, desativar o usuário ou mudar o perfil, ela aumenta e
+    /// todos os tokens emitidos antes deixam de valer.
+    /// </summary>
+    public int VersaoToken { get; set; }
+
     // Navegação
     public Empresa? Empresa { get; set; }
     public ICollection<ProjetoUsuario> ProjetoUsuarios { get; set; } = new List<ProjetoUsuario>();
@@ -78,6 +85,14 @@ public class Usuario : BaseEntity
     {
         TipoUsuario = tipo;
     }
+
+    /// <summary>Invalida todos os tokens já emitidos para este usuário.</summary>
+    public void InvalidarTokens()
+    {
+        VersaoToken++;
+    }
+
+    public bool EhAdministrador => TipoUsuario == Enums.TipoUsuario.Administrador;
 
     public void AdicionarProjeto(ProjetoUsuario projetoUsuario)
     {

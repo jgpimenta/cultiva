@@ -1,0 +1,126 @@
+<app-page-header
+  title="Usuários"
+  subtitle="Só quem está cadastrado aqui consegue entrar no Cultiva com a conta Google.">
+  <button mat-flat-button color="primary" type="button" (click)="abrirFormulario()">
+    <mat-icon>person_add</mat-icon>
+    Novo usuário
+  </button>
+</app-page-header>
+
+@if (erro(); as mensagem) {
+  <app-alert tone="danger" [message]="mensagem" />
+}
+@if (sucesso(); as mensagem) {
+  <app-alert tone="success" [message]="mensagem" />
+}
+
+@if (formularioAberto()) {
+  <form class="cv-card novo" [formGroup]="novo" (ngSubmit)="cadastrar()">
+    <h2>Novo usuário</h2>
+    <div class="novo__campos">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Nome</mat-label>
+        <input matInput formControlName="nome" maxlength="200" />
+        @if (novo.controls.nome.hasError('required') && novo.controls.nome.touched) {
+          <mat-error>Informe o nome</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>E-mail da conta Google</mat-label>
+        <mat-icon matPrefix>mail</mat-icon>
+        <input matInput type="email" formControlName="email" placeholder="nome@gmail.com" />
+        @if (novo.controls.email.invalid && novo.controls.email.touched) {
+          <mat-error>Informe um e-mail válido</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-slide-toggle formControlName="administrador">Superadministrador</mat-slide-toggle>
+    </div>
+    <p class="dica">
+      Usuários comuns só enxergam os projetos que criarem ou em que forem adicionados.
+      O superadministrador vê e gerencia tudo.
+    </p>
+    <div class="novo__botoes">
+      <button mat-stroked-button type="button" (click)="formularioAberto.set(false)">Cancelar</button>
+      <button mat-flat-button color="primary" type="submit" [disabled]="salvando()">
+        <mat-icon>check</mat-icon> Cadastrar
+      </button>
+    </div>
+  </form>
+}
+
+<section class="cv-card lista">
+  <header class="lista__topo">
+    <span class="lista__total">{{ totalAtivos() }} ativos de {{ usuarios().length }}</span>
+    <label class="lista__busca">
+      <mat-icon>search</mat-icon>
+      <input type="search" placeholder="Buscar por nome ou e-mail" [value]="busca()" (input)="busca.set($any($event.target).value)" />
+    </label>
+  </header>
+
+  @if (carregando()) {
+    <div class="lista__carregando"><mat-spinner diameter="32" /></div>
+  } @else {
+    <ul>
+      @for (u of filtrados(); track u.id) {
+        <li [class.inativo]="!u.ativo">
+          @if (u.avatarUrl) {
+            <img class="avatar" [src]="u.avatarUrl" alt="" referrerpolicy="no-referrer" />
+          } @else {
+            <span class="avatar">{{ iniciais(u.nome) }}</span>
+          }
+
+          @if (editandoId() === u.id) {
+            <form class="edicao" [formGroup]="edicao" (ngSubmit)="salvarEdicao(u)">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Nome</mat-label>
+                <input matInput formControlName="nome" maxlength="200" />
+              </mat-form-field>
+              <mat-slide-toggle formControlName="administrador">Superadministrador</mat-slide-toggle>
+              <span class="edicao__botoes">
+                <button mat-stroked-button type="button" (click)="cancelarEdicao()">Cancelar</button>
+                <button mat-flat-button color="primary" type="submit" [disabled]="salvando()">Salvar</button>
+              </span>
+            </form>
+          } @else {
+            <div class="dados">
+              <strong>{{ u.nome }} @if (ehEu(u)) { <em>(você)</em> }</strong>
+              <span>{{ u.email }}</span>
+            </div>
+
+            <div class="chips">
+              @if (u.administrador) {
+                <app-status-chip label="Superadministrador" tone="purple" />
+              } @else {
+                <app-status-chip label="Usuário" tone="info" />
+              }
+              @if (!u.ativo) {
+                <app-status-chip label="Desativado" tone="danger" />
+              } @else if (!u.jaEntrou) {
+                <app-status-chip label="Aguardando 1º acesso" tone="warning" />
+              } @else {
+                <app-status-chip label="Ativo" tone="success" />
+              }
+            </div>
+
+            <div class="acoes">
+              <button mat-icon-button type="button" matTooltip="Editar" (click)="editar(u)">
+                <mat-icon>edit</mat-icon>
+              </button>
+              @if (!ehEu(u)) {
+                <button mat-icon-button type="button"
+                        [matTooltip]="u.ativo ? 'Desativar acesso' : 'Reativar acesso'"
+                        (click)="alternarAtivo(u)">
+                  <mat-icon>{{ u.ativo ? 'block' : 'restart_alt' }}</mat-icon>
+                </button>
+              }
+            </div>
+          }
+        </li>
+      } @empty {
+        <li class="vazio">Nenhum usuário encontrado.</li>
+      }
+    </ul>
+  }
+</section>

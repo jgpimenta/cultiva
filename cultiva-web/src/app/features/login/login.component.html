@@ -4,6 +4,10 @@
 
     <p class="chamada">Entre com sua conta Google para continuar.</p>
 
+    @if (mensagemAviso(); as aviso) {
+      <app-alert tone="info" [message]="aviso" />
+    }
+
     @if (mensagemErro(); as mensagem) {
       <app-alert tone="danger" [message]="mensagem" />
     }

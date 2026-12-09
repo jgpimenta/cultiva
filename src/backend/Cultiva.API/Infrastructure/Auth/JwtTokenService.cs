@@ -15,7 +15,14 @@ public class JwtTokenService
         _configuration = configuration;
     }
 
-    public string GerarToken(Guid usuarioId, string email, string nome, string whatsapp, TipoUsuario tipoUsuario)
+    /// <summary>Nome do claim com a versão do token (ver <see cref="Domain.Entities.Usuario.VersaoToken"/>).</summary>
+    public const string ClaimVersaoToken = "ver";
+
+    public string GerarToken(Domain.Entities.Usuario usuario)
+        => GerarToken(usuario.Id, usuario.Email, usuario.Nome, usuario.Whatsapp ?? string.Empty,
+                      usuario.TipoUsuario ?? TipoUsuario.Colaborador, usuario.VersaoToken);
+
+    public string GerarToken(Guid usuarioId, string email, string nome, string whatsapp, TipoUsuario tipoUsuario, int versaoToken)
     {
         var secretKey = _configuration["Jwt:SecretKey"] ?? throw new InvalidOperationException("Jwt:SecretKey não configurada.");
 
@@ -35,6 +42,7 @@ public class JwtTokenService
             new(JwtRegisteredClaimNames.PhoneNumber, whatsapp ?? string.Empty),
             // ClaimTypes.Role é o claim que o [Authorize(Roles = "...")] lê
             new(ClaimTypes.Role, tipoUsuario.ToString()),
+            new(ClaimVersaoToken, versaoToken.ToString(), ClaimValueTypes.Integer32),
             // Jti é um ID único para o token — útil para revogação futura
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new(JwtRegisteredClaimNames.Exp, JwtRegisteredClaimNames.Exp, new DateTimeOffset(expiracao).ToUnixTimeSeconds().ToString()),

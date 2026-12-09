@@ -105,10 +105,18 @@ public class PostagemRedeSocialService
         StatusPostagem? status = null,
         FormatoPostagem? formatoDaPostagem = null,
         DateTime? dtInicio = null,
-        DateTime? dtFim = null)
+        DateTime? dtFim = null,
+        IQueryable<Guid>? projetosVisiveisIds = null)
     {
         IQueryable<PostagemRedeSocial> query = _context.PostagensRedeSocial
             .Include(p => p.Projeto);
+
+        // Usuário comum: só postagens dos projetos que ele enxerga.
+        // (null = administrador, que vê todas, inclusive as sem projeto)
+        if (projetosVisiveisIds != null)
+        {
+            query = query.Where(p => p.ProjetoId.HasValue && projetosVisiveisIds.Contains(p.ProjetoId.Value));
+        }
 
         if (projetoId.HasValue)
         {

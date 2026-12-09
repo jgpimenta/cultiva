@@ -9,6 +9,8 @@ interface ItemMenu {
   rota: string;
   /** false = ainda não existe a tela; aparece no menu como "em breve" e não navega. */
   disponivel: boolean;
+  /** Só aparece para o superadministrador. */
+  somenteAdministrador?: boolean;
 }
 
 @Component({
@@ -28,7 +30,7 @@ interface ItemMenu {
         <nav class="menu">
           <span class="grupo">Módulos</span>
 
-          @for (item of menu; track item.rota) {
+          @for (item of menuVisivel; track item.rota) {
             @if (item.disponivel) {
               <a class="item" [routerLink]="item.rota" routerLinkActive="ativo" [title]="item.nome" (click)="fecharMenu()">
                 <mat-icon>{{ item.icone }}</mat-icon>
@@ -68,7 +70,7 @@ interface ItemMenu {
           <button type="button" class="icone" title="Notificações">
             <mat-icon>notifications</mat-icon>
           </button>
-          <span class="avatar" title="Usuário">CV</span>
+          <span class="avatar" [title]="usuario?.nome + ' · ' + usuario?.email">{{ iniciais }}</span>
         </header>
 
         <main class="area">
@@ -339,6 +341,7 @@ export class ShellComponent {
     { nome: 'Redes Sociais', icone: 'share', rota: '/redes-sociais', disponivel: true },
     { nome: 'Gestão de Viagens', icone: 'flight', rota: '/viagens', disponivel: false },
     { nome: 'Comparativo', icone: 'compare_arrows', rota: '/viagens/comparativo', disponivel: false },
+    { nome: 'Usuários', icone: 'manage_accounts', rota: '/usuarios', disponivel: true, somenteAdministrador: true },
   ];
 
   alternarMenu(): void {
@@ -353,8 +356,29 @@ export class ShellComponent {
     this.menuAberto.set(false);
   }
 
+  readonly usuario = this.auth.usuarioLogado();
+
+  /** Itens do menu que este usuário enxerga (Usuários só para o superadministrador). */
+  readonly menuVisivel = this.menu.filter((item) => !item.somenteAdministrador || this.usuario?.administrador);
+
+  /** Iniciais do nome para o avatar do topo (ex.: "Jaime Pimenta" → "JP"). */
+  readonly iniciais = (this.usuario?.nome || this.usuario?.email || '?')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((parte) => parte[0].toUpperCase())
+    .join('');
+
+  saindo = false;
+
+  /** Logoff completo: encerra no servidor e no navegador, depois volta ao login. */
   sair(): void {
-    this.auth.logout();
-    this.router.navigate(['/login']);
+    if (this.saindo) {
+      return;
+    }
+    this.saindo = true;
+    this.auth.logout().subscribe({
+      complete: () => this.router.navigate(['/login']),
+    });
   }
 }

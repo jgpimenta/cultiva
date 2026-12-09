@@ -1,7 +1,9 @@
 ﻿using Cultiva.API.Application.DTOs.RedesSociais;
+using Cultiva.API.Application.Services;
 using Cultiva.API.Application.Services.RedesSociais;
 using Cultiva.API.Domain.Entities.RedesSociais;
 using Cultiva.API.Domain.Enums;
+using Cultiva.API.Infrastructure.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -9,19 +11,49 @@ using System.Security.Claims;
 namespace Cultiva.API.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("[controller]")]
 public class PostagemRedeSocialController : ControllerBase
 {
     private readonly PostagemRedeSocialService _postagemService;
+    private readonly AcessoProjetoService _acesso;
     private readonly ILogger<PostagemRedeSocialController> _logger;
 
     public PostagemRedeSocialController(
         PostagemRedeSocialService postagemService,
+        AcessoProjetoService acesso,
         ILogger<PostagemRedeSocialController> logger)
     {
         _postagemService = postagemService;
+        _acesso = acesso;
         _logger = logger;
     }
+
+    private const string MensagemSemPermissao = "Você não tem permissão para esta ação nas postagens deste projeto.";
+
+    /// <summary>
+    /// Função do usuário logado no projeto da postagem. Postagem sem projeto:
+    /// só o administrador tem acesso.
+    /// </summary>
+    private async Task<FuncaoNoProjeto?> FuncaoNoProjetoAsync(Guid? projetoId)
+    {
+        if (User.EhAdministrador())
+        {
+            return FuncaoNoProjeto.Proprietario;
+        }
+
+        if (!projetoId.HasValue)
+        {
+            return null;
+        }
+
+        return await _acesso.ObterFuncaoAsync(projetoId.Value, User.ObterUsuarioId(), false);
+    }
+
+    private IActionResult SemAcesso(FuncaoNoProjeto? funcao, string naoEncontrado)
+        => funcao is null
+            ? NotFound(new { message = naoEncontrado })
+            : StatusCode(StatusCodes.Status403Forbidden, new { message = MensagemSemPermissao });
 
     [Authorize]
     [HttpPost("nova-postagem")]
@@ -36,6 +68,17 @@ public class PostagemRedeSocialController : ControllerBase
             if (usuarioAtualId == Guid.Empty)
             {
                 return Unauthorized(new { message = "Usuário não autenticado." });
+            }
+
+            if (dto.ProjetoId == Guid.Empty && !User.EhAdministrador())
+            {
+                return BadRequest(new { message = "Selecione um projeto para a postagem." });
+            }
+
+            var funcao = await FuncaoNoProjetoAsync(dto.ProjetoId);
+            if (!AcessoProjetoService.PodeEditarPostagens(funcao))
+            {
+                return SemAcesso(funcao, "Projeto não encontrado.");
             }
 
             var novaPostagem = new PostagemRedeSocial
@@ -87,6 +130,23 @@ public class PostagemRedeSocialController : ControllerBase
             {
                 return Unauthorized(new { message = "Usuário não autenticado." });
             }
+            // Precisa poder editar postagens no projeto atual e no projeto de destino
+            var existente = await _postagemService.ObterPostagemPorIdAsync(id);
+            var funcaoAtual = existente is null ? null : await FuncaoNoProjetoAsync(existente.ProjetoId);
+            if (existente is null || !AcessoProjetoService.PodeEditarPostagens(funcaoAtual))
+            {
+                return SemAcesso(funcaoAtual, $"Postagem com ID {id} não encontrada.");
+            }
+
+            if (dto.ProjetoId != existente.ProjetoId)
+            {
+                var funcaoDestino = await FuncaoNoProjetoAsync(dto.ProjetoId);
+                if (!AcessoProjetoService.PodeEditarPostagens(funcaoDestino))
+                {
+                    return SemAcesso(funcaoDestino, "Projeto de destino não encontrado.");
+                }
+            }
+
             var postagem = new PostagemRedeSocial
             {
                 RedeSocial = dto.RedeSocial,
@@ -129,6 +189,10 @@ public class PostagemRedeSocialController : ControllerBase
     public async Task<IActionResult> ObterPostagemPorId(Guid id)
     {
         var postagem = await _postagemService.ObterPostagemPorIdAsync(id);
+        if (postagem != null && !AcessoProjetoService.PodeVer(await FuncaoNoProjetoAsync(postagem.ProjetoId)))
+        {
+            postagem = null;
+        }
         if (postagem == null)
         {
             return NotFound(new { message = $"Postagem com ID {id} não encontrada." });
@@ -146,7 +210,11 @@ public class PostagemRedeSocialController : ControllerBase
         [FromQuery] DateTime? dtInicio,
         [FromQuery] DateTime? dtFim)
     {
-        var postagens = await _postagemService.PesquisarPostagensAsync(projetoId, redeSocial, status, formatoDaPostagem, dtInicio, dtFim);
+        IQueryable<Guid>? visiveis = User.EhAdministrador()
+            ? null
+            : _acesso.ProjetosVisiveis(User.ObterUsuarioId(), false).Select(p => p.Id);
+
+        var postagens = await _postagemService.PesquisarPostagensAsync(projetoId, redeSocial, status, formatoDaPostagem, dtInicio, dtFim, visiveis);
 
         var resposta = postagens.Select(MapToDTO).ToList();
         return Ok(resposta);
@@ -157,6 +225,13 @@ public class PostagemRedeSocialController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> AlterarStatusPostagem(Guid id, [FromBody] StatusPostagem novoStatus)
     {
+        var existente = await _postagemService.ObterPostagemPorIdAsync(id);
+        var funcao = existente is null ? null : await FuncaoNoProjetoAsync(existente.ProjetoId);
+        if (existente is null || !AcessoProjetoService.PodeEditarPostagens(funcao))
+        {
+            return SemAcesso(funcao, $"Postagem com ID {id} não encontrada.");
+        }
+
         try
         {
             await _postagemService.AlterarStatusPostagemAsync(id, novoStatus);
@@ -173,6 +248,13 @@ public class PostagemRedeSocialController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeletarPostagem(Guid id)
     {
+        var existente = await _postagemService.ObterPostagemPorIdAsync(id);
+        var funcao = existente is null ? null : await FuncaoNoProjetoAsync(existente.ProjetoId);
+        if (existente is null || !AcessoProjetoService.PodeExcluirPostagens(funcao))
+        {
+            return SemAcesso(funcao, $"Postagem com ID {id} não encontrada.");
+        }
+
         try
         {
             await _postagemService.DeletarPostagemAsync(id);

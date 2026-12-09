@@ -63,13 +63,39 @@ builder.Services.AddAuthentication(options =>
                 "Falha na validação do JWT: {Erro}", context.Exception.Message);
             return Task.CompletedTask;
         },
-        OnTokenValidated = context =>
+        // Além da assinatura e da validade, confere no banco se o usuário continua ativo
+        // e se o token é da versão atual. Ao sair (logout), ao ser desativado ou ao mudar
+        // de perfil, a versão do usuário aumenta e os tokens antigos são recusados.
+        OnTokenValidated = async context =>
         {
             var logger = context.HttpContext.RequestServices
                 .GetRequiredService<ILogger<Program>>();
-            var email = context.Principal?.FindFirst("email")?.Value ?? "desconhecido";
-            logger.LogDebug("Token validado para: {Email}", email);
-            return Task.CompletedTask;
+            var db = context.HttpContext.RequestServices
+                .GetRequiredService<CultivaDbContext>();
+
+            var principal = context.Principal;
+            var idTexto = principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                       ?? principal?.FindFirst("sub")?.Value;
+            var versaoTexto = principal?.FindFirst(JwtTokenService.ClaimVersaoToken)?.Value;
+
+            if (!Guid.TryParse(idTexto, out var usuarioId) || !int.TryParse(versaoTexto, out var versao))
+            {
+                context.Fail("Token sem identificação ou versão.");
+                return;
+            }
+
+            var usuario = await db.Usuarios
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .Where(u => u.Id == usuarioId)
+                .Select(u => new { u.Ativo, u.VersaoToken })
+                .FirstOrDefaultAsync();
+
+            if (usuario is null || !usuario.Ativo || usuario.VersaoToken != versao)
+            {
+                logger.LogInformation("Token recusado (sessão encerrada ou usuário desativado): {UsuarioId}", usuarioId);
+                context.Fail("Sessão encerrada.");
+            }
         }
     };
 });
@@ -91,6 +117,8 @@ builder.Services.AddScoped<JwtTokenService>();
 builder.Services.AddScoped<AutenticacaoService>();
 builder.Services.AddScoped<EmpresaService>();
 builder.Services.AddScoped<ProjetoService>();
+builder.Services.AddScoped<AcessoProjetoService>();
+builder.Services.AddScoped<GestaoUsuarioService>();
 builder.Services.AddScoped<UsuarioService>();
 builder.Services.AddScoped<PostagemRedeSocialService>();
 builder.Services.AddScoped<ViagemService>();

@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { autenticacaoGuard } from './core/guards/autenticacao.guard';
+import { administradorGuard } from './core/guards/administrador.guard';
 
 export const routes: Routes = [
   {
@@ -20,6 +21,13 @@ export const routes: Routes = [
         path: 'redes-sociais',
         loadChildren: () =>
           import('./features/redes-sociais/redes-sociais.routes').then((m) => m.REDES_SOCIAIS_ROUTES),
+      },
+      {
+        // Cadastro de quem pode entrar no Cultiva: só o superadministrador
+        path: 'usuarios',
+        canActivate: [administradorGuard],
+        loadComponent: () =>
+          import('./features/usuarios/usuarios.component').then((m) => m.UsuariosComponent),
       },
       {
         path: 'dashboard',

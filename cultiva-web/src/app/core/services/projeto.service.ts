@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Projeto, ProjetoRequest, ProjetoStatus, TipoSegmento } from '../models/projeto.model';
+import { FuncaoNoProjeto, Projeto, ProjetoRequest, ProjetoStatus, TipoSegmento } from '../models/projeto.model';
 
 @Injectable({
   providedIn: 'root'
@@ -59,6 +59,15 @@ export class ProjetoService {
       novoStatus,
       observacao
     });
+  }
+
+  /** Adiciona à equipe um usuário já cadastrado, pelo e-mail. */
+  adicionarMembro(projetoId: string, email: string, funcao: FuncaoNoProjeto): Observable<Projeto> {
+    return this.http.post<Projeto>(`${this.baseUrl}/equipe/${projetoId}`, { email, funcao });
+  }
+
+  removerMembro(projetoId: string, usuarioId: string): Observable<Projeto> {
+    return this.http.delete<Projeto>(`${this.baseUrl}/usuarios/${projetoId}/${usuarioId}`);
   }
 
   listar(): Observable<Projeto[]> {

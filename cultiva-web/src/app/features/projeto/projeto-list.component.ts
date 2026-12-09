@@ -4,7 +4,16 @@ import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ProjetoService } from '../../core/services/projeto.service';
-import { Projeto, ProjetoStatus, TarefaPrioridade, TipoSegmento } from '../../core/models/projeto.model';
+import {
+  FuncaoNoProjeto,
+  NOMES_FUNCAO,
+  Projeto,
+  ProjetoStatus,
+  TarefaPrioridade,
+  TipoSegmento,
+  podeEditarProjeto,
+  podeExcluirProjeto,
+} from '../../core/models/projeto.model';
 import { CV_UI, CvOpcao, CvTone } from '../../shared/ui/cv-ui';
 
 type FiltroStatus = 'todos' | 'andamento' | 'avaliacao' | 'concluidos' | 'cancelados';
@@ -122,6 +131,20 @@ export class ProjetoListComponent implements OnInit {
 
   novoProjeto(): void {
     this.router.navigate(['/projetos/novo']);
+  }
+
+  readonly funcaoProprietario = FuncaoNoProjeto.Proprietario;
+
+  podeEditar(projeto: Projeto): boolean {
+    return podeEditarProjeto(projeto.minhaFuncao);
+  }
+
+  podeExcluir(projeto: Projeto): boolean {
+    return podeExcluirProjeto(projeto.minhaFuncao);
+  }
+
+  nomeFuncao(funcao: FuncaoNoProjeto): string {
+    return NOMES_FUNCAO[funcao];
   }
 
   editarProjeto(id: string): void {

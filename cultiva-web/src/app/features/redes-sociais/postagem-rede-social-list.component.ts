@@ -15,7 +15,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { PostagemRedeSocialService } from '../../core/services/postagem-rede-social.service';
 import { ProjetoService } from '../../core/services/projeto.service';
-import { Projeto } from '../../core/models/projeto.model';
+import { FuncaoNoProjeto, Projeto, podeEditarPostagens, podeExcluirPostagens } from '../../core/models/projeto.model';
 import {
   PostagemRedeSocial,
   RedeSocial,
@@ -82,6 +82,21 @@ export class PostagemRedeSocialListComponent implements OnInit {
   postagens: PostagemRedeSocial[] = [];
   projetos: Projeto[] = [];
   mapaProjetos = new Map<string, string>();
+  /** Função do usuário em cada projeto, para mostrar só as ações permitidas. */
+  mapaFuncoes = new Map<string, FuncaoNoProjeto | null>();
+
+  /** Pode criar postagem se puder editar postagens em pelo menos um projeto. */
+  get podeCriarPostagem(): boolean {
+    return [...this.mapaFuncoes.values()].some((f) => podeEditarPostagens(f));
+  }
+
+  podeEditar(p: PostagemRedeSocial): boolean {
+    return podeEditarPostagens(this.mapaFuncoes.get(p.projetoId));
+  }
+
+  podeExcluir(p: PostagemRedeSocial): boolean {
+    return podeExcluirPostagens(this.mapaFuncoes.get(p.projetoId));
+  }
   colunasExibidas: string[] = [
     'dtCriacao',
     'dtPublicacao',
@@ -173,6 +188,7 @@ export class PostagemRedeSocialListComponent implements OnInit {
     this.projetoService.listar().subscribe({
       next: (projetos) => {
         this.mapaProjetos = new Map(projetos.map(p => [p.id, p.titulo]));
+        this.mapaFuncoes = new Map(projetos.map(p => [p.id, p.minhaFuncao ?? null]));
         this.projetos = projetos;
         this.cdr.detectChanges();
       },

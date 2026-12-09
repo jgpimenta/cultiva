@@ -1,8 +1,8 @@
 ﻿using Cultiva.API.Application.DTOs;
 using Cultiva.API.Application.Services;
+using Cultiva.API.Infrastructure.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.IdentityModel.Tokens;
 
 namespace Cultiva.API.Controllers;
 
@@ -19,54 +19,51 @@ public class AutenticacaoController : ControllerBase
         _logger = logger;
     }
 
+    /// <summary>
+    /// Cadastra um usuário com e-mail e senha. Só o administrador pode cadastrar usuários.
+    /// </summary>
     [HttpPost("cadastro/usuario")]
-    [AllowAnonymous]
-    [ProducesResponseType(typeof(AutenticacaoResponseDTO), StatusCodes.Status200OK)]
+    [Authorize(Policy = "ApenasAdministrador")]
+    [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> NovoUsuario([FromBody] AutenticacaoRequestDTO request)
     {
-        _logger.LogInformation("Criação de novo usuário (não-google): {Email}", request.Email);
-
-        var authResponse = await _autenticacaoService.NovoUsuarioAsync(request.Nome, request.CPF, request.Email, request.WhatsApp, request.Password);
-
-        if (authResponse == null)
+        try
         {
-            // Isso pode ser um e-mail já existente ou outra falha de registro
-            return BadRequest("Não foi possível registrar o usuário. O e-mail pode já estar em uso.");
+            var id = await _autenticacaoService.NovoUsuarioAsync(request.Nome, request.CPF, request.Email, request.WhatsApp, request.Password);
+            return StatusCode(StatusCodes.Status201Created, new { id });
         }
-
-        return Ok(authResponse);
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { mensagem = ex.Message });
+        }
     }
 
     [HttpPost("login/usuario")]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(AutenticacaoResponseDTO), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> LoginUsuario([FromBody] AutenticacaoRequestDTO request)
     {
-        _logger.LogInformation("Tentativa de login de novo usuário com email externo: {Email}", request.Email);
-
-        var authResponse = await _autenticacaoService.LoginUsuarioAsync(request.CPF, request.Email, request.Password);
-
-        if (authResponse == null)
+        try
         {
-            // Isso pode ser um e-mail já existente ou outra falha de registro
-            return BadRequest("Não foi possível fazer o login do usuário. O e-mail pode já estar em uso.");
+            var token = await _autenticacaoService.LoginUsuarioAsync(request.CPF, request.Email, request.Password);
+            return Ok(token);
         }
-
-        return Ok(authResponse);
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { mensagem = ex.Message });
+        }
     }
 
     /// <summary>
     /// Realiza login com um token ID do Google e retorna um JWT do Cultiva.
-    /// Para obter um token de teste, use o Google OAuth2 Playground em
-    /// developers.google.com/oauthplayground com seu Client ID configurado.
+    /// Só entra quem já está cadastrado e ativo na base de usuários.
     /// </summary>
     [HttpPost("cadastro/google")]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(AutenticacaoResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> UsuarioGoogle([FromBody] GoogleLoginRequestDTO request)
@@ -76,8 +73,8 @@ public class AutenticacaoController : ControllerBase
 
         try
         {
-            var resultado = await _autenticacaoService.LoginGoogleAsync(request.GoogleIdToken);
-            return Ok(resultado);
+            var token = await _autenticacaoService.LoginGoogleAsync(request.GoogleIdToken);
+            return Ok(token);
         }
         catch (UnauthorizedAccessException ex)
         {
@@ -86,13 +83,24 @@ public class AutenticacaoController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Erro inesperado no login com Google.");
-            return StatusCode(500, new { mensagem = ex.InnerException.Message });
+            return StatusCode(500, new { mensagem = "Erro inesperado ao entrar. Tente novamente." });
         }
     }
 
     /// <summary>
+    /// Logoff completo: invalida no servidor todos os tokens do usuário logado.
+    /// </summary>
+    [HttpPost("logout")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Logout()
+    {
+        await _autenticacaoService.LogoutAsync(User.ObterUsuarioId());
+        return NoContent();
+    }
+
+    /// <summary>
     /// Retorna os dados do usuário autenticado extraídos do JWT.
-    /// Use este endpoint para verificar se o token está válido e funcional.
     /// </summary>
     [HttpGet("ver-perfil")]
     [Authorize]
@@ -100,33 +108,15 @@ public class AutenticacaoController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public IActionResult ObterPerfil()
     {
-        // Demonstra como extrair claims do token em qualquer controller
-        var usuarioId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
-                     ?? User.FindFirst("sub")?.Value;
-        var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value
-                 ?? User.FindFirst("email")?.Value;
-        var nome = User.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value
-                ?? User.FindFirst("name")?.Value;
-        var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
-        var whatsapp = User.FindFirst(System.Security.Claims.ClaimTypes.MobilePhone)?.Value
-        ?? User.FindFirst("phonenumber")?.Value;
-
         return Ok(new
         {
-            usuarioId,
-            email,
-            nome,
-            role,
-            whatsapp,
+            usuarioId = User.ObterUsuarioId(),
+            email = User.ObterEmail(),
+            nome = User.ObterNome(),
+            role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value,
+            whatsapp = User.ObterWhatsApp(),
+            administrador = User.EhAdministrador(),
             tokenValido = true
         });
     }
-
-    [HttpGet("apenas-admin")]
-    //[Authorize(Roles = "Administrador")]
-    private IActionResult ApenasAdmin()
-    {
-        return Ok(new { mensagem = "Você é administrador!" });
-    }
-
 }

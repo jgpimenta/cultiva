@@ -1,9 +1,16 @@
+<div class="projeto-pagina" [class.com-equipe]="modoEdicao">
 <form [formGroup]="form" (ngSubmit)="salvar()" class="cv-form">
   <header class="cv-form__topo">
     <span class="cv-form__icone"><mat-icon>folder</mat-icon></span>
     <div>
-      <h2>{{ modoEdicao ? 'Editar projeto' : 'Novo projeto' }}</h2>
-      <p>Cadastre os dados, o cronograma e o detalhamento do projeto cultural.</p>
+      <h2>{{ !modoEdicao ? 'Novo projeto' : podeEditar ? 'Editar projeto' : 'Detalhes do projeto' }}</h2>
+      <p>
+        @if (modoEdicao && !podeEditar) {
+          Você é {{ minhaFuncao ? nomesFuncao[minhaFuncao].toLowerCase() : 'membro' }} deste projeto e tem acesso só de leitura.
+        } @else {
+          Cadastre os dados, o cronograma e o detalhamento do projeto cultural.
+        }
+      </p>
     </div>
   </header>
 
@@ -130,10 +137,81 @@
 
   <footer class="cv-form__rodape">
     <div class="cv-form__botoes">
-      <button mat-stroked-button type="button" (click)="cancelar()">Cancelar</button>
-      <button mat-flat-button color="primary" type="submit">
-        <mat-icon>check</mat-icon> Salvar
-      </button>
+      @if (podeEditar) {
+        <button mat-stroked-button type="button" (click)="cancelar()">Cancelar</button>
+        <button mat-flat-button color="primary" type="submit">
+          <mat-icon>check</mat-icon> Salvar
+        </button>
+      } @else {
+        <button mat-stroked-button type="button" (click)="cancelar()">Voltar</button>
+      }
     </div>
   </footer>
 </form>
+
+@if (modoEdicao) {
+  <aside class="cv-card equipe">
+    <header>
+      <mat-icon>group</mat-icon>
+      <div>
+        <h3>Equipe</h3>
+        <p>Quem está aqui enxerga o projeto e as postagens dele.</p>
+      </div>
+    </header>
+
+    <ul>
+      <li>
+        <span class="equipe__avatar dono">{{ (proprietarioNome || '?')[0] }}</span>
+        <span class="equipe__dados">
+          <strong>{{ proprietarioNome || 'Proprietário' }}</strong>
+          <small>Criou o projeto</small>
+        </span>
+        <span class="equipe__funcao">Proprietário</span>
+      </li>
+      @for (membro of membros; track membro.usuarioId) {
+        <li>
+          <span class="equipe__avatar">{{ (membro.usuarioNome || membro.usuarioEmail || '?')[0] }}</span>
+          <span class="equipe__dados">
+            <strong>{{ membro.usuarioNome || membro.usuarioEmail }}</strong>
+            <small>{{ membro.usuarioEmail }}</small>
+          </span>
+          <span class="equipe__funcao">{{ nomesFuncao[membro.role] }}</span>
+          @if (podeGerenciarEquipe) {
+            <button mat-icon-button type="button" title="Remover da equipe" (click)="removerMembro(membro)">
+              <mat-icon>person_remove</mat-icon>
+            </button>
+          }
+        </li>
+      }
+    </ul>
+
+    @if (mensagemEquipe) {
+      <div class="cv-form__erro">{{ mensagemEquipe }}</div>
+    }
+
+    @if (podeGerenciarEquipe) {
+      <form class="equipe__novo" [formGroup]="novoMembro" (ngSubmit)="adicionarMembro()">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>E-mail do usuário</mat-label>
+          <input matInput type="email" formControlName="email" placeholder="nome@gmail.com" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Função</mat-label>
+          <mat-select formControlName="funcao">
+            @for (f of funcoesEquipe; track f) {
+              <mat-option [value]="f">{{ nomesFuncao[f] }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <button mat-stroked-button type="submit" [disabled]="adicionandoMembro">
+          <mat-icon>person_add</mat-icon> Adicionar
+        </button>
+        <p class="equipe__dica">
+          Gestor edita o projeto e a equipe; Colaborador cria e edita postagens; Visualizador só vê.
+          O e-mail precisa estar cadastrado pelo administrador.
+        </p>
+      </form>
+    }
+  </aside>
+}
+</div>

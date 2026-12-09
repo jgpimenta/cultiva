@@ -2,6 +2,7 @@
 using Cultiva.API.Application.Services;
 using Cultiva.API.Domain.Entities;
 using Cultiva.API.Domain.Enums;
+using Cultiva.API.Infrastructure.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -9,17 +10,35 @@ using System.Security.Claims;
 namespace Cultiva.API.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("[controller]")]
 public class ProjetoController : ControllerBase
 {
     private readonly ProjetoService _projetoService;
+    private readonly AcessoProjetoService _acesso;
     private readonly ILogger<ProjetoController> _logger;
 
-    public ProjetoController(ProjetoService projetoService, ILogger<ProjetoController> logger)
+    public ProjetoController(ProjetoService projetoService, AcessoProjetoService acesso, ILogger<ProjetoController> logger)
     {
         _projetoService = projetoService;
+        _acesso = acesso;
         _logger = logger;
     }
+
+    private const string MensagemSemPermissao = "Você não tem permissão para esta ação neste projeto.";
+
+    /// <summary>Função do usuário logado no projeto (null = sem acesso ou projeto inexistente).</summary>
+    private Task<FuncaoNoProjeto?> MinhaFuncaoAsync(Guid projetoId)
+        => _acesso.ObterFuncaoAsync(projetoId, User.ObterUsuarioId(), User.EhAdministrador());
+
+    /// <summary>
+    /// 404 quando o usuário nem enxerga o projeto (não revela que ele existe);
+    /// 403 quando enxerga, mas a função não permite a ação.
+    /// </summary>
+    private IActionResult SemAcesso(Guid projetoId, FuncaoNoProjeto? funcao)
+        => funcao is null
+            ? NotFound(new { message = $"Projeto com ID {projetoId} não encontrado." })
+            : StatusCode(StatusCodes.Status403Forbidden, new { message = MensagemSemPermissao });
 
     /// <summary>
     /// Cria um novo projeto.
@@ -54,13 +73,14 @@ public class ProjetoController : ControllerBase
                 DtPrevistaFim = projetoDto.DtPrevistaFim,
                 PublicoEstimado = projetoDto.PublicoEstimado,
                 EmpresaId = projetoDto.EmpresaId,
-                UsuarioId = projetoDto.UsuarioId,
+                // Quem cria o projeto é o proprietário dele
+                UsuarioId = User.ObterUsuarioId(),
                 Ativo = true,
                 DtCriacao = DateTime.UtcNow
             };
 
             var projetoCriado = await _projetoService.CriarProjetoAsync(novoprojeto);
-            return CreatedAtAction(nameof(ObterProjetoPorId), new { id = projetoCriado.Id }, MapToProjetoDTO(projetoCriado));
+            return CreatedAtAction(nameof(ObterProjetoPorId), new { id = projetoCriado.Id }, MapToProjetoDTO(projetoCriado, FuncaoNoProjeto.Proprietario));
         }
         catch (ArgumentException ex)
         {
@@ -98,6 +118,12 @@ public class ProjetoController : ControllerBase
             return Unauthorized(new { message = "Usuário não autenticado." });
         }
 
+        var funcao = await MinhaFuncaoAsync(id);
+        if (!AcessoProjetoService.PodeEditarProjeto(funcao))
+        {
+            return SemAcesso(id, funcao);
+        }
+
         try
         {
             var projeto = new Projeto
@@ -122,7 +148,7 @@ public class ProjetoController : ControllerBase
             };
 
             var projetoAtualizado = await _projetoService.AtualizarProjetoAsync(id, projeto, usuarioLogado);
-            return Ok(MapToProjetoDTO(projetoAtualizado));
+            return Ok(MapToProjetoDTO(projetoAtualizado, funcao));
         }
         catch (ArgumentException ex)
         {
@@ -157,6 +183,12 @@ public class ProjetoController : ControllerBase
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> AdicionarDocumento(Guid id, [FromBody] AdicionarDocumentoRequestDTO dto)
     {
+        var funcao = await MinhaFuncaoAsync(id);
+        if (!AcessoProjetoService.PodeEditarProjeto(funcao))
+        {
+            return SemAcesso(id, funcao);
+        }
+
         try
         {
             var documento = await _projetoService.AdicionarDocumentoAsync(id, dto);
@@ -198,12 +230,22 @@ public class ProjetoController : ControllerBase
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> AdicionarUsuarioAoProjeto(Guid id, [FromBody] AdicionarUsuarioProjetoDTO dto)
     {
+        var funcao = await MinhaFuncaoAsync(id);
+        if (!AcessoProjetoService.PodeGerenciarEquipe(funcao))
+        {
+            return SemAcesso(id, funcao);
+        }
+
+        if (dto.Funcao == FuncaoNoProjeto.Proprietario)
+        {
+            return BadRequest(new { message = "O proprietário é sempre quem criou o projeto. Escolha Gestor, Colaborador ou Visualizador." });
+        }
+
         try
         {
-            // if (projetoAtualizado.Segmento.HasValue) projetoExistente.Segmento = projetoAtualizado.Segmento.Value;
-            //projetoDto.Prioridade ?? TarefaPrioridade.Media
-            var projetoAtualizado = await _projetoService.AdicionarUsuarioAoProjetoAsync(id, dto.UsuarioId, dto.Funcao);
-            return Ok(projetoAtualizado);
+            await _projetoService.AdicionarUsuarioAoProjetoAsync(id, dto.UsuarioId, dto.Funcao);
+            var projeto = await _projetoService.ObterProjetoPorIdAsync(id);
+            return Ok(MapToProjetoDTO(projeto!, funcao));
         }
         catch (ArgumentException ex)
         {
@@ -214,6 +256,40 @@ public class ProjetoController : ControllerBase
         {
             _logger.LogError(ex, "Erro ao adicionar usuário ao projeto com ID {Id}.", id);
             return StatusCode(StatusCodes.Status500InternalServerError, new { message = "Ocorreu um erro interno ao adicionar o usuário ao projeto." });
+        }
+    }
+
+    /// <summary>
+    /// Adiciona à equipe do projeto um usuário já cadastrado, pelo e-mail.
+    /// Só o proprietário, o gestor do projeto ou o administrador podem.
+    /// </summary>
+    [HttpPost("equipe/{id}")]
+    [ProducesResponseType(typeof(ProjetoResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> AdicionarUsuarioPorEmail(Guid id, [FromBody] AdicionarUsuarioPorEmailDTO dto)
+    {
+        var funcao = await MinhaFuncaoAsync(id);
+        if (!AcessoProjetoService.PodeGerenciarEquipe(funcao))
+        {
+            return SemAcesso(id, funcao);
+        }
+
+        if (dto.Funcao == FuncaoNoProjeto.Proprietario)
+        {
+            return BadRequest(new { message = "O proprietário é sempre quem criou o projeto. Escolha Gestor, Colaborador ou Visualizador." });
+        }
+
+        try
+        {
+            await _projetoService.AdicionarUsuarioPorEmailAsync(id, dto.Email, dto.Funcao);
+            var projeto = await _projetoService.ObterProjetoPorIdAsync(id);
+            return Ok(MapToProjetoDTO(projeto!, funcao));
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
         }
     }
 
@@ -234,10 +310,17 @@ public class ProjetoController : ControllerBase
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> RemoverUsuarioDoProjeto(Guid projetoId, Guid usuarioId)
     {
+        var funcao = await MinhaFuncaoAsync(projetoId);
+        if (!AcessoProjetoService.PodeGerenciarEquipe(funcao))
+        {
+            return SemAcesso(projetoId, funcao);
+        }
+
         try
         {
-            var projetoAtualizado = await _projetoService.RemoverUsuarioDoProjetoAsync(projetoId, usuarioId);
-            return Ok(projetoAtualizado);
+            await _projetoService.RemoverUsuarioDoProjetoAsync(projetoId, usuarioId);
+            var projeto = await _projetoService.ObterProjetoPorIdAsync(projetoId);
+            return Ok(MapToProjetoDTO(projeto!, funcao));
         }
         catch (ArgumentException ex)
         {
@@ -267,12 +350,16 @@ public class ProjetoController : ControllerBase
     {
         try
         {
-            var projeto = await _projetoService.ObterProjetoPorIdAsync(id);
+            var funcao = await MinhaFuncaoAsync(id);
+            var projeto = AcessoProjetoService.PodeVer(funcao)
+                ? await _projetoService.ObterProjetoPorIdAsync(id)
+                : null;
+
             if (projeto == null)
             {
                 return NotFound(new { message = $"Projeto com ID {id} não encontrado." });
             }
-            return Ok(MapToProjetoDTO(projeto));
+            return Ok(MapToProjetoDTO(projeto, funcao));
         }
         catch (Exception ex)
         {
@@ -299,9 +386,17 @@ public class ProjetoController : ControllerBase
         [FromQuery] Guid? usuario,
         [FromQuery] Guid? empresa)
     {
-        var projetos = await _projetoService.PesquisarProjetosAsync(resumo,segmento,titulo,status,usuario,empresa);
+        var usuarioId = User.ObterUsuarioId();
+        var administrador = User.EhAdministrador();
 
-        var listaProjetosResponse = projetos.Select(projeto => MapToProjetoDTO(projeto)).ToList();
+        // Só os projetos que o usuário criou ou em que foi adicionado (o administrador vê todos)
+        var visiveis = _acesso.ProjetosVisiveis(usuarioId, administrador);
+        var projetos = (await _projetoService.PesquisarProjetosAsync(resumo, segmento, titulo, status, usuario, empresa, visiveis)).ToList();
+
+        var funcoes = await _acesso.ObterFuncoesAsync(projetos.Select(p => p.Id), usuarioId, administrador);
+        var listaProjetosResponse = projetos
+            .Select(projeto => MapToProjetoDTO(projeto, funcoes.TryGetValue(projeto.Id, out var f) ? f : null))
+            .ToList();
 
         return Ok(listaProjetosResponse);
     }
@@ -320,6 +415,12 @@ public class ProjetoController : ControllerBase
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> DeletarProjeto(Guid id)
     {
+        var funcao = await MinhaFuncaoAsync(id);
+        if (!AcessoProjetoService.PodeExcluirProjeto(funcao))
+        {
+            return SemAcesso(id, funcao);
+        }
+
         try
         {
             var result = await _projetoService.AtivarDesativarProjetoAsync(id, false);
@@ -350,6 +451,7 @@ public class ProjetoController : ControllerBase
     /// <response code="404">Se o projeto não for encontrado.</response>
     /// <response code="500">Se ocorrer um erro interno no servidor.</response>
     [HttpPatch("ativar-projeto/{id}")]
+    [Authorize(Policy = "ApenasAdministrador")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -399,6 +501,12 @@ public class ProjetoController : ControllerBase
             return Unauthorized(new { message = "Usuário não autenticado." });
         }
 
+        var funcao = await MinhaFuncaoAsync(id);
+        if (!AcessoProjetoService.PodeEditarProjeto(funcao))
+        {
+            return SemAcesso(id, funcao);
+        }
+
         try
         {
             var projetoAtualizado = await _projetoService.AlterarStatusProjetoAsync(id, dto.NovoStatus, usuarioAtualId, dto.Observacao);
@@ -427,7 +535,7 @@ public class ProjetoController : ControllerBase
         return Guid.Empty;
     }
 
-    private ProjetoResponseDTO MapToProjetoDTO(Projeto projeto)
+    private ProjetoResponseDTO MapToProjetoDTO(Projeto projeto, FuncaoNoProjeto? minhaFuncao = null)
     {
         return new ProjetoResponseDTO
         {
@@ -454,10 +562,12 @@ public class ProjetoController : ControllerBase
             ProprietarioNome = projeto.Proprietario?.Nome, // Assume que Usuario tem uma propriedade Nome
             DtCriacao = projeto.DtCriacao,
             DtAtualizacao = projeto.DtAtualizacao,
+            MinhaFuncao = minhaFuncao,
             UsuariosDoProjeto = projeto.UsuariosDoProjeto?.Select(pu => new ProjetoUsuarioDTO
             {
                 UsuarioId = pu.UsuarioId,
                 UsuarioNome = pu.Usuario?.Nome,
+                UsuarioEmail = pu.Usuario?.Email,
                 Role = pu.Role
             }).ToList(),
             HistoricoDoStatus = projeto.HistoricoDoStatus?.Select(hs => new ProjetoHistoricoStatusDTO

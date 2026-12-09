@@ -33,6 +33,9 @@
         <div class="topo">
           <app-status-chip [label]="labelStatus(projeto.status)" [tone]="toneStatus(projeto.status)" />
           <app-status-chip [label]="labelPrioridade(projeto.prioridade)" [tone]="tonePrioridade(projeto.prioridade)" />
+          @if (projeto.minhaFuncao && projeto.minhaFuncao !== funcaoProprietario) {
+            <app-status-chip [label]="'Você: ' + nomeFuncao(projeto.minhaFuncao)" tone="neutral" />
+          }
         </div>
 
         <h3>{{ projeto.titulo }}</h3>
@@ -54,12 +57,20 @@
         </dl>
 
         <div class="rodape">
-          <button mat-icon-button type="button" title="Editar" (click)="$event.stopPropagation(); editarProjeto(projeto.id)">
-            <mat-icon>edit</mat-icon>
-          </button>
-          <button mat-icon-button type="button" color="warn" title="Excluir" (click)="$event.stopPropagation(); excluirProjeto(projeto.id)">
-            <mat-icon>delete</mat-icon>
-          </button>
+          @if (podeEditar(projeto)) {
+            <button mat-icon-button type="button" title="Editar" (click)="$event.stopPropagation(); editarProjeto(projeto.id)">
+              <mat-icon>edit</mat-icon>
+            </button>
+          } @else {
+            <button mat-icon-button type="button" title="Ver detalhes" (click)="$event.stopPropagation(); editarProjeto(projeto.id)">
+              <mat-icon>visibility</mat-icon>
+            </button>
+          }
+          @if (podeExcluir(projeto)) {
+            <button mat-icon-button type="button" color="warn" title="Excluir" (click)="$event.stopPropagation(); excluirProjeto(projeto.id)">
+              <mat-icon>delete</mat-icon>
+            </button>
+          }
         </div>
       </article>
     }

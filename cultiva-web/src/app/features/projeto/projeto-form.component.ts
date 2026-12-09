@@ -14,7 +14,17 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ProjetoService } from '../../core/services/projeto.service';
-import { TipoSegmento, ProjetoStatus, TarefaPrioridade } from '../../core/models/projeto.model';
+import {
+  FuncaoNoProjeto,
+  NOMES_FUNCAO,
+  Projeto,
+  ProjetoStatus,
+  ProjetoUsuario,
+  TarefaPrioridade,
+  TipoSegmento,
+  podeEditarProjeto,
+  podeGerenciarEquipe,
+} from '../../core/models/projeto.model';
 import { AutenticacaoService } from '../../core/services/autenticacao.service';
 
 @Component({
@@ -38,6 +48,26 @@ export class ProjetoFormComponent implements OnInit {
   projetoId?: string;
   modoEdicao = false;
   mensagemErro: string | null = null;
+
+  /** Função do usuário logado neste projeto (no cadastro novo ele será o proprietário). */
+  minhaFuncao: FuncaoNoProjeto | null = FuncaoNoProjeto.Proprietario;
+  proprietarioNome?: string;
+  membros: ProjetoUsuario[] = [];
+  mensagemEquipe: string | null = null;
+  adicionandoMembro = false;
+  novoMembro: FormGroup;
+
+  /** Funções que podem ser dadas a quem entra na equipe (proprietário é sempre quem criou). */
+  readonly funcoesEquipe = [FuncaoNoProjeto.Gestor, FuncaoNoProjeto.Colaborador, FuncaoNoProjeto.Visualizador];
+  readonly nomesFuncao = NOMES_FUNCAO;
+
+  get podeEditar(): boolean {
+    return podeEditarProjeto(this.minhaFuncao);
+  }
+
+  get podeGerenciarEquipe(): boolean {
+    return podeGerenciarEquipe(this.minhaFuncao);
+  }
 
   segmentoEnum = TipoSegmento;
   statusEnum = ProjetoStatus;
@@ -69,6 +99,11 @@ export class ProjetoFormComponent implements OnInit {
       empresaId: ['E6C36124-27D7-4B8C-AC0B-379087A11A58'],
       usuarioId: [null, Validators.required]
     });
+
+    this.novoMembro = this.fb.group({
+      email: ['', [Validators.required, Validators.email]],
+      funcao: [FuncaoNoProjeto.Colaborador, Validators.required]
+    });
   }
 
   ngOnInit(): void {
@@ -82,7 +117,10 @@ export class ProjetoFormComponent implements OnInit {
 
     if (this.modoEdicao && this.projetoId) {
       this.projetoService.obterPorId(this.projetoId).subscribe({
-        next: (projeto) => this.form.patchValue(projeto),
+        next: (projeto) => {
+          this.form.patchValue(projeto);
+          this.aplicarProjeto(projeto);
+        },
         error: (err) => {
           console.error('Erro ao carregar projeto:', err);
           this.mensagemErro = 'Não foi possível carregar os dados do projeto.';
@@ -137,5 +175,60 @@ export class ProjetoFormComponent implements OnInit {
 
   cancelar(): void {
     this.router.navigate(['/projetos']);
+  }
+
+  private aplicarProjeto(projeto: Projeto): void {
+    this.minhaFuncao = projeto.minhaFuncao ?? null;
+    this.proprietarioNome = projeto.proprietarioNome;
+    this.membros = projeto.usuariosDoProjeto ?? [];
+
+    // Gestor/Proprietário editam; os demais só veem
+    if (!this.podeEditar) {
+      this.form.disable();
+    }
+    this.cdr.detectChanges();
+  }
+
+  adicionarMembro(): void {
+    if (this.novoMembro.invalid || !this.projetoId) {
+      this.novoMembro.markAllAsTouched();
+      return;
+    }
+
+    const { email, funcao } = this.novoMembro.value;
+    this.adicionandoMembro = true;
+    this.mensagemEquipe = null;
+
+    this.projetoService.adicionarMembro(this.projetoId, email, funcao).subscribe({
+      next: (projeto) => {
+        this.membros = projeto.usuariosDoProjeto ?? [];
+        this.novoMembro.reset({ email: '', funcao: FuncaoNoProjeto.Colaborador });
+        this.adicionandoMembro = false;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.mensagemEquipe = err.error?.message ?? 'Não foi possível adicionar o usuário.';
+        this.adicionandoMembro = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  removerMembro(membro: ProjetoUsuario): void {
+    if (!this.projetoId || !confirm(`Remover ${membro.usuarioNome ?? membro.usuarioEmail} da equipe? Ele deixa de ver este projeto.`)) {
+      return;
+    }
+
+    this.mensagemEquipe = null;
+    this.projetoService.removerMembro(this.projetoId, membro.usuarioId).subscribe({
+      next: (projeto) => {
+        this.membros = projeto.usuariosDoProjeto ?? [];
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.mensagemEquipe = err.error?.message ?? 'Não foi possível remover o usuário.';
+        this.cdr.detectChanges();
+      }
+    });
   }
 }
