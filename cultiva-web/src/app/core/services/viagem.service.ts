@@ -129,6 +129,11 @@ export class ViagemService {
     return this.http.get<ResumoViagem>(`${this.baseUrl}/${projetoId}/resumo`, { params: this.moedas(moedas) });
   }
 
+  /** Valor planejado em BRL de uma categoria na viagem; null ou 0 remove. */
+  definirPlanejado(projetoId: string, categoriaId: number, valor: number | null): Observable<void> {
+    return this.http.put<void>(`${this.baseUrl}/${projetoId}/planejado/${categoriaId}`, { valor });
+  }
+
   comparativo(projetoIds: string[], moeda?: string): Observable<Comparativo> {
     let params = new HttpParams().set('projetos', projetoIds.join(','));
     if (moeda) params = params.set('moeda', moeda);

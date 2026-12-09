@@ -38,6 +38,45 @@
     </div>
   </section>
 
+  <section class="cv-form__secao">
+    <h3>Cotação</h3>
+    <mat-slide-toggle [checked]="usarCotacaoFixa()" (change)="usarCotacaoFixa.set($event.checked)">
+      Viagem já realizada: usar cotação fixa
+    </mat-slide-toggle>
+
+    @if (usarCotacaoFixa()) {
+      <p class="explicacao">
+        Informe quanto valia cada moeda em reais nesta viagem. Os valores, o resumo e o comparativo desta viagem
+        usam essas taxas em vez da cotação atual. Moeda deixada em branco segue a cotação atual.
+      </p>
+      <button mat-stroked-button type="button" (click)="usarAtuaisNasVazias()">
+        <mat-icon>content_copy</mat-icon> Preencher vazias com a cotação atual
+      </button>
+
+      <div class="taxas">
+        @for (linha of linhasCotacao(); track linha.moeda.id) {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>1 {{ linha.moeda.codigo }} = R$</mat-label>
+            <input
+              matInput
+              inputmode="decimal"
+              autocomplete="off"
+              [value]="linha.texto"
+              (input)="alterarTaxa(linha.moeda.id, $any($event.target).value)"
+              placeholder="Ex.: 5,80"
+            />
+            <mat-hint>
+              {{ linha.moeda.nome }}
+              @if (linha.atual !== null) { · atual {{ linha.atual | number: '1.2-4' }} }
+            </mat-hint>
+          </mat-form-field>
+        }
+      </div>
+    } @else {
+      <p class="explicacao">Desligado: os itens ainda não comprados usam a cotação mais recente de cada moeda.</p>
+    }
+  </section>
+
   <footer class="cv-form__rodape">
     <div class="cv-form__botoes">
       <button mat-stroked-button type="button" (click)="cancelar()">Cancelar</button>

@@ -31,17 +31,29 @@
   @if (aviso(); as mensagem) {
     <app-alert class="bloco" tone="warning" [message]="mensagem" />
   }
+  @if (textoCotacoesFixas(); as fixas) {
+    <app-alert class="bloco" tone="info"
+      [message]="'Cotação fixa desta viagem: ' + fixas + '. Os valores usam essas taxas em vez da cotação atual (altere em Editar).'" />
+  }
 
   @if (resumo(); as r) {
     <section class="kpis">
-      <app-kpi-card label="Custo total" [value]="dinheiro(r.totais.total.brl)" icon="payments" iconTone="info"
-        [sub]="itens().length + (itens().length === 1 ? ' item' : ' itens')" />
-      <app-kpi-card label="Já comprado" [value]="dinheiro(r.totais.realizado.brl)" icon="check_circle" iconTone="success"
-        [sub]="percentualComprado() + '% do total · valor congelado'" subTone="success" />
-      <app-kpi-card label="A comprar" [value]="dinheiro(r.totais.pendente.brl)" icon="shopping_cart" iconTone="warning"
-        sub="Pela cotação atual" />
-      <app-kpi-card label="Itens comprados" [value]="qtdComprados() + ' de ' + itens().length" icon="task_alt" iconTone="purple"
-        [sub]="cidades().length + (cidades().length === 1 ? ' cidade' : ' cidades') + ' no roteiro'" />
+      @let usoPlanejado = percentualUsado(r.planejadoTotal, r.totais.total.brl);
+      <app-kpi-card label="Gasto total" [value]="dinheiro(r.totais.total.brl)" icon="payments" iconTone="info"
+        [sub]="usoPlanejado === null
+          ? '(Sem planejado: defina em Resumo de custos)'
+          : '(Planejado ' + dinheiro(r.planejadoTotal) + ' · ' + usoPlanejado + '% usado)'"
+        [subTone]="usoPlanejado !== null && usoPlanejado > 100 ? 'danger' : 'neutral'" />
+      <app-kpi-card label="Gasto total sem compras" [value]="dinheiro(gastoSemCompras())" icon="luggage" iconTone="warning"
+        sub="Sem a categoria Compras" />
+      <app-kpi-card label="Compras" [value]="dinheiro(valorCompras())" icon="shopping_bag" iconTone="purple"
+        sub="Total da categoria Compras" />
+      <app-kpi-card label="Gasto por dia sem compras" [value]="diasViagem() ? dinheiro(gastoSemCompras() / diasViagem()!) : '—'"
+        icon="calendar_today" iconTone="success"
+        [sub]="diasViagem() ? diasViagem() + (diasViagem() === 1 ? ' dia de viagem' : ' dias de viagem') : 'Defina as datas da viagem'" />
+      <app-kpi-card label="Alimentação por dia" [value]="diasViagem() ? dinheiro(valorCategoria('alimentação') / diasViagem()!) : '—'"
+        icon="restaurant" iconTone="danger"
+        [sub]="'Total ' + dinheiro(valorCategoria('alimentação'))" />
     </section>
 
     @if (r.totais.itensSemCotacao > 0) {
@@ -152,6 +164,8 @@
                     }
                   </mat-select>
                 </mat-form-field>
+                <!-- Transporte urbano: só o tipo (sem trajeto, duração e horários) -->
+                @if (!transporteUrbano()) {
                 <mat-form-field appearance="outline" subscriptSizing="dynamic">
                   <mat-label>Origem</mat-label>
                   <input matInput formControlName="origem" maxlength="150" />
@@ -161,8 +175,9 @@
                   <input matInput formControlName="destino" maxlength="150" />
                 </mat-form-field>
                 <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                  <mat-label>Duração (minutos)</mat-label>
-                  <input matInput type="number" min="0" formControlName="tempoViagemMinutos" />
+                  <mat-label>Duração (horas)</mat-label>
+                  <input matInput formControlName="tempoViagem" autocomplete="off" placeholder="Ex.: 1h37" />
+                  <mat-hint>Ex.: 1h37, 2h, 45min</mat-hint>
                 </mat-form-field>
                 <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
                   <mat-label>Saída</mat-label>
@@ -172,6 +187,7 @@
                   <mat-label>Chegada</mat-label>
                   <input matInput type="datetime-local" formControlName="dataHoraChegada" />
                 </mat-form-field>
+                }
               </div>
             }
 
@@ -220,14 +236,14 @@
             <table class="tabela">
               <thead>
                 <tr>
-                  <th class="col-check" title="Comprado">Comprado</th>
+                  <th class="col-check" title="Comprado"><span class="so-desktop">Comprado</span><mat-icon class="so-celular icone-th">check_box</mat-icon></th>
                   <th>Descrição</th>
-                  <th>Categoria</th>
-                  <th>Cidade</th>
-                  <th class="num">Valor</th>
+                  <th class="so-desktop">Categoria</th>
+                  <th class="so-desktop">Cidade</th>
+                  <th class="num so-desktop">Valor</th>
                   <th class="num">Em BRL</th>
                   @for (cod of moedasExtras(); track cod) {
-                    <th class="num">{{ cod }}</th>
+                    <th class="num so-desktop">{{ cod }}</th>
                   }
                   <th class="col-acoes"></th>
                 </tr>
@@ -253,7 +269,7 @@
                       @if (i.transporte; as t) {
                         <div class="detalhe">
                           <mat-icon>commute</mat-icon>
-                          {{ t.tipoTransporteNome }}: {{ t.origem }} → {{ t.destino }}
+                          {{ t.tipoTransporteNome }}@if (t.origem || t.destino) {: {{ t.origem }} → {{ t.destino }}}
                           @if (t.dataHoraSaida) { · {{ t.dataHoraSaida | date: 'dd/MM HH:mm' }} }
                           @if (t.tempoViagemMinutos) { · {{ duracao(t.tempoViagemMinutos) }} }
                         </div>
@@ -268,26 +284,44 @@
                       @if (i.observacoes) {
                         <div class="detalhe obs">{{ i.observacoes }}</div>
                       }
+                      <!-- Celular: categoria, cidade e valor original no lugar das colunas escondidas -->
+                      <div class="cv-linha-celular so-celular">
+                        <span [class]="'chip-categoria cat-' + corCategoria(i.categoriaId)">{{ i.categoriaNome }}</span>
+                        @if (i.cidadeNome) { <span>{{ i.cidadeNome }}</span> }
+                        @if (i.moedaCodigo !== 'BRL') { <span>· {{ dinheiro(i.valorOriginal, i.moedaCodigo) }}</span> }
+                        @for (cod of moedasExtras(); track cod) {
+                          <span>· {{ dinheiro(i.valores[cod], cod) }}</span>
+                        }
+                      </div>
                     </td>
-                    <td><app-status-chip [label]="i.categoriaNome" tone="info" /></td>
-                    <td>{{ i.cidadeNome || '—' }}</td>
-                    <td class="num">{{ dinheiro(i.valorOriginal, i.moedaCodigo) }}</td>
+                    <td class="so-desktop"><span [class]="'chip-categoria cat-' + corCategoria(i.categoriaId)">{{ i.categoriaNome }}</span></td>
+                    <td class="so-desktop">{{ i.cidadeNome || '—' }}</td>
+                    <td class="num so-desktop">{{ dinheiro(i.valorOriginal, i.moedaCodigo) }}</td>
                     <td class="num">
                       @if (i.valorBrlAtual === null || i.valorBrlAtual === undefined) {
                         <span class="sem-cotacao" matTooltip="Sem cotação para {{ i.moedaCodigo }}">sem cotação</span>
                       } @else {
-                        <span [matTooltip]="i.comprado ? 'Valor congelado na compra' : 'Pela cotação atual'">
+                        <span [matTooltip]="i.comprado ? 'Valor congelado na compra' : temTaxaFixa(i.moedaCodigo) ? 'Pela cotação fixa da viagem' : 'Pela cotação atual'">
                           {{ dinheiro(i.valorBrlAtual) }}
                           @if (i.comprado) { <mat-icon class="cadeado">lock</mat-icon> }
                         </span>
                       }
                     </td>
                     @for (cod of moedasExtras(); track cod) {
-                      <td class="num">{{ dinheiro(i.valores[cod], cod) }}</td>
+                      <td class="num so-desktop">{{ dinheiro(i.valores[cod], cod) }}</td>
                     }
                     <td class="col-acoes">
-                      <button mat-icon-button type="button" title="Editar" (click)="editarItem(i)"><mat-icon>edit</mat-icon></button>
-                      <button mat-icon-button type="button" color="warn" title="Excluir" (click)="excluirItem(i)"><mat-icon>delete</mat-icon></button>
+                      <span class="so-desktop">
+                        <button mat-icon-button type="button" title="Editar" (click)="editarItem(i)"><mat-icon>edit</mat-icon></button>
+                        <button mat-icon-button type="button" color="warn" title="Excluir" (click)="excluirItem(i)"><mat-icon>delete</mat-icon></button>
+                      </span>
+                      <button mat-icon-button type="button" class="so-celular" aria-label="Ações" [matMenuTriggerFor]="menuItem">
+                        <mat-icon>more_vert</mat-icon>
+                      </button>
+                      <mat-menu #menuItem="matMenu" xPosition="before">
+                        <button mat-menu-item (click)="editarItem(i)"><mat-icon>edit</mat-icon> Editar</button>
+                        <button mat-menu-item (click)="excluirItem(i)"><mat-icon color="warn">delete</mat-icon> Excluir</button>
+                      </mat-menu>
                     </td>
                   </tr>
                 }
@@ -345,6 +379,10 @@
                 <mat-datepicker-toggle matSuffix [for]="pickerSaida" />
                 <mat-datepicker #pickerSaida />
               </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-4">
+                <mat-label>Observações</mat-label>
+                <input matInput formControlName="observacoes" maxlength="1000" />
+              </mat-form-field>
             </div>
             <div class="cv-form__botoes">
               <button mat-stroked-button type="button" (click)="fecharCidade()">Cancelar</button>
@@ -363,14 +401,26 @@
                 <div class="info">
                   <strong>{{ c.cidade }}</strong>
                   <span class="pais">{{ c.pais }}</span>
+                  @if (c.observacoes) {
+                    <span class="obs-cidade">{{ c.observacoes }}</span>
+                  }
                 </div>
                 <div class="datas">
                   {{ c.dataInicio | date: 'dd/MM/yyyy' : 'UTC' }} a {{ c.dataFim | date: 'dd/MM/yyyy' : 'UTC' }}
                   <app-status-chip [label]="noites(c) + (noites(c) === 1 ? ' noite' : ' noites')" tone="neutral" />
                 </div>
                 <div class="col-acoes">
-                  <button mat-icon-button type="button" title="Editar" (click)="editarCidade(c)"><mat-icon>edit</mat-icon></button>
-                  <button mat-icon-button type="button" color="warn" title="Excluir" (click)="excluirCidade(c)"><mat-icon>delete</mat-icon></button>
+                  <span class="so-desktop">
+                    <button mat-icon-button type="button" title="Editar" (click)="editarCidade(c)"><mat-icon>edit</mat-icon></button>
+                    <button mat-icon-button type="button" color="warn" title="Excluir" (click)="excluirCidade(c)"><mat-icon>delete</mat-icon></button>
+                  </span>
+                  <button mat-icon-button type="button" class="so-celular" aria-label="Ações" [matMenuTriggerFor]="menuCidade">
+                    <mat-icon>more_vert</mat-icon>
+                  </button>
+                  <mat-menu #menuCidade="matMenu" xPosition="before">
+                    <button mat-menu-item (click)="editarCidade(c)"><mat-icon>edit</mat-icon> Editar</button>
+                    <button mat-menu-item (click)="excluirCidade(c)"><mat-icon color="warn">delete</mat-icon> Excluir</button>
+                  </mat-menu>
                 </div>
               </li>
             }
@@ -383,56 +433,77 @@
     <mat-tab label="Resumo de custos">
       <div class="aba">
         @if (resumo(); as r) {
-          @if (r.categorias.length === 0) {
-            <p class="vazio">Cadastre itens para ver o resumo por categoria.</p>
-          } @else {
-            <div class="progresso">
-              <span>Comprado: <strong>{{ percentualComprado() }}%</strong> do custo total</span>
-              <app-progress-bar [value]="percentualComprado()" tone="success" />
-            </div>
-            <div class="tabela-rolagem">
-              <table class="tabela">
-                <thead>
-                  <tr>
-                    <th>Categoria</th>
-                    <th class="num">Já comprado</th>
-                    <th class="num">A comprar</th>
-                    <th class="num">Total (BRL)</th>
-                    @for (cod of r.moedas; track cod) {
-                      @if (cod !== 'BRL') { <th class="num">Total ({{ cod }})</th> }
-                    }
-                    <th class="num">Sem cotação</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (c of r.categorias; track c.id) {
-                    <tr>
-                      <td>{{ c.nome }}</td>
-                      <td class="num">{{ dinheiro(c.valores.realizado.brl) }}</td>
-                      <td class="num">{{ dinheiro(c.valores.pendente.brl) }}</td>
-                      <td class="num forte">{{ dinheiro(c.valores.total.brl) }}</td>
-                      @for (cod of r.moedas; track cod) {
-                        @if (cod !== 'BRL') { <td class="num">{{ dinheiro(c.valores.total.convertidos[cod], cod) }}</td> }
-                      }
-                      <td class="num">{{ c.valores.itensSemCotacao || '—' }}</td>
-                    </tr>
+          <div class="progresso">
+            <span>Comprado: <strong>{{ percentualComprado() }}%</strong> do custo total</span>
+            <app-progress-bar [value]="percentualComprado()" tone="success" />
+          </div>
+          <p class="legenda">
+            Digite em <strong>Planejado</strong> quanto pretende gastar em cada categoria (em reais) e tecle Enter ou saia do campo
+            para salvar. <strong>Diferença</strong> = planejado − total; fica em vermelho quando o total passa do planejado.
+          </p>
+          <div class="tabela-rolagem">
+            <table class="tabela resumo">
+              <thead>
+                <tr>
+                  <th>Categoria</th>
+                  <th class="num col-planejado">Planejado (BRL)</th>
+                  <th class="num">Já comprado</th>
+                  <th class="num">A comprar</th>
+                  <th class="num">Total (BRL)</th>
+                  @for (cod of r.moedas; track cod) {
+                    @if (cod !== 'BRL') { <th class="num">Total ({{ cod }})</th> }
                   }
-                </tbody>
-                <tfoot>
+                  <th class="num">Diferença</th>
+                  <th class="num">% usado</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of r.categorias; track c.id) {
+                  @let dif = diferenca(c.planejado, c.valores.total.brl);
+                  @let uso = percentualUsado(c.planejado, c.valores.total.brl);
                   <tr>
-                    <td>Total</td>
-                    <td class="num">{{ dinheiro(r.totais.realizado.brl) }}</td>
-                    <td class="num">{{ dinheiro(r.totais.pendente.brl) }}</td>
-                    <td class="num">{{ dinheiro(r.totais.total.brl) }}</td>
+                    <td>{{ c.nome }}</td>
+                    <td class="num col-planejado">
+                      <input
+                        class="campo-planejado"
+                        inputmode="decimal"
+                        autocomplete="off"
+                        placeholder="—"
+                        [attr.aria-label]="'Planejado para ' + c.nome"
+                        [value]="textoPlanejado(c.planejado)"
+                        [disabled]="salvandoPlanejado() === c.id"
+                        (keydown.enter)="$any($event.target).blur()"
+                        (blur)="salvarPlanejado(c, $any($event.target))" />
+                    </td>
+                    <td class="num">{{ dinheiro(c.valores.realizado.brl) }}</td>
+                    <td class="num">{{ dinheiro(c.valores.pendente.brl) }}</td>
+                    <td class="num forte">{{ dinheiro(c.valores.total.brl) }}</td>
                     @for (cod of r.moedas; track cod) {
-                      @if (cod !== 'BRL') { <td class="num">{{ dinheiro(r.totais.total.convertidos[cod], cod) }}</td> }
+                      @if (cod !== 'BRL') { <td class="num">{{ dinheiro(c.valores.total.convertidos[cod], cod) }}</td> }
                     }
-                    <td class="num">{{ r.totais.itensSemCotacao || '—' }}</td>
+                    <td class="num" [class.estourou]="dif !== null && dif < 0">{{ dif === null ? '—' : dinheiro(dif) }}</td>
+                    <td class="num" [class.estourou]="uso !== null && uso > 100">{{ uso === null ? '—' : uso + '%' }}</td>
                   </tr>
-                </tfoot>
-              </table>
-            </div>
-          }
+                }
+              </tbody>
+              <tfoot>
+                @let difTotal = diferenca(r.planejadoTotal, r.totais.total.brl);
+                @let usoTotal = percentualUsado(r.planejadoTotal, r.totais.total.brl);
+                <tr>
+                  <td>Total</td>
+                  <td class="num col-planejado">{{ r.planejadoTotal ? dinheiro(r.planejadoTotal) : '—' }}</td>
+                  <td class="num">{{ dinheiro(r.totais.realizado.brl) }}</td>
+                  <td class="num">{{ dinheiro(r.totais.pendente.brl) }}</td>
+                  <td class="num">{{ dinheiro(r.totais.total.brl) }}</td>
+                  @for (cod of r.moedas; track cod) {
+                    @if (cod !== 'BRL') { <td class="num">{{ dinheiro(r.totais.total.convertidos[cod], cod) }}</td> }
+                  }
+                  <td class="num" [class.estourou]="difTotal !== null && difTotal < 0">{{ difTotal === null ? '—' : dinheiro(difTotal) }}</td>
+                  <td class="num" [class.estourou]="usoTotal !== null && usoTotal > 100">{{ usoTotal === null ? '—' : usoTotal + '%' }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
         }
       </div>
     </mat-tab>
@@ -443,6 +514,9 @@
         <p class="legenda">
           Quanto vale 1 unidade de cada moeda em reais. A cotação mais recente é usada nos itens ainda não comprados;
           ao marcar um item como comprado, a cotação do momento fica congelada nele.
+          @if (v.cotacoesFixas.length) {
+            <br /><strong>Esta viagem usa cotação fixa</strong> ({{ textoCotacoesFixas() }}) nas moedas informadas; as cotações abaixo valem para as demais.
+          }
         </p>
 
         <form class="painel" [formGroup]="formCotacao" #formDirCotacao="ngForm" (ngSubmit)="registrarCotacao(formDirCotacao)">

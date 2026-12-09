@@ -12,12 +12,14 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { ViagemService } from '../../core/services/viagem.service';
 import {
   Catalogo,
   Cotacao,
   Moeda,
+  ResumoCategoria,
   ResumoViagem,
   Viagem,
   ViagemCidade,
@@ -31,7 +33,7 @@ import {
   paraDataIso,
 } from '../../core/models/viagem.model';
 import { CV_UI, CvOpcao } from '../../shared/ui/cv-ui';
-import { formatarMoeda, paginadorEmPortugues } from './viagem-utils';
+import { formatarMoeda, paginadorEmPortugues, lerDuracao, formatarDuracao } from './viagem-utils';
 
 type FiltroItens = 'todos' | 'pendentes' | 'comprados';
 type TipoDetalhe = 'nenhum' | 'transporte' | 'hospedagem';
@@ -53,6 +55,7 @@ type TipoDetalhe = 'nenhum' | 'transporte' | 'hospedagem';
     MatCheckboxModule,
     MatTooltipModule,
     MatPaginatorModule,
+    MatMenuModule,
     ...CV_UI,
   ],
   providers: [{ provide: MatPaginatorIntl, useFactory: paginadorEmPortugues }],
@@ -75,6 +78,20 @@ export class ViagemDetalheComponent implements OnInit {
   readonly resumo = signal<ResumoViagem | null>(null);
   readonly moedas = signal<Moeda[]>([]);
   readonly categorias = signal<Catalogo[]>([]);
+
+  /** Cor da etiqueta de categoria (0 a 9): cada categoria tem a sua, pela ordem do ID. */
+  corCategoria(categoriaId: number): number {
+    return ((categoriaId % 10) + 10) % 10;
+  }
+
+  /** Categoria escolhida no formulário de item. */
+  private readonly categoriaItemId = signal<number | null>(null);
+
+  /** Transporte urbano (metrô, ônibus da cidade, cartão de viagens): sem origem, destino, horários e duração. */
+  readonly transporteUrbano = computed(() => {
+    const nome = this.categorias().find((c) => c.id === this.categoriaItemId())?.nome ?? '';
+    return /urbano/i.test(nome);
+  });
   readonly tiposTransporte = signal<Catalogo[]>([]);
   readonly cotacoes = signal<Cotacao[]>([]);
   readonly historico = signal<Cotacao[]>([]);
@@ -88,6 +105,8 @@ export class ViagemDetalheComponent implements OnInit {
   readonly pagina = signal(0);
   readonly tamanhoPagina = signal(10);
   readonly processandoItem = signal<string | null>(null);
+  /** Categoria cujo valor planejado está sendo salvo. */
+  readonly salvandoPlanejado = signal<number | null>(null);
 
   /** undefined = formulário fechado; null = nova cidade/item; objeto = edição. */
   readonly cidadeEditando = signal<ViagemCidade | null | undefined>(undefined);
@@ -118,9 +137,98 @@ export class ViagemDetalheComponent implements OnInit {
 
   readonly qtdComprados = computed(() => this.itens().filter((i) => i.comprado).length);
 
+  /** "1 USD = R$ 5,50 · 1 EUR = R$ 6,00", ou null se a viagem usa as cotações atuais. */
+  readonly textoCotacoesFixas = computed(() => {
+    const fixas = this.viagem()?.cotacoesFixas ?? [];
+    if (fixas.length === 0) return null;
+    return fixas
+      .map((f) => `1 ${f.codigo} = R$ ${f.taxa.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`)
+      .join(' · ');
+  });
+
+  temTaxaFixa(codigo: string): boolean {
+    return (this.viagem()?.cotacoesFixas ?? []).some((f) => f.codigo === codigo);
+  }
+
+  // Orçamento (valor planejado por categoria) -------------------------------------
+
+  /** Planejado − total; null quando a categoria não tem planejado. */
+  diferenca(planejado: number | null | undefined, total: number): number | null {
+    return planejado ? Math.round((planejado - total) * 100) / 100 : null;
+  }
+
+  /** Quanto do planejado já foi usado (total ÷ planejado), em %. */
+  percentualUsado(planejado: number | null | undefined, total: number): number | null {
+    return planejado ? Math.round((total / planejado) * 100) : null;
+  }
+
+  textoPlanejado(valor: number | null | undefined): string {
+    return valor ? valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+  }
+
+  salvarPlanejado(categoria: ResumoCategoria, campo: HTMLInputElement): void {
+    let texto = campo.value.trim().replace(/[R$\s]/g, '');
+    if (texto.includes(',')) texto = texto.replace(/\./g, '').replace(',', '.');
+    const valor = texto ? Number(texto) : null;
+
+    if (valor !== null && (!Number.isFinite(valor) || valor < 0)) {
+      this.erro.set(`Valor planejado inválido para ${categoria.nome}. Use um número, ex.: 1.500,00.`);
+      campo.value = this.textoPlanejado(categoria.planejado);
+      return;
+    }
+
+    const novo = valor ? Math.round(valor * 100) / 100 : null;
+    if (novo === (categoria.planejado ?? null)) {
+      campo.value = this.textoPlanejado(novo);
+      return;
+    }
+
+    this.salvandoPlanejado.set(categoria.id);
+    this.viagemService.definirPlanejado(this.viagemId, categoria.id, novo).subscribe({
+      next: () => {
+        this.erro.set(null);
+        this.resumo.update((r) => {
+          if (!r) return r;
+          const categorias = r.categorias.map((c) => (c.id === categoria.id ? { ...c, planejado: novo } : c));
+          const soma = categorias.reduce((total, c) => total + (c.planejado ?? 0), 0);
+          return { ...r, categorias, planejadoTotal: soma > 0 ? soma : null };
+        });
+        campo.value = this.textoPlanejado(novo);
+        this.salvandoPlanejado.set(null);
+      },
+      error: (err) => {
+        this.erro.set(mensagemDeErro(err, 'Não foi possível salvar o valor planejado.'));
+        campo.value = this.textoPlanejado(categoria.planejado);
+        this.salvandoPlanejado.set(null);
+      },
+    });
+  }
+
+  /** Total em BRL (comprado + a comprar) de uma categoria, pelo nome (sem diferenciar maiúsculas). */
+  valorCategoria(nome: string): number {
+    const alvo = nome.trim().toLowerCase();
+    return this.resumo()?.categorias.find((c) => c.nome.trim().toLowerCase() === alvo)?.valores.total.brl ?? 0;
+  }
+
+  /** Total da categoria "Compras" (lembranças, roupas etc.). */
+  readonly valorCompras = computed(() => this.valorCategoria('compras'));
+
+  /** Gasto total sem a categoria "Compras". */
+  readonly gastoSemCompras = computed(() => (this.resumo()?.totais.total.brl ?? 0) - this.valorCompras());
+
   readonly percentualComprado = computed(() => {
     const t = this.resumo()?.totais;
     return t && t.total.brl > 0 ? Math.round((t.realizado.brl / t.total.brl) * 100) : 0;
+  });
+
+  /** Dias da viagem, contando o primeiro e o último (null sem datas). */
+  readonly diasViagem = computed(() => {
+    const v = this.viagem();
+    if (!v?.dataInicio || !v?.dataFim) return null;
+    const ini = Date.parse(v.dataInicio.substring(0, 10));
+    const fim = Date.parse(v.dataFim.substring(0, 10));
+    if (Number.isNaN(ini) || Number.isNaN(fim) || fim < ini) return null;
+    return Math.round((fim - ini) / 86_400_000) + 1;
   });
 
   // Formulários -----------------------------------------------------------------
@@ -131,6 +239,7 @@ export class ViagemDetalheComponent implements OnInit {
     dataInicio: [null as Date | null, Validators.required],
     dataFim: [null as Date | null, Validators.required],
     ordem: [1 as number | null],
+    observacoes: ['', Validators.maxLength(1000)],
   });
 
   readonly formItem = this.fb.group({
@@ -149,7 +258,8 @@ export class ViagemDetalheComponent implements OnInit {
       destino: [''],
       dataHoraSaida: [''],
       dataHoraChegada: [''],
-      tempoViagemMinutos: [null as number | null],
+      /** Texto em horas ("1h37"); vira minutos ao salvar. */
+      tempoViagem: [''],
     }),
     hospedagem: this.fb.group({
       nomeLocal: [''],
@@ -170,6 +280,7 @@ export class ViagemDetalheComponent implements OnInit {
 
     // Ao trocar a categoria, sugere o tipo de detalhe (transporte/hospedagem)
     this.formItem.controls.viagemCategoriaId.valueChanges.subscribe((id) => {
+      this.categoriaItemId.set(id ?? null);
       const nome = (this.categorias().find((c) => c.id === id)?.nome ?? '').toLowerCase();
       const tipo: TipoDetalhe = /hosped|hotel|acomoda/.test(nome)
         ? 'hospedagem'
@@ -262,6 +373,7 @@ export class ViagemDetalheComponent implements OnInit {
       dataInicio: deDataIso(ultima?.dataFim ?? this.viagem()?.dataInicio),
       dataFim: null,
       ordem: (ultima?.ordem ?? 0) + 1,
+      observacoes: '',
     });
     this.erroCidade.set(null);
     this.cidadeEditando.set(null);
@@ -274,6 +386,7 @@ export class ViagemDetalheComponent implements OnInit {
       dataInicio: deDataIso(c.dataInicio),
       dataFim: deDataIso(c.dataFim),
       ordem: c.ordem,
+      observacoes: c.observacoes ?? '',
     });
     this.erroCidade.set(null);
     this.cidadeEditando.set(c);
@@ -306,6 +419,7 @@ export class ViagemDetalheComponent implements OnInit {
       dataInicio: paraDataIso(v.dataInicio)!,
       dataFim: paraDataIso(v.dataFim)!,
       ordem: v.ordem ?? 0,
+      observacoes: v.observacoes?.trim() || null,
     };
 
     const editando = this.cidadeEditando();
@@ -398,7 +512,7 @@ export class ViagemDetalheComponent implements OnInit {
         destino: i.transporte?.destino ?? '',
         dataHoraSaida: paraDataHoraLocal(i.transporte?.dataHoraSaida),
         dataHoraChegada: paraDataHoraLocal(i.transporte?.dataHoraChegada),
-        tempoViagemMinutos: i.transporte?.tempoViagemMinutos ?? null,
+        tempoViagem: formatarDuracao(i.transporte?.tempoViagemMinutos),
       },
       hospedagem: {
         nomeLocal: i.hospedagem?.nomeLocal ?? '',
@@ -446,17 +560,28 @@ export class ViagemDetalheComponent implements OnInit {
 
     if (v.tipoDetalhe === 'transporte') {
       const t = v.transporte;
-      if (!t.tipoTransporteId || !t.origem?.trim() || !t.destino?.trim()) {
+      const urbano = this.transporteUrbano();
+      if (!t.tipoTransporteId) {
+        this.erroItem.set('Para transporte, informe o tipo de transporte.');
+        return;
+      }
+      if (!urbano && (!t.origem?.trim() || !t.destino?.trim())) {
         this.erroItem.set('Para transporte, informe o tipo, a origem e o destino.');
+        return;
+      }
+      const minutos = urbano ? null : lerDuracao(t.tempoViagem);
+      if (minutos !== null && (Number.isNaN(minutos) || minutos <= 0)) {
+        this.erroItem.set('Duração inválida. Use horas, por exemplo 1h37, 2h ou 45min.');
         return;
       }
       dto.transporte = {
         tipoTransporteId: t.tipoTransporteId,
-        origem: t.origem.trim(),
-        destino: t.destino.trim(),
-        dataHoraSaida: deDataHoraLocal(t.dataHoraSaida),
-        dataHoraChegada: deDataHoraLocal(t.dataHoraChegada),
-        tempoViagemMinutos: t.tempoViagemMinutos ?? null,
+        // Transporte urbano não guarda trajeto nem horários
+        origem: urbano ? '' : (t.origem ?? '').trim(),
+        destino: urbano ? '' : (t.destino ?? '').trim(),
+        dataHoraSaida: urbano ? null : deDataHoraLocal(t.dataHoraSaida),
+        dataHoraChegada: urbano ? null : deDataHoraLocal(t.dataHoraChegada),
+        tempoViagemMinutos: minutos,
       };
     } else if (v.tipoDetalhe === 'hospedagem') {
       const h = v.hospedagem;
@@ -551,12 +676,7 @@ export class ViagemDetalheComponent implements OnInit {
 
   readonly dinheiro = formatarMoeda;
 
-  duracao(minutos?: number | null): string {
-    if (!minutos) return '';
-    const h = Math.floor(minutos / 60);
-    const m = minutos % 60;
-    return h ? `${h}h${m ? String(m).padStart(2, '0') : ''}` : `${m}min`;
-  }
+  readonly duracao = formatarDuracao;
 
   private ajustarPagina(): void {
     const total = this.itensFiltrados().length;

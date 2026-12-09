@@ -979,6 +979,32 @@ namespace Cultiva.API.Migrations
                     b.ToTable("ViagemCategoria", (string)null);
                 });
 
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.ViagemCategoriaPlanejado", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("ValorPlanejado")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("ViagemCategoriaId")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ViagemProjetoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ViagemCategoriaId");
+
+                    b.HasIndex("ViagemProjetoId", "ViagemCategoriaId")
+                        .IsUnique();
+
+                    b.ToTable("ViagemCategoriaPlanejado", (string)null);
+                });
+
             modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.ViagemCidade", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1005,6 +1031,10 @@ namespace Cultiva.API.Migrations
                     b.Property<DateTime>("DtCriacao")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Observacoes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<int>("Ordem")
                         .HasColumnType("int");
 
@@ -1021,6 +1051,32 @@ namespace Cultiva.API.Migrations
                     b.HasIndex("ViagemProjetoId");
 
                     b.ToTable("ViagemCidade", (string)null);
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.ViagemCotacaoFixa", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("MoedaId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Taxa")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<Guid>("ViagemProjetoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MoedaId");
+
+                    b.HasIndex("ViagemProjetoId", "MoedaId")
+                        .IsUnique();
+
+                    b.ToTable("ViagemCotacaoFixa", (string)null);
                 });
 
             modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.ViagemItem", b =>
@@ -1389,6 +1445,25 @@ namespace Cultiva.API.Migrations
                     b.Navigation("Usuario");
                 });
 
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.ViagemCategoriaPlanejado", b =>
+                {
+                    b.HasOne("Cultiva.API.Domain.Entities.Viagens.ViagemCategoria", "Categoria")
+                        .WithMany()
+                        .HasForeignKey("ViagemCategoriaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Cultiva.API.Domain.Entities.Viagens.ViagemProjeto", "Projeto")
+                        .WithMany()
+                        .HasForeignKey("ViagemProjetoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Categoria");
+
+                    b.Navigation("Projeto");
+                });
+
             modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.ViagemCidade", b =>
                 {
                     b.HasOne("Cultiva.API.Domain.Entities.Viagens.ViagemProjeto", "Projeto")
@@ -1396,6 +1471,25 @@ namespace Cultiva.API.Migrations
                         .HasForeignKey("ViagemProjetoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Projeto");
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.ViagemCotacaoFixa", b =>
+                {
+                    b.HasOne("Cultiva.API.Domain.Entities.Viagens.Moeda", "Moeda")
+                        .WithMany()
+                        .HasForeignKey("MoedaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Cultiva.API.Domain.Entities.Viagens.ViagemProjeto", "Projeto")
+                        .WithMany("CotacoesFixas")
+                        .HasForeignKey("ViagemProjetoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Moeda");
 
                     b.Navigation("Projeto");
                 });
@@ -1542,6 +1636,8 @@ namespace Cultiva.API.Migrations
             modelBuilder.Entity("Cultiva.API.Domain.Entities.Viagens.ViagemProjeto", b =>
                 {
                     b.Navigation("Cidades");
+
+                    b.Navigation("CotacoesFixas");
 
                     b.Navigation("Itens");
                 });

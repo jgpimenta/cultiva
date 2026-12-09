@@ -208,3 +208,108 @@ a {
 ::ng-deep .mat-column-redeSocial {
   text-align: center;
 }
+/* Celular: só Título (com rede, formato, data e projeto embaixo), Status e Ações */
+@media (max-width: 640px) {
+  .tabela-postagens {
+    min-width: 0;
+  }
+
+  .mat-column-dtCriacao,
+  .mat-column-dtPublicacao,
+  .mat-column-projetoId,
+  .mat-column-redeSocial,
+  .mat-column-formatoDaPostagem,
+  .mat-column-temaPauta {
+    display: none;
+  }
+
+  .mat-mdc-header-cell,
+  .mat-mdc-cell {
+    padding: 10px 8px;
+  }
+
+  .mat-column-titulo {
+    padding-left: 12px !important;
+  }
+
+  .mat-column-status {
+    display: none;
+  }
+
+  /* Cor do status na linha toda (tons mais claros que os chips; Publicado sem cor) */
+  tr.linha-status-ideia { background-color: #ffe8d9; }
+  tr.linha-status-planejado { background-color: #fff7d9; }
+  tr.linha-status-emproducao,
+  tr.linha-status-aguardando { background-color: #e9e1f5; }
+  tr.linha-status-aprovado { background-color: #e1f1f5; }
+  tr.linha-status-agendado { background-color: #e1e8f5; }
+  tr.linha-status-cancelado { background-color: #f5e1e8; }
+  tr.linha-status-publicado,
+  tr.linha-status-padrao { background-color: #fff; }
+
+  .titulo-link .icone-abrir {
+    display: none;
+  }
+
+  .mat-column-acoes {
+    width: 40px;
+    padding: 0 4px !important;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  /* Ícone da rede do tamanho do texto na linha de detalhes */
+  .cv-linha-celular i {
+    font-size: 16px !important;
+    line-height: 1;
+  }
+}
+
+/* Título com link para a postagem */
+.titulo-link {
+  display: inline;
+
+  strong {
+    color: var(--cv-primary-hover, #1b7a3a);
+  }
+
+  .icone-abrir {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    margin-left: 4px;
+    vertical-align: -2px;
+    color: var(--cv-text-muted, #667085);
+  }
+}
+
+/* Legenda das cores de status (só no celular) */
+.legenda-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: #475467;
+}
+
+.legenda-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  i {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    border: 1px solid rgba(16, 24, 40, 0.15);
+  }
+
+  i.linha-status-ideia { background-color: #ffe8d9; }
+  i.linha-status-planejado { background-color: #fff7d9; }
+  i.linha-status-emproducao,
+  i.linha-status-aguardando { background-color: #e9e1f5; }
+  i.linha-status-aprovado { background-color: #e1f1f5; }
+  i.linha-status-agendado { background-color: #e1e8f5; }
+  i.linha-status-cancelado { background-color: #f5e1e8; }
+}

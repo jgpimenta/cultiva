@@ -1,12 +1,15 @@
 :host {
   display: block;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
+/* 100dvh = altura visível de verdade no celular (100vh inclui a barra do navegador e joga o cartão para baixo) */
 .login {
   display: grid;
   place-items: center;
   min-height: 100vh;
+  min-height: 100dvh;
   box-sizing: border-box;
   padding: var(--cv-space-5);
   background: var(--cv-bg);
@@ -41,5 +44,16 @@
 .botao-google {
   display: flex;
   justify-content: center;
+  width: 100%;
   min-height: 44px;
+}
+
+@media (max-width: 600px) {
+  .login {
+    padding: var(--cv-space-4);
+  }
+
+  .cartao {
+    padding: var(--cv-space-5) var(--cv-space-4);
+  }
 }

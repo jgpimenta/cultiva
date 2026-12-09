@@ -17,6 +17,7 @@ public class ViagemCidadeConfiguration : IEntityTypeConfiguration<ViagemCidade>
         builder.Property(c => c.Pais).HasMaxLength(100).IsRequired();
         builder.Property(c => c.Cidade).HasMaxLength(150).IsRequired();
         builder.Property(c => c.Ordem).IsRequired();
+        builder.Property(c => c.Observacoes).HasMaxLength(1000);
 
         builder.HasMany(c => c.Itens)
             .WithOne(i => i.Cidade)

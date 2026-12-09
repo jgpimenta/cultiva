@@ -39,10 +39,20 @@ export interface Cotacao {
 // Projeto de viagem
 // ----------------------------------------------------------------------------
 
+/** Taxa fixa de uma moeda na viagem (viagens que já aconteceram). */
+export interface CotacaoFixa {
+  moedaId: number;
+  codigo?: string | null;
+  /** Quantos BRL vale 1 unidade da moeda nesta viagem. */
+  taxa: number;
+}
+
 export interface ViagemRequest {
   nome: string;
   dataInicio?: string | null;
   dataFim?: string | null;
+  /** Vazio = usa as cotações atuais. Ao atualizar, substitui a lista anterior. */
+  cotacoesFixas?: CotacaoFixa[];
 }
 
 export interface Viagem {
@@ -52,6 +62,7 @@ export interface Viagem {
   dataFim?: string | null;
   totalItens: number;
   dtCriacao: string;
+  cotacoesFixas: CotacaoFixa[];
 }
 
 // ----------------------------------------------------------------------------
@@ -64,6 +75,7 @@ export interface ViagemCidadeRequest {
   dataInicio: string;
   dataFim: string;
   ordem: number;
+  observacoes?: string | null;
 }
 
 export interface ViagemCidade extends ViagemCidadeRequest {
@@ -154,6 +166,8 @@ export interface ResumoCategoria {
   id: number;
   nome: string;
   valores: Valores;
+  /** Valor planejado em BRL (null = não definido). */
+  planejado?: number | null;
 }
 
 export interface ResumoViagem {
@@ -162,6 +176,8 @@ export interface ResumoViagem {
   moedas: string[];
   categorias: ResumoCategoria[];
   totais: Valores;
+  /** Soma dos planejados (null = nenhum). */
+  planejadoTotal?: number | null;
 }
 
 export interface ComparativoProjeto {

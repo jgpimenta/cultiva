@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { MatIconModule } from '@angular/material/icon';
 import { AutenticacaoService } from '../../core/services/autenticacao.service';
+import { ConversorMoedasComponent } from '../../features/conversor/conversor-moedas.component';
 
 interface ItemMenu {
   nome: string;
@@ -18,7 +19,7 @@ interface ItemMenu {
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, MatIconModule],
+  imports: [RouterOutlet, RouterLink, MatIconModule, ConversorMoedasComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="shell" [class.recolhido]="recolhido()" [class.menu-aberto]="menuAberto()">
@@ -68,6 +69,29 @@ interface ItemMenu {
           </label>
 
           <span class="espaco"></span>
+
+          <div class="conversor">
+            <button
+              type="button"
+              class="icone"
+              [class.aberto]="conversorAberto()"
+              title="Cotação rápida"
+              aria-label="Abrir o conversor de moedas"
+              (click)="conversorAberto.set(!conversorAberto())"
+            >
+              <mat-icon>currency_exchange</mat-icon>
+            </button>
+            @if (conversorAberto()) {
+              <div class="conversor-fundo" (click)="conversorAberto.set(false)"></div>
+              <div class="conversor-painel" role="dialog" aria-label="Cotação rápida">
+                <div class="conversor-topo">
+                  <strong>Cotação rápida</strong>
+                  <a routerLink="/conversor" (click)="conversorAberto.set(false)">Abrir tela</a>
+                </div>
+                <app-conversor-moedas [compacto]="true" />
+              </div>
+            }
+          </div>
 
           <button type="button" class="icone" title="Notificações">
             <mat-icon>notifications</mat-icon>
@@ -239,6 +263,64 @@ interface ItemMenu {
       background: var(--cv-surface-muted);
       color: var(--cv-text);
     }
+    .icone.aberto {
+      background: var(--cv-primary-soft);
+      color: var(--cv-primary-hover);
+    }
+
+    /* Conversor de moedas (painel do topo) */
+    .conversor {
+      position: relative;
+    }
+    .conversor-fundo {
+      position: fixed;
+      inset: 0;
+      z-index: 9;
+    }
+    .conversor-painel {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      z-index: 10;
+      width: 380px;
+      max-width: calc(100vw - 24px);
+      max-height: calc(100dvh - var(--cv-header-height) - 24px);
+      overflow-y: auto;
+      box-sizing: border-box;
+      padding: var(--cv-space-4);
+      background: var(--cv-surface);
+      border: 1px solid var(--cv-border);
+      border-radius: var(--cv-radius-lg, 12px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+    }
+    .conversor-topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--cv-space-3);
+    }
+    .conversor-topo a {
+      font-size: 13px;
+      color: var(--cv-primary-hover);
+      text-decoration: none;
+    }
+    .conversor-topo a:hover {
+      text-decoration: underline;
+    }
+    @media (max-width: 600px) {
+      .conversor {
+        position: static;
+      }
+      .conversor-painel {
+        position: fixed;
+        top: calc(var(--cv-header-height) + 8px);
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-width: none;
+      }
+    }
+
     .avatar {
       display: inline-flex;
       align-items: center;
@@ -334,15 +416,18 @@ export class ShellComponent {
   readonly recolhido = signal(false);
   /** Celular/tablet: gaveta do menu aberta. */
   readonly menuAberto = signal(false);
+  /** Painel do conversor de moedas no topo. */
+  readonly conversorAberto = signal(false);
 
   private readonly telaPequena = window.matchMedia('(max-width: 900px)');
 
-  /** Ordem do menu: Projetos, Redes Sociais, Gestão de Viagens e Comparativo. */
+  /** Ordem do menu: Projetos, Redes Sociais, Gestão de Viagens, Comparativo e Conversor de moedas. */
   readonly menu: ItemMenu[] = [
     { nome: 'Projetos', icone: 'folder', rota: '/projetos', disponivel: true },
     { nome: 'Redes Sociais', icone: 'share', rota: '/redes-sociais', disponivel: true },
     { nome: 'Gestão de Viagens', icone: 'flight', rota: '/viagens', disponivel: true },
     { nome: 'Comparativo', icone: 'compare_arrows', rota: '/viagens/comparativo', disponivel: true },
+    { nome: 'Cotação rápida', icone: 'currency_exchange', rota: '/conversor', disponivel: true },
     { nome: 'Usuários', icone: 'manage_accounts', rota: '/usuarios', disponivel: true, somenteAdministrador: true },
   ];
 

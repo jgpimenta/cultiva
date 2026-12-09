@@ -29,6 +29,8 @@ public class CultivaDbContext : DbContext
     public DbSet<ViagemCategoria> ViagemCategorias => Set<ViagemCategoria>();
     public DbSet<CotacaoMoeda> CotacoesMoeda => Set<CotacaoMoeda>();
     public DbSet<ViagemProjeto> ViagensProjeto => Set<ViagemProjeto>();
+    public DbSet<ViagemCotacaoFixa> ViagensCotacaoFixa => Set<ViagemCotacaoFixa>();
+    public DbSet<ViagemCategoriaPlanejado> ViagensCategoriaPlanejado => Set<ViagemCategoriaPlanejado>();
     public DbSet<ViagemCidade> ViagensCidade => Set<ViagemCidade>();
     public DbSet<ViagemItem> ViagemItens => Set<ViagemItem>();
     public DbSet<ViagemItemTransporte> ViagemItensTransporte => Set<ViagemItemTransporte>();

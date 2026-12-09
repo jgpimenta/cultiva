@@ -141,6 +141,28 @@ public class ViagemService
             .ToDictionary(g => g.Key, g => g.First());
     }
 
+    /// <summary>
+    /// Cotações usadas nos cálculos de uma viagem: as atuais, trocadas pelas taxas fixas
+    /// da viagem quando ela tiver (viagens que já aconteceram).
+    /// </summary>
+    private static Dictionary<int, CotacaoMoeda> AplicarCotacoesFixas(
+        IReadOnlyDictionary<int, CotacaoMoeda> atuais, IEnumerable<ViagemCotacaoFixa> fixas)
+    {
+        var resultado = new Dictionary<int, CotacaoMoeda>(atuais);
+        foreach (var fixa in fixas)
+            resultado[fixa.MoedaId] = CotacaoMoeda.Fixa(fixa.MoedaId, fixa.Taxa);
+        return resultado;
+    }
+
+    private async Task<Dictionary<int, CotacaoMoeda>> CarregarCotacoesDaViagemAsync(Guid projetoId)
+    {
+        var atuais = await CarregarCotacoesAtuaisAsync();
+        var fixas = await _context.ViagensCotacaoFixa.AsNoTracking()
+            .Where(f => f.ViagemProjetoId == projetoId)
+            .ToListAsync();
+        return AplicarCotacoesFixas(atuais, fixas);
+    }
+
     private async Task<Dictionary<int, Moeda>> CarregarMoedasAsync() =>
         await _context.Moedas.AsNoTracking()
             .Where(m => m.Ativo)
@@ -153,6 +175,7 @@ public class ViagemService
     public async Task<ViagemProjetoResponseDTO> CriarProjetoAsync(Guid usuarioId, ViagemProjetoRequestDTO dto)
     {
         ValidarPeriodo(dto.DataInicio, dto.DataFim, "A data final do projeto não pode ser anterior à inicial.");
+        var fixas = await ValidarCotacoesFixasAsync(dto.CotacoesFixas);
 
         var projeto = new ViagemProjeto
         {
@@ -163,12 +186,14 @@ public class ViagemService
             Ativo = true,
             DtCriacao = DateTime.UtcNow
         };
+        foreach (var (moedaId, taxa) in fixas)
+            projeto.CotacoesFixas.Add(new ViagemCotacaoFixa { MoedaId = moedaId, Taxa = taxa });
 
         _context.ViagensProjeto.Add(projeto);
         await _context.SaveChangesAsync();
 
         _logger.LogInformation("Projeto de viagem criado: {ProjetoId}", projeto.Id);
-        return MapearProjeto(projeto, 0);
+        return await ObterProjetoAsync(usuarioId, projeto.Id);
     }
 
     public async Task<List<ViagemProjetoResponseDTO>> ListarProjetosAsync(Guid usuarioId) =>
@@ -182,7 +207,11 @@ public class ViagemService
                 DataInicio = p.DataInicio,
                 DataFim = p.DataFim,
                 TotalItens = p.Itens.Count(),
-                DtCriacao = p.DtCriacao
+                DtCriacao = p.DtCriacao,
+                CotacoesFixas = p.CotacoesFixas
+                    .OrderBy(f => f.MoedaId)
+                    .Select(f => new ViagemCotacaoFixaDTO { MoedaId = f.MoedaId, Codigo = f.Moeda.Codigo, Taxa = f.Taxa })
+                    .ToList()
             })
             .ToListAsync();
 
@@ -190,18 +219,42 @@ public class ViagemService
     {
         var projeto = await ObterProjetoDoUsuarioAsync(usuarioId, projetoId);
         var total = await _context.ViagemItens.CountAsync(i => i.ViagemProjetoId == projetoId);
-        return MapearProjeto(projeto, total);
+        var fixas = await _context.ViagensCotacaoFixa.AsNoTracking()
+            .Where(f => f.ViagemProjetoId == projetoId)
+            .OrderBy(f => f.MoedaId)
+            .Select(f => new ViagemCotacaoFixaDTO { MoedaId = f.MoedaId, Codigo = f.Moeda.Codigo, Taxa = f.Taxa })
+            .ToListAsync();
+
+        var dto = MapearProjeto(projeto, total);
+        dto.CotacoesFixas = fixas;
+        return dto;
     }
 
     public async Task<ViagemProjetoResponseDTO> AtualizarProjetoAsync(Guid usuarioId, Guid projetoId, ViagemProjetoRequestDTO dto)
     {
         ValidarPeriodo(dto.DataInicio, dto.DataFim, "A data final do projeto não pode ser anterior à inicial.");
 
+        var fixas = await ValidarCotacoesFixasAsync(dto.CotacoesFixas);
+
         var projeto = await ObterProjetoDoUsuarioAsync(usuarioId, projetoId);
         projeto.Nome = dto.Nome.Trim();
         projeto.DataInicio = dto.DataInicio;
         projeto.DataFim = dto.DataFim;
         projeto.DtAtualizacao = DateTime.UtcNow;
+
+        // A lista enviada substitui as taxas fixas anteriores (itens já comprados mantêm o valor congelado)
+        var anteriores = await _context.ViagensCotacaoFixa
+            .Where(f => f.ViagemProjetoId == projetoId)
+            .ToListAsync();
+        foreach (var anterior in anteriores)
+        {
+            if (fixas.TryGetValue(anterior.MoedaId, out var taxa))
+                anterior.Taxa = taxa;
+            else
+                _context.ViagensCotacaoFixa.Remove(anterior);
+        }
+        foreach (var (moedaId, taxa) in fixas.Where(f => anteriores.All(a => a.MoedaId != f.Key)))
+            _context.ViagensCotacaoFixa.Add(new ViagemCotacaoFixa { ViagemProjetoId = projetoId, MoedaId = moedaId, Taxa = taxa });
 
         await _context.SaveChangesAsync();
         return await ObterProjetoAsync(usuarioId, projetoId);
@@ -213,6 +266,28 @@ public class ViagemService
         projeto.Ativo = false;
         projeto.DtAtualizacao = DateTime.UtcNow;
         await _context.SaveChangesAsync();
+    }
+
+    /// <summary>Confere as taxas fixas enviadas e devolve MoedaId → Taxa.</summary>
+    private async Task<Dictionary<int, decimal>> ValidarCotacoesFixasAsync(List<ViagemCotacaoFixaDTO>? cotacoes)
+    {
+        var resultado = new Dictionary<int, decimal>();
+        if (cotacoes is null || cotacoes.Count == 0)
+            return resultado;
+
+        var moedas = await CarregarMoedasAsync();
+        foreach (var c in cotacoes)
+        {
+            if (c.MoedaId == Moeda.BrlId)
+                throw new ArgumentException("O real (BRL) não precisa de cotação fixa.");
+            if (!moedas.TryGetValue(c.MoedaId, out var moeda))
+                throw new ArgumentException($"Moeda {c.MoedaId} não encontrada.");
+            if (c.Taxa <= 0)
+                throw new ArgumentException($"Informe uma taxa maior que zero para {moeda.Codigo}.");
+            if (!resultado.TryAdd(c.MoedaId, c.Taxa))
+                throw new ArgumentException($"A moeda {moeda.Codigo} foi informada mais de uma vez.");
+        }
+        return resultado;
     }
 
     private async Task<ViagemProjeto> ObterProjetoDoUsuarioAsync(Guid usuarioId, Guid projetoId) =>
@@ -248,7 +323,8 @@ public class ViagemService
                 Cidade = c.Cidade,
                 DataInicio = c.DataInicio,
                 DataFim = c.DataFim,
-                Ordem = c.Ordem
+                Ordem = c.Ordem,
+                Observacoes = c.Observacoes
             })
             .ToListAsync();
     }
@@ -266,6 +342,7 @@ public class ViagemService
             DataInicio = dto.DataInicio,
             DataFim = dto.DataFim,
             Ordem = dto.Ordem,
+            Observacoes = string.IsNullOrWhiteSpace(dto.Observacoes) ? null : dto.Observacoes.Trim(),
             Ativo = true,
             DtCriacao = DateTime.UtcNow
         };
@@ -285,6 +362,7 @@ public class ViagemService
         cidade.DataInicio = dto.DataInicio;
         cidade.DataFim = dto.DataFim;
         cidade.Ordem = dto.Ordem;
+        cidade.Observacoes = string.IsNullOrWhiteSpace(dto.Observacoes) ? null : dto.Observacoes.Trim();
         cidade.DtAtualizacao = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();
@@ -320,7 +398,8 @@ public class ViagemService
         Cidade = c.Cidade,
         DataInicio = c.DataInicio,
         DataFim = c.DataFim,
-        Ordem = c.Ordem
+        Ordem = c.Ordem,
+        Observacoes = c.Observacoes
     };
 
     // =========================================================================
@@ -332,7 +411,7 @@ public class ViagemService
         await ObterProjetoDoUsuarioAsync(usuarioId, projetoId);
 
         var solicitadas = ResolverMoedas(moedas, await CarregarMoedasAsync(), padraoBrl: false);
-        var cotacoes = await CarregarCotacoesAtuaisAsync();
+        var cotacoes = await CarregarCotacoesDaViagemAsync(projetoId);
 
         var itens = await ConsultaItens().AsNoTracking()
             .Where(i => i.ViagemProjetoId == projetoId)
@@ -352,7 +431,7 @@ public class ViagemService
         await ObterProjetoDoUsuarioAsync(usuarioId, item.ViagemProjetoId);
 
         var solicitadas = ResolverMoedas(moedas, await CarregarMoedasAsync(), padraoBrl: false);
-        var cotacoes = await CarregarCotacoesAtuaisAsync();
+        var cotacoes = await CarregarCotacoesDaViagemAsync(item.ViagemProjetoId);
         return MapearItem(item, solicitadas, cotacoes);
     }
 
@@ -417,7 +496,8 @@ public class ViagemService
         CotacaoMoeda? cotacao = null;
         if (item.MoedaId != Moeda.BrlId)
         {
-            var cotacoes = await CarregarCotacoesAtuaisAsync();
+            // Viagem com taxa fixa congela pela taxa fixa; senão, pela cotação atual
+            var cotacoes = await CarregarCotacoesDaViagemAsync(item.ViagemProjetoId);
             cotacoes.TryGetValue(item.MoedaId, out cotacao);
         }
 
@@ -528,8 +608,8 @@ public class ViagemService
         {
             item.Transporte ??= new ViagemItemTransporte { ViagemItemId = item.Id };
             item.Transporte.TipoTransporteId = t.TipoTransporteId;
-            item.Transporte.Origem = t.Origem.Trim();
-            item.Transporte.Destino = t.Destino.Trim();
+            item.Transporte.Origem = t.Origem?.Trim() ?? string.Empty;
+            item.Transporte.Destino = t.Destino?.Trim() ?? string.Empty;
             item.Transporte.DataHoraSaida = t.DataHoraSaida;
             item.Transporte.DataHoraChegada = t.DataHoraChegada;
             item.Transporte.TempoViagemMinutos = t.TempoViagemMinutos;
@@ -555,7 +635,7 @@ public class ViagemService
         var projeto = await ObterProjetoDoUsuarioAsync(usuarioId, projetoId);
 
         var solicitadas = ResolverMoedas(moedas, await CarregarMoedasAsync(), padraoBrl: true);
-        var cotacoes = await CarregarCotacoesAtuaisAsync();
+        var cotacoes = await CarregarCotacoesDaViagemAsync(projetoId);
 
         var itens = await ConsultaItens().AsNoTracking()
             .Where(i => i.ViagemProjetoId == projetoId)
@@ -565,14 +645,18 @@ public class ViagemService
             .OrderBy(c => c.Ordem)
             .ToListAsync();
 
+        var planejados = await _context.ViagensCategoriaPlanejado.AsNoTracking()
+            .Where(p => p.ViagemProjetoId == projetoId)
+            .ToDictionaryAsync(p => p.ViagemCategoriaId, p => p.ValorPlanejado);
+
+        // Todas as categorias aparecem, mesmo sem itens (valores zerados), para planejar o orçamento
         var porCategoria = categorias
-            .Select(c => new { Categoria = c, Itens = itens.Where(i => i.ViagemCategoriaId == c.Id).ToList() })
-            .Where(x => x.Itens.Count > 0)
-            .Select(x => new ResumoCategoriaDTO
+            .Select(c => new ResumoCategoriaDTO
             {
-                Id = x.Categoria.Id,
-                Nome = x.Categoria.Nome,
-                Valores = CalcularValores(x.Itens, solicitadas, cotacoes)
+                Id = c.Id,
+                Nome = c.Nome,
+                Valores = CalcularValores(itens.Where(i => i.ViagemCategoriaId == c.Id).ToList(), solicitadas, cotacoes),
+                Planejado = planejados.TryGetValue(c.Id, out var valor) ? valor : null
             })
             .ToList();
 
@@ -582,8 +666,44 @@ public class ViagemService
             Nome = projeto.Nome,
             Moedas = solicitadas.Select(m => m.Codigo).ToList(),
             Categorias = porCategoria,
-            Totais = CalcularValores(itens, solicitadas, cotacoes)
+            Totais = CalcularValores(itens, solicitadas, cotacoes),
+            PlanejadoTotal = planejados.Count > 0 ? planejados.Values.Sum() : null
         };
+    }
+
+    /// <summary>Define (ou remove, com null/zero) o valor planejado em BRL de uma categoria na viagem.</summary>
+    public async Task DefinirPlanejadoAsync(Guid usuarioId, Guid projetoId, int categoriaId, decimal? valor)
+    {
+        await ObterProjetoDoUsuarioAsync(usuarioId, projetoId);
+
+        if (!await _context.ViagemCategorias.AnyAsync(c => c.Id == categoriaId))
+            throw new ArgumentException($"Categoria {categoriaId} não encontrada.");
+        if (valor < 0)
+            throw new ArgumentException("O valor planejado não pode ser negativo.");
+
+        var atual = await _context.ViagensCategoriaPlanejado
+            .FirstOrDefaultAsync(p => p.ViagemProjetoId == projetoId && p.ViagemCategoriaId == categoriaId);
+
+        if (valor is null or 0)
+        {
+            if (atual is not null)
+                _context.ViagensCategoriaPlanejado.Remove(atual);
+        }
+        else if (atual is null)
+        {
+            _context.ViagensCategoriaPlanejado.Add(new ViagemCategoriaPlanejado
+            {
+                ViagemProjetoId = projetoId,
+                ViagemCategoriaId = categoriaId,
+                ValorPlanejado = Math.Round(valor.Value, 2, MidpointRounding.AwayFromZero)
+            });
+        }
+        else
+        {
+            atual.ValorPlanejado = Math.Round(valor.Value, 2, MidpointRounding.AwayFromZero);
+        }
+
+        await _context.SaveChangesAsync();
     }
 
     // =========================================================================
@@ -605,7 +725,14 @@ public class ViagemService
 
         var alvo = ResolverMoedas(moeda is null ? null : new[] { moeda }, await CarregarMoedasAsync(), padraoBrl: true);
         var codigo = alvo[0].Codigo;
-        var cotacoes = await CarregarCotacoesAtuaisAsync();
+        var atuais = await CarregarCotacoesAtuaisAsync();
+        var todasFixas = await _context.ViagensCotacaoFixa.AsNoTracking()
+            .Where(f => ids.Contains(f.ViagemProjetoId))
+            .ToListAsync();
+        // Cada viagem com as suas cotações (fixas, quando tiver)
+        var cotacoesPorProjeto = ids.ToDictionary(
+            id => id,
+            id => AplicarCotacoesFixas(atuais, todasFixas.Where(f => f.ViagemProjetoId == id)));
 
         var itens = await ConsultaItens().AsNoTracking()
             .Where(i => ids.Contains(i.ViagemProjetoId))
@@ -618,7 +745,7 @@ public class ViagemService
         var linhasProjeto = ids.Select(id =>
         {
             var projeto = projetos.First(p => p.Id == id);
-            var valores = CalcularValores(itens.Where(i => i.ViagemProjetoId == id).ToList(), alvo, cotacoes);
+            var valores = CalcularValores(itens.Where(i => i.ViagemProjetoId == id).ToList(), alvo, cotacoesPorProjeto[id]);
 
             return new ComparativoProjetoDTO
             {
@@ -640,7 +767,7 @@ public class ViagemService
                 Nome = x.Categoria.Nome,
                 Totais = ids.ToDictionary(
                     id => id,
-                    id => CalcularValores(x.Itens.Where(i => i.ViagemProjetoId == id).ToList(), alvo, cotacoes)
+                    id => CalcularValores(x.Itens.Where(i => i.ViagemProjetoId == id).ToList(), alvo, cotacoesPorProjeto[id])
                         .Total.Convertidos[codigo])
             })
             .ToList();

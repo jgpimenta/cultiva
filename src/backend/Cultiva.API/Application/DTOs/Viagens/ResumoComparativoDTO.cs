@@ -29,6 +29,15 @@ public class ResumoCategoriaDTO
     public int Id { get; set; }
     public string Nome { get; set; } = string.Empty;
     public ValoresDTO Valores { get; set; } = new();
+
+    /// <summary>Valor planejado em BRL para a categoria (null = não definido).</summary>
+    public decimal? Planejado { get; set; }
+}
+
+public class ValorPlanejadoRequestDTO
+{
+    /// <summary>Valor planejado em BRL. Null ou zero remove o planejamento da categoria.</summary>
+    public decimal? Valor { get; set; }
 }
 
 public class ResumoViagemDTO
@@ -38,6 +47,9 @@ public class ResumoViagemDTO
     public List<string> Moedas { get; set; } = new();
     public List<ResumoCategoriaDTO> Categorias { get; set; } = new();
     public ValoresDTO Totais { get; set; } = new();
+
+    /// <summary>Soma dos valores planejados (null = nenhuma categoria planejada).</summary>
+    public decimal? PlanejadoTotal { get; set; }
 }
 
 public class ComparativoProjetoDTO

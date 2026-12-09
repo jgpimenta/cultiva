@@ -51,7 +51,8 @@ public class ViagemItem : BaseEntity
             if (cotacao.MoedaId != MoedaId)
                 throw new InvalidOperationException("A cotação informada não corresponde à moeda do item.");
 
-            CotacaoCongeladaId = cotacao.Id;
+            // Taxa fixa da viagem não é uma linha de CotacaoMoeda: guarda só o valor congelado
+            CotacaoCongeladaId = cotacao.EhFixa ? null : cotacao.Id;
             valorBrl = Math.Round(ValorOriginal * cotacao.Taxa, 2, MidpointRounding.AwayFromZero);
         }
 

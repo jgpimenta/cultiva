@@ -284,6 +284,21 @@ public class ViagemController : ControllerBase
         catch (Exception ex) { return Erro(ex, "Erro ao gerar resumo da viagem."); }
     }
 
+    /// <summary>Define o valor planejado (BRL) de uma categoria na viagem. Valor null ou 0 remove.</summary>
+    [HttpPut("{projetoId:guid}/planejado/{categoriaId:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DefinirPlanejado(Guid projetoId, int categoriaId, [FromBody] ValorPlanejadoRequestDTO dto)
+    {
+        try
+        {
+            await _service.DefinirPlanejadoAsync(User.ObterUsuarioId(), projetoId, categoriaId, dto.Valor);
+            return NoContent();
+        }
+        catch (Exception ex) { return Erro(ex, "Erro ao salvar o valor planejado."); }
+    }
+
     /// <summary>Compara 2 ou mais projetos. Ex.: ?projetos=guid1,guid2&amp;moeda=BRL</summary>
     [HttpGet("comparativo")]
     [ProducesResponseType(typeof(ComparativoDTO), StatusCodes.Status200OK)]

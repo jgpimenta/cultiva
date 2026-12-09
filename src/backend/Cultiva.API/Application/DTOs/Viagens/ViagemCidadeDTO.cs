@@ -23,6 +23,9 @@ public class ViagemCidadeRequestDTO
     public DateOnly DataFim { get; set; }
 
     public int Ordem { get; set; }
+
+    [StringLength(1000)]
+    public string? Observacoes { get; set; }
 }
 
 public class ViagemCidadeResponseDTO
@@ -33,4 +36,5 @@ public class ViagemCidadeResponseDTO
     public DateOnly DataInicio { get; set; }
     public DateOnly DataFim { get; set; }
     public int Ordem { get; set; }
+    public string? Observacoes { get; set; }
 }

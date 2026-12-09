@@ -49,7 +49,8 @@ export class LoginComponent implements AfterViewInit {
       theme: 'outline',
       size: 'large',
       text: 'signin_with',
-      width: 300,
+      // Cabe no cartão em qualquer celular (o Google aceita de 200 a 400 px)
+      width: Math.max(200, Math.min(300, this.googleButton.nativeElement.clientWidth || 300)),
     });
   }
 

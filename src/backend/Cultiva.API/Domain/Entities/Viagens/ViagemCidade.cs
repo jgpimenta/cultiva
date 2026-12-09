@@ -10,6 +10,7 @@ public class ViagemCidade : BaseEntity
     public DateOnly DataInicio { get; set; }
     public DateOnly DataFim { get; set; }
     public int Ordem { get; set; }
+    public string? Observacoes { get; set; }
 
     public ICollection<ViagemItem> Itens { get; set; } = new List<ViagemItem>();
 }

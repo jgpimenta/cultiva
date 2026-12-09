@@ -37,3 +37,28 @@ body {
   border-radius: var(--cv-radius-lg);
   box-shadow: var(--cv-shadow-sm);
 }
+
+// Responsividade: mostra/esconde partes conforme a largura da tela.
+// .so-desktop some no celular; .so-celular só aparece no celular.
+@media (max-width: 640px) {
+  .so-desktop {
+    display: none !important;
+  }
+}
+@media (min-width: 641px) {
+  .so-celular {
+    display: none !important;
+  }
+}
+
+// Linha de detalhes que aparece embaixo do título no celular (no lugar das colunas escondidas)
+.cv-linha-celular {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--cv-text-muted);
+}

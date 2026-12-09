@@ -9,7 +9,7 @@
 
 .kpis {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: var(--cv-space-4);
   margin-bottom: var(--cv-space-4);
 }
@@ -189,6 +189,7 @@
   color: var(--cv-text-muted);
 
   mat-icon {
+    flex-shrink: 0;
     font-size: 14px;
     width: 14px;
     height: 14px;
@@ -210,6 +211,41 @@
 .sem-cotacao {
   font-size: 12px;
   color: var(--cv-warning-text);
+}
+
+/* Resumo: orçamento por categoria */
+.col-planejado {
+  width: 150px;
+}
+
+.campo-planejado {
+  width: 120px;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid var(--cv-border);
+  border-radius: var(--cv-radius-sm, 6px);
+  background: var(--cv-surface);
+  color: var(--cv-text);
+  font: inherit;
+  text-align: right;
+
+  &:hover {
+    border-color: var(--cv-text-subtle);
+  }
+
+  &:focus {
+    outline: 2px solid var(--cv-primary-soft);
+    border-color: var(--cv-primary-hover);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.tabela .estourou {
+  color: var(--cv-danger, #dc2626);
+  font-weight: 600;
 }
 
 /* Roteiro */
@@ -252,6 +288,13 @@
 
   .pais {
     font-size: 13px;
+    color: var(--cv-text-muted);
+  }
+
+  .obs-cidade {
+    margin-top: 2px;
+    font-size: 12px;
+    font-style: italic;
     color: var(--cv-text-muted);
   }
 
@@ -319,6 +362,48 @@
     grid-template-columns: 1fr;
   }
 
+  /* Tabelas mais justas: menos respiro e cabeçalho podendo quebrar linha */
+  .tabela {
+    font-size: 13px;
+
+    th,
+    td {
+      padding: 8px 6px;
+    }
+
+    th {
+      white-space: normal;
+    }
+  }
+
+  .descricao,
+  .detalhe {
+    min-width: 0;
+  }
+
+  .detalhe {
+    align-items: flex-start;
+
+    mat-icon {
+      margin-top: 2px;
+    }
+  }
+
+  .icone-th {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    vertical-align: middle;
+  }
+
+  .cotacoes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .parada {
+    padding: var(--cv-space-3);
+  }
+
   .aba {
     padding: var(--cv-space-3);
   }
@@ -328,13 +413,57 @@
     width: 100%;
   }
 
+  /* Número, cidade e ⋮ na mesma linha; as datas logo abaixo da cidade */
   .parada {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    column-gap: var(--cv-space-3);
+    row-gap: 2px;
+    align-items: center;
+
+    .ordem {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    .info {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .col-acoes {
+      grid-column: 3;
+      grid-row: 1 / span 2;
+    }
 
     .datas {
-      width: 100%;
+      grid-column: 2;
+      grid-row: 2;
       white-space: normal;
       flex-wrap: wrap;
+      font-size: 13px;
     }
   }
+}
+
+// Etiqueta de categoria dos itens: uma cor por categoria (cat-0 a cat-9, pelo ID)
+.chip-categoria {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: var(--cv-radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.cat-1 { background: #dbeafe; color: #1e40af; } // azul
+  &.cat-2 { background: #ede9fe; color: #5b21b6; } // roxo
+  &.cat-3 { background: #ffedd5; color: #9a3412; } // laranja
+  &.cat-4 { background: #dcfce7; color: #166534; } // verde
+  &.cat-5 { background: #fee2e2; color: #991b1b; } // vermelho
+  &.cat-6 { background: #fce7f3; color: #9d174d; } // rosa
+  &.cat-7 { background: #f1f5f9; color: #334155; } // cinza
+  &.cat-8 { background: #cffafe; color: #155e75; } // ciano
+  &.cat-9 { background: #fef9c3; color: #854d0e; } // amarelo
+  &.cat-0 { background: #e0e7ff; color: #3730a3; } // índigo
 }

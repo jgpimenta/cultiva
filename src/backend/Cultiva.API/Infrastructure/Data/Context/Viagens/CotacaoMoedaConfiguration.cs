@@ -14,6 +14,7 @@ public class CotacaoMoedaConfiguration : IEntityTypeConfiguration<CotacaoMoeda>
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Taxa).HasPrecision(18, 6).IsRequired();
+        builder.Ignore(x => x.EhFixa);
         builder.Property(x => x.DataHoraRegistro).IsRequired();
         builder.Property(x => x.DtCriacao).IsRequired();
 

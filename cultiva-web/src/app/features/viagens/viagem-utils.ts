@@ -51,3 +51,35 @@ export function paginadorEmPortugues(): MatPaginatorIntl {
   };
   return intl;
 }
+
+/**
+ * Lê uma duração digitada em horas e devolve minutos.
+ * Aceita "1h37", "1h 37min", "2h", "45min", "1:37", "2" (horas) e "1,5" (1h30).
+ * Vazio = null; texto que não dá para entender = NaN.
+ */
+export function lerDuracao(texto: string | null | undefined): number | null {
+  const t = (texto ?? '').trim().toLowerCase().replace(/\s+/g, '');
+  if (!t) return null;
+
+  let m = t.match(/^(\d+)h(?:(\d{1,2})(?:m|min)?)?$/);
+  if (m) return Number(m[1]) * 60 + Number(m[2] ?? 0);
+
+  m = t.match(/^(\d+)(?:m|min)$/);
+  if (m) return Number(m[1]);
+
+  m = t.match(/^(\d+):(\d{1,2})$/);
+  if (m) return Number(m[1]) * 60 + Number(m[2]);
+
+  m = t.match(/^\d+(?:[.,]\d+)?$/);
+  if (m) return Math.round(Number(t.replace(',', '.')) * 60);
+
+  return NaN;
+}
+
+/** Minutos em texto de horas: 97 → "1h37", 120 → "2h", 45 → "45min". */
+export function formatarDuracao(minutos?: number | null): string {
+  if (!minutos) return '';
+  const h = Math.floor(minutos / 60);
+  const m = minutos % 60;
+  return h ? `${h}h${m ? String(m).padStart(2, '0') : ''}` : `${m}min`;
+}

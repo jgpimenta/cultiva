@@ -60,6 +60,13 @@
     <mat-spinner diameter="36"></mat-spinner>
   </div>
 
+  <!-- Celular: legenda das cores de status (a coluna Status some) -->
+  <div class="legenda-status so-celular" *ngIf="!carregando && postagens.length > 0">
+    @for (s of statusComCor; track s.valor) {
+      <span class="legenda-item"><i [ngClass]="'linha-' + corStatus(s.valor)"></i>{{ s.texto }}</span>
+    }
+  </div>
+
   <div class="tabela-rolagem" *ngIf="!carregando">
   <table
     mat-table
@@ -111,7 +118,26 @@
 
     <ng-container matColumnDef="titulo">
       <th mat-header-cell *matHeaderCellDef mat-sort-header>Título</th>
-      <td mat-cell *matCellDef="let p"><strong>{{ p.titulo }}</strong></td>
+      <td mat-cell *matCellDef="let p">
+        @if (p.link) {
+          <!-- Título abre a postagem (no celular o ícone da rede é pequeno demais para tocar) -->
+          <a class="titulo-link" [href]="p.link" target="_blank" rel="noopener noreferrer" title="Abrir a postagem">
+            <strong>{{ p.titulo }}</strong>
+            <mat-icon class="icone-abrir">open_in_new</mat-icon>
+          </a>
+        } @else {
+          <strong>{{ p.titulo }}</strong>
+        }
+        <!-- No celular as outras colunas somem; o essencial vem aqui embaixo -->
+        <div class="cv-linha-celular so-celular">
+          <i [ngClass]="iconeRede(p.redeSocial)" [title]="labelRede(p.redeSocial)"></i>
+          <span>{{ labelFormato(p.formatoDaPostagem) }}</span>
+          @if (p.dtPublicacao) {
+            <span>· {{ p.dtPublicacao | date: 'dd/MM/yy' }}</span>
+          }
+          <span>· {{ labelProjeto(p.projetoId) }}</span>
+        </div>
+      </td>
     </ng-container>
 
     <ng-container matColumnDef="temaPauta">
@@ -131,21 +157,38 @@
     <ng-container matColumnDef="acoes" stickyEnd>
       <th mat-header-cell *matHeaderCellDef>Ações</th>
       <td mat-cell *matCellDef="let p">
-        @if (podeEditar(p)) {
-          <button mat-icon-button [routerLink]="[p.id, 'editar']" title="Editar">
-            <mat-icon>edit</mat-icon>
+        <span class="so-desktop">
+          @if (podeEditar(p)) {
+            <button mat-icon-button [routerLink]="[p.id, 'editar']" title="Editar">
+              <mat-icon>edit</mat-icon>
+            </button>
+          }
+          @if (podeExcluir(p)) {
+            <button mat-icon-button color="warn" (click)="excluir(p.id)" title="Excluir">
+              <mat-icon>delete</mat-icon>
+            </button>
+          }
+        </span>
+        <!-- Celular: um botão só, com as ações num menu -->
+        @if (podeEditar(p) || podeExcluir(p)) {
+          <button mat-icon-button class="so-celular" [matMenuTriggerFor]="menuAcoes" aria-label="Ações">
+            <mat-icon>more_vert</mat-icon>
           </button>
-        }
-        @if (podeExcluir(p)) {
-          <button mat-icon-button color="warn" (click)="excluir(p.id)" title="Excluir">
-            <mat-icon>delete</mat-icon>
-          </button>
+          <mat-menu #menuAcoes="matMenu" xPosition="before">
+            @if (podeEditar(p)) {
+              <button mat-menu-item [routerLink]="[p.id, 'editar']"><mat-icon>edit</mat-icon> Editar</button>
+            }
+            @if (podeExcluir(p)) {
+              <button mat-menu-item (click)="excluir(p.id)"><mat-icon color="warn">delete</mat-icon> Excluir</button>
+            }
+          </mat-menu>
         }
       </td>
     </ng-container>
 
     <tr mat-header-row *matHeaderRowDef="colunasExibidas"></tr>
-    <tr mat-row *matRowDef="let p; columns: colunasExibidas"></tr>
+    <!-- No celular a cor da linha mostra o status (Publicado fica sem cor) -->
+    <tr mat-row *matRowDef="let p; columns: colunasExibidas" [ngClass]="'linha-' + corStatus(p.status)"></tr>
   </table>
   </div>
 

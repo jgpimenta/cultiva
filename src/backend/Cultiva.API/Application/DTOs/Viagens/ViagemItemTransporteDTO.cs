@@ -7,13 +7,13 @@ public class ViagemItemTransporteRequestDTO
     [Required(ErrorMessage = "O tipo de transporte é obrigatório.")]
     public int TipoTransporteId { get; set; }
 
-    [Required(ErrorMessage = "A origem é obrigatória.")]
+    /// <summary>Pode ficar vazio (ex.: transporte urbano, que não tem origem e destino).</summary>
     [StringLength(150)]
-    public string Origem { get; set; } = string.Empty;
+    public string? Origem { get; set; }
 
-    [Required(ErrorMessage = "O destino é obrigatório.")]
+    /// <summary>Pode ficar vazio (ex.: transporte urbano).</summary>
     [StringLength(150)]
-    public string Destino { get; set; } = string.Empty;
+    public string? Destino { get; set; }
 
     public DateTimeOffset? DataHoraSaida { get; set; }
     public DateTimeOffset? DataHoraChegada { get; set; }

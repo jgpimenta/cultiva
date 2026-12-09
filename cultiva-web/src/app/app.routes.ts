@@ -27,6 +27,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/viagens/viagens.routes').then((m) => m.VIAGENS_ROUTES),
       },
       {
+        path: 'conversor',
+        loadComponent: () =>
+          import('./features/conversor/conversor-pagina.component').then((m) => m.ConversorPaginaComponent),
+      },
+      {
         // Cadastro de quem pode entrar no Cultiva: só o superadministrador
         path: 'usuarios',
         canActivate: [administradorGuard],

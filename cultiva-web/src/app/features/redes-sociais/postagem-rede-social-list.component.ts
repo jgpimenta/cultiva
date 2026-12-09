@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatTableModule } from '@angular/material/table';
 import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatButtonModule } from '@angular/material/button';
@@ -72,7 +73,8 @@ function paginadorEmPortugues(): MatPaginatorIntl {
     MatFormFieldModule,
     MatProgressSpinnerModule,
     MatTooltipModule,
-    MatPaginatorModule
+    MatPaginatorModule,
+    MatMenuModule
   ],
   providers: [{ provide: MatPaginatorIntl, useFactory: paginadorEmPortugues }],
   templateUrl: './postagem-rede-social-list.component.html',
@@ -172,6 +174,11 @@ export class PostagemRedeSocialListComponent implements OnInit {
     { valor: StatusPostagem.Publicado, texto: 'Publicado' },
     { valor: StatusPostagem.Cancelado, texto: 'Cancelado' }
   ];
+
+  /** Status que pintam a linha no celular (Publicado fica sem cor). */
+  get statusComCor(): OpcaoFiltro[] {
+    return this.statusList.filter((s) => s.valor !== StatusPostagem.Publicado);
+  }
 
   constructor(
     private postagemService: PostagemRedeSocialService,
