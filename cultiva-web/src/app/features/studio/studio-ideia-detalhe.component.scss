@@ -1,0 +1,247 @@
+:host {
+  display: block;
+}
+
+.voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: var(--cv-space-3);
+  font-size: 13px;
+  color: var(--cv-text-muted);
+  text-decoration: none;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover {
+    color: var(--cv-text);
+  }
+}
+
+.resumo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-space-3);
+  padding: var(--cv-space-5);
+  margin-bottom: var(--cv-space-5);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cv-space-2);
+}
+
+.prioridade {
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: var(--cv-warning);
+}
+
+.tag {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: var(--cv-radius-pill);
+  background: var(--cv-primary-soft);
+  color: var(--cv-success-text);
+}
+
+.texto {
+  margin: 0;
+  white-space: pre-line;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--cv-text);
+}
+
+.notas h4 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cv-text-subtle);
+}
+
+.sem-texto,
+.datas {
+  margin: 0;
+  font-size: 13px;
+  color: var(--cv-text-muted);
+}
+
+.datas {
+  font-size: 12px;
+  color: var(--cv-text-subtle);
+}
+
+.secao-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cv-space-3);
+  margin-bottom: var(--cv-space-4);
+
+  h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cv-space-2);
+  }
+}
+
+.novo {
+  padding: var(--cv-space-5);
+  margin-bottom: var(--cv-space-4);
+  border-color: var(--cv-primary);
+
+  h3 {
+    margin: 0 0 var(--cv-space-3);
+    font-size: 15px;
+    font-weight: 600;
+  }
+}
+
+.novo__campos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cv-space-3);
+
+  .titulo {
+    flex: 2 1 320px;
+  }
+
+  .origem {
+    flex: 1 1 240px;
+  }
+}
+
+.dica {
+  margin: var(--cv-space-2) 0 0;
+  font-size: 12px;
+  color: var(--cv-text-muted);
+}
+
+.novo__botoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--cv-space-2);
+  margin-top: var(--cv-space-3);
+}
+
+.grupo {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-space-2);
+  margin: var(--cv-space-4) 0 var(--cv-space-2);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cv-text-muted);
+
+  em {
+    font-style: normal;
+    font-weight: 500;
+    color: var(--cv-text-subtle);
+  }
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-space-2);
+}
+
+.video {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-space-3);
+  padding: var(--cv-space-3) var(--cv-space-4);
+  cursor: pointer;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    box-shadow: var(--cv-shadow-md);
+    border-color: #d1d5db;
+  }
+}
+
+.video__icone {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--cv-radius-md);
+  background: var(--cv-info-soft);
+  color: var(--cv-info);
+
+  &.short {
+    background: var(--cv-purple-soft);
+    color: var(--cv-purple);
+  }
+}
+
+.video__info {
+  flex: 1;
+  min-width: 0;
+
+  h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--cv-text-muted);
+  }
+}
+
+.video__status {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-space-2);
+
+  .roteiro {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--cv-text-subtle);
+  }
+}
+
+.vazio {
+  padding: var(--cv-space-5);
+  text-align: center;
+  color: var(--cv-text-muted);
+}
+
+@media (max-width: 640px) {
+  .resumo {
+    padding: var(--cv-space-4);
+  }
+
+  .video {
+    flex-wrap: wrap;
+  }
+
+  .video__status {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

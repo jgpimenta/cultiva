@@ -9,8 +9,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { ViagemService } from '../../core/services/viagem.service';
 import { Comparativo, Moeda, Viagem, mensagemDeErro } from '../../core/models/viagem.model';
-import { CV_UI } from '../../shared/ui/cv-ui';
-import { formatarMoeda } from './viagem-utils';
+import { CV_UI, CvOpcao } from '../../shared/ui/cv-ui';
+import { diasDaViagem, formatarMoeda } from './viagem-utils';
 
 @Component({
   selector: 'app-viagem-comparativo',
@@ -35,17 +35,85 @@ export class ViagemComparativoComponent implements OnInit {
 
   readonly dinheiro = formatarMoeda;
 
-  /** Maior total, para desenhar as barras proporcionais. */
-  readonly maiorTotal = computed(() =>
-    Math.max(0, ...(this.comparativo()?.projetos.map((p) => p.total ?? 0) ?? [])),
+  /** Tabela por categoria: valores por dia de viagem (padrão) ou totais. */
+  readonly modoTabela = signal<'dia' | 'total'>('dia');
+  readonly opcoesModo: CvOpcao[] = [
+    { valor: 'dia', texto: 'Por dia' },
+    { valor: 'total', texto: 'Total' },
+  ];
+
+  /** Dias de cada viagem (chave = id), pelas datas de início e fim. */
+  readonly dias = computed(() => {
+    const mapa: Record<string, number | null> = {};
+    for (const v of this.viagens()) mapa[v.id] = diasDaViagem(v.dataInicio, v.dataFim);
+    return mapa;
+  });
+
+  /** Valor mostrado na tabela: total ou total ÷ dias (null quando a viagem não tem datas). */
+  valorTabela(valor: number | null | undefined, projetoId: string): number | null {
+    if (valor === null || valor === undefined) return null;
+    if (this.modoTabela() === 'total') return valor;
+    const dias = this.dias()[projetoId];
+    return dias ? Math.round((valor / dias) * 100) / 100 : null;
+  }
+
+  /** Linha da tabela já no modo escolhido (total ou por dia). */
+  linhaTabela(totais: Record<string, number | null>): Record<string, number | null> {
+    const linha: Record<string, number | null> = {};
+    for (const [id, valor] of Object.entries(totais)) linha[id] = this.valorTabela(valor, id);
+    return linha;
+  }
+
+  aoMudarModo(valor: string): void {
+    this.modoTabela.set(valor as 'dia' | 'total');
+  }
+
+  /** A categoria Compras (lembranças, roupas) fica fora do comparativo: não é custo da viagem em si. */
+  private ehCompras(nome: string): boolean {
+    return nome.trim().toLowerCase() === 'compras';
+  }
+
+  /** Categorias da tabela, sem Compras. */
+  readonly categoriasComparadas = computed(() =>
+    (this.comparativo()?.categorias ?? []).filter((c) => !this.ehCompras(c.nome)),
   );
+
+  /** Total de cada viagem sem a categoria Compras (chave = projetoId). */
+  readonly totaisSemCompras = computed(() => {
+    const c = this.comparativo();
+    const mapa: Record<string, number | null> = {};
+    if (!c) return mapa;
+    const compras = c.categorias.find((cat) => this.ehCompras(cat.nome));
+    for (const p of c.projetos) {
+      mapa[p.projetoId] =
+        p.total === null || p.total === undefined ? null : p.total - (compras?.totais[p.projetoId] ?? 0);
+    }
+    return mapa;
+  });
+
+  /** Categoria em que cada viagem mais gastou e a que menos gastou (só categorias com valor, sem Compras). */
+  readonly extremos = computed(() => {
+    const mapa: Record<string, { maior: { nome: string; valor: number } | null; menor: { nome: string; valor: number } | null }> = {};
+    for (const p of this.comparativo()?.projetos ?? []) {
+      const comValor = this.categoriasComparadas()
+        .map((cat) => ({ nome: cat.nome, valor: cat.totais[p.projetoId] ?? 0 }))
+        .filter((x) => x.valor > 0);
+      mapa[p.projetoId] = {
+        maior: comValor.length ? comValor.reduce((a, b) => (b.valor > a.valor ? b : a)) : null,
+        menor: comValor.length ? comValor.reduce((a, b) => (b.valor < a.valor ? b : a)) : null,
+      };
+    }
+    return mapa;
+  });
+
+  /** Maior total, para desenhar as barras proporcionais. */
+  readonly maiorTotal = computed(() => Math.max(0, ...Object.values(this.totaisSemCompras()).map((v) => v ?? 0)));
 
   /** Projeto mais barato (só faz sentido com todos os totais calculados). */
   readonly maisBarato = computed(() => {
-    const projetos = this.comparativo()?.projetos ?? [];
-    const comTotal = projetos.filter((p) => p.total !== null && p.total !== undefined);
-    if (comTotal.length < 2) return null;
-    return comTotal.reduce((a, b) => (b.total! < a.total! ? b : a)).projetoId;
+    const totais = Object.entries(this.totaisSemCompras()).filter((e): e is [string, number] => e[1] !== null);
+    if (totais.length < 2) return null;
+    return totais.reduce((a, b) => (b[1] < a[1] ? b : a))[0];
   });
 
   ngOnInit(): void {

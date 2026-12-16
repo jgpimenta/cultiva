@@ -76,9 +76,53 @@ export interface ViagemCidadeRequest {
   dataFim: string;
   ordem: number;
   observacoes?: string | null;
+  /** Onde vou ficar na cidade (base do "como chegar"). */
+  endereco?: string | null;
 }
 
 export interface ViagemCidade extends ViagemCidadeRequest {
+  id: string;
+  /** O que fazer na cidade, já na ordem escolhida. */
+  atividades?: ViagemCidadeAtividade[];
+}
+
+/** O que vou fazer na cidade. */
+export interface ViagemCidadeAtividadeRequest {
+  nome: string;
+  /** 'yyyy-MM-dd' (opcional; dentro das datas da cidade). */
+  data?: string | null;
+  /** 'HH:mm:ss' (opcional). */
+  horario?: string | null;
+  endereco?: string | null;
+}
+
+export interface ViagemCidadeAtividade extends ViagemCidadeAtividadeRequest {
+  id: string;
+  viagemCidadeId: string;
+  ordem: number;
+}
+
+/** Deslocamento do roteiro. Horários locais, sem fuso ('yyyy-MM-ddTHH:mm:ss'). */
+export interface ViagemDeslocamentoRequest {
+  tipoTransporteId: number;
+  localSaida: string;
+  localChegada: string;
+  dataHoraSaida?: string | null;
+  dataHoraChegada?: string | null;
+  observacoes?: string | null;
+}
+
+export interface ViagemDeslocamento extends ViagemDeslocamentoRequest {
+  id: string;
+  tipoTransporteNome: string;
+  /** Chegada menos saída; negativo indica fuso diferente. */
+  duracaoMinutos?: number | null;
+  ordem: number;
+}
+
+/** Uma posição do roteiro (cidades e deslocamentos dividem a mesma ordem). */
+export interface RoteiroPosicao {
+  tipo: 'cidade' | 'deslocamento';
   id: string;
 }
 
@@ -119,6 +163,8 @@ export interface ViagemItemRequest {
   moedaId: number;
   observacoes?: string | null;
   link?: string | null;
+  /** true = fora dos totais (opção descartada no planejamento). */
+  desconsiderado?: boolean;
   transporte?: ViagemItemTransporteRequest | null;
   hospedagem?: ViagemItemHospedagemRequest | null;
 }
@@ -134,6 +180,7 @@ export interface ViagemItem {
   moedaId: number;
   moedaCodigo: string;
   comprado: boolean;
+  desconsiderado: boolean;
   dataCompra?: string | null;
   valorBrlCongelado?: number | null;
   /** Valor em BRL hoje: congelado se comprado, senão pela cotação atual. */
@@ -142,8 +189,64 @@ export interface ViagemItem {
   valores: Record<string, number | null>;
   observacoes?: string | null;
   link?: string | null;
+  /** Instruções de transporte público geradas por IA (só item comprado). */
+  comoChegar?: string | null;
+  comoChegarGeradoEm?: string | null;
   transporte?: ViagemItemTransporte | null;
   hospedagem?: ViagemItemHospedagem | null;
+}
+
+// ----------------------------------------------------------------------------
+// Importação com IA (rascunhos para o usuário conferir)
+// ----------------------------------------------------------------------------
+
+/** Datas/horas em "yyyy-MM-ddTHH:mm" (hora local, formato do input datetime-local). */
+export interface TransporteImportado {
+  tipoTransporteId?: number | null;
+  origem?: string | null;
+  destino?: string | null;
+  dataHoraSaida?: string | null;
+  dataHoraChegada?: string | null;
+  tempoViagemMinutos?: number | null;
+}
+
+export interface HospedagemImportada {
+  nomeLocal?: string | null;
+  endereco?: string | null;
+  linkReserva?: string | null;
+  checkIn?: string | null;
+  checkOut?: string | null;
+}
+
+export interface CidadeSugerida {
+  cidade: string;
+  pais: string;
+  dataInicio?: string | null;
+  dataFim?: string | null;
+  endereco?: string | null;
+  ordem: number;
+}
+
+export interface ItemImportado {
+  viagemCategoriaId?: number | null;
+  descricao: string;
+  valorOriginal?: number | null;
+  moedaId?: number | null;
+  link?: string | null;
+  observacoes?: string | null;
+  tipoDetalhe: 'nenhum' | 'transporte' | 'hospedagem';
+  transporte?: TransporteImportado | null;
+  hospedagem?: HospedagemImportada | null;
+  viagemCidadeId?: string | null;
+  cidadeSugerida?: CidadeSugerida | null;
+  enderecoParaCidade?: string | null;
+  avisos: string[];
+}
+
+export interface ImportacaoResultado {
+  fonte: string;
+  itens: ItemImportado[];
+  avisos: string[];
 }
 
 // ----------------------------------------------------------------------------

@@ -90,7 +90,22 @@
         <mat-datepicker #pickerFim></mat-datepicker>
       </mat-form-field>
 
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-3">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Empresa</mat-label>
+        <mat-select formControlName="empresaId" [compareWith]="mesmaEmpresa">
+          @for (e of empresas; track e.id) {
+            <mat-option [value]="e.id">{{ e.nomeFantasia || e.razaoSocial }}</mat-option>
+          }
+        </mat-select>
+        @if (empresas.length === 0) {
+          <mat-hint>Nenhuma empresa ativa cadastrada</mat-hint>
+        }
+        @if (form.get('empresaId')?.hasError('required') && form.get('empresaId')?.touched) {
+          <mat-error>Selecione a empresa</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
         <mat-label>Modalidades</mat-label>
         <input matInput formControlName="modalidades" />
       </mat-form-field>

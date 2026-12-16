@@ -18,8 +18,10 @@ public class ViagemItemConfiguration : IEntityTypeConfiguration<ViagemItem>
         builder.Property(i => i.ValorOriginal).HasPrecision(18, 2).IsRequired();
         builder.Property(i => i.ValorBrlCongelado).HasPrecision(18, 2);
         builder.Property(i => i.Comprado).IsRequired();
+        builder.Property(i => i.Desconsiderado).IsRequired().HasDefaultValue(false);
         builder.Property(i => i.Observacoes).HasMaxLength(1000);
         builder.Property(i => i.Link).HasMaxLength(2048);
+        builder.Property(i => i.ComoChegar); // nvarchar(max)
 
         builder.HasOne(i => i.Categoria)
             .WithMany()

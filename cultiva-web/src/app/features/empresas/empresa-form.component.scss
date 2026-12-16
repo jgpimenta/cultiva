@@ -1,0 +1,11 @@
+:host {
+  display: block;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.carregando {
+  display: flex;
+  justify-content: center;
+  padding: var(--cv-space-6);
+}

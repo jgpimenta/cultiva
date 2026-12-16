@@ -1,0 +1,191 @@
+// Roteiro: cidades + deslocamentos na mesma lista, "o que fazer" e links do Maps
+
+.botoes-roteiro {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cv-space-2);
+}
+
+.parada {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-space-2);
+}
+
+.linha-parada {
+  display: flex;
+  align-items: center;
+  gap: var(--cv-space-4);
+}
+
+.parada--deslocamento {
+  border-style: dashed;
+  background: var(--cv-surface-muted, transparent);
+
+  .ordem--deslocamento {
+    background: transparent;
+    border: 1px solid var(--cv-border);
+
+    mat-icon {
+      width: 18px;
+      height: 18px;
+      font-size: 18px;
+    }
+  }
+
+  .trecho {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+
+    > mat-icon {
+      width: 14px;
+      height: 14px;
+      font-size: 14px;
+      color: var(--cv-text-muted);
+    }
+  }
+}
+
+// Setas de ordem (empilhadas, compactas)
+.mover {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+
+  button.mat-mdc-icon-button {
+    width: 28px;
+    height: 22px;
+    padding: 0;
+    line-height: 22px;
+
+    mat-icon {
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+    }
+  }
+
+  // Área de toque do Material passa da altura reduzida
+  ::ng-deep .mat-mdc-button-touch-target {
+    height: 22px;
+  }
+}
+
+.link-maps {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+
+  &:hover {
+    color: var(--cv-primary-hover);
+  }
+
+  mat-icon {
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+}
+
+.duracao-calculada {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cv-text-muted);
+
+  mat-icon {
+    color: var(--cv-primary-hover);
+  }
+}
+
+.dica-fuso {
+  margin: 0;
+  font-size: 12px;
+  color: var(--cv-text-muted);
+}
+
+// O que fazer na cidade
+.atividades {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-space-2);
+  margin-left: calc(28px + 32px + 2 * var(--cv-space-4));
+  padding-top: var(--cv-space-2);
+  border-top: 1px dashed var(--cv-border);
+}
+
+.lista-atividades {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  > li {
+    display: flex;
+    align-items: center;
+    gap: var(--cv-space-3);
+  }
+
+  .quando {
+    flex-shrink: 0;
+    min-width: 86px;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--cv-text-muted);
+  }
+
+  .atividade-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+
+    .link-maps {
+      font-size: 12px;
+      color: var(--cv-text-muted);
+    }
+  }
+
+  .acoes-atividade {
+    display: flex;
+    flex-shrink: 0;
+  }
+}
+
+.form-atividade {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-space-3);
+  padding: var(--cv-space-3);
+  border: 1px solid var(--cv-border);
+  border-radius: var(--cv-radius-md);
+}
+
+@media (max-width: 640px) {
+  .atividades {
+    margin-left: 0;
+  }
+
+  .lista-atividades > li {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding: 4px 0;
+  }
+
+  // Dia/horário vira uma linha pequena em cima do nome
+  .lista-atividades .quando {
+    flex-basis: 100%;
+    min-width: 0;
+    font-size: 12px;
+  }
+}

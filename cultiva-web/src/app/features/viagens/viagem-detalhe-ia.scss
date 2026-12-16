@@ -1,0 +1,139 @@
+/* Importação de item com IA e "como chegar" (tela de detalhe da viagem). */
+/* ---------------------------------------------------------------- Importação com IA */
+.botoes-acao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cv-space-2);
+}
+
+.painel.importacao {
+  h4 {
+    display: flex;
+    align-items: center;
+    gap: var(--cv-space-2);
+  }
+
+  .dica {
+    color: var(--cv-text-muted);
+  }
+
+  .campo-link {
+    width: 100%;
+  }
+}
+
+.area-arquivo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cv-space-2);
+  padding: var(--cv-space-5) var(--cv-space-4);
+  border: 2px dashed var(--cv-border);
+  border-radius: var(--cv-radius-md);
+  background: var(--cv-surface);
+  color: var(--cv-text-muted);
+  text-align: center;
+  cursor: pointer;
+
+  &:hover,
+  &.com-arquivo {
+    border-color: var(--cv-primary-hover);
+    color: var(--cv-text);
+  }
+
+  input[type='file'] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
+
+.rascunho-ia {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-space-3);
+  padding: var(--cv-space-3);
+  border-radius: var(--cv-radius-md);
+  background: var(--cv-info-soft);
+
+  > p {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--cv-space-2);
+    margin: 0;
+    font-size: 13px;
+  }
+
+  .avisos-ia {
+    margin: 0;
+    padding-left: var(--cv-space-6);
+    font-size: 13px;
+    color: var(--cv-warning-text);
+  }
+
+  .cidade-sugerida {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cv-space-3);
+    padding: var(--cv-space-3);
+    border: 1px solid var(--cv-border);
+    border-radius: var(--cv-radius-md);
+    background: var(--cv-surface);
+
+    > p {
+      display: flex;
+      align-items: center;
+      gap: var(--cv-space-2);
+      margin: 0;
+      font-size: 13px;
+    }
+  }
+
+  .endereco-sugerido {
+    align-items: center !important;
+    flex-wrap: wrap;
+  }
+}
+
+/* ---------------------------------------------------------------- Como chegar */
+.col-acoes button.ativo {
+  color: var(--cv-primary-hover);
+}
+
+.linha-como-chegar > td {
+  padding: 0 var(--cv-space-3) var(--cv-space-3);
+}
+
+.como-chegar {
+  padding: var(--cv-space-3) var(--cv-space-4);
+  border-left: 3px solid var(--cv-primary-hover);
+  border-radius: var(--cv-radius-md);
+  background: var(--cv-surface-muted);
+
+  &__topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cv-space-2);
+
+    strong {
+      display: flex;
+      align-items: center;
+      gap: var(--cv-space-2);
+    }
+
+    .espaco {
+      flex: 1;
+    }
+  }
+
+  &__texto {
+    margin: var(--cv-space-2) 0 0;
+    font-size: 13px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    color: var(--cv-text);
+  }
+}

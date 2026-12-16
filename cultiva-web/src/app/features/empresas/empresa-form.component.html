@@ -1,0 +1,154 @@
+<form [formGroup]="form" (ngSubmit)="salvar()" class="cv-form">
+  <header class="cv-form__topo">
+    <span class="cv-form__icone"><mat-icon>business</mat-icon></span>
+    <div>
+      <h2>{{ modoEdicao ? 'Editar empresa' : 'Nova empresa' }}</h2>
+      <p>
+        @if (empresa(); as e) {
+          {{ e.totalProjetos }} projeto(s) e {{ e.totalUsuarios }} usuário(s) vinculados.
+        } @else {
+          Cadastre os dados de identificação, contato e redes sociais da empresa.
+        }
+      </p>
+    </div>
+  </header>
+
+  @if (erro(); as mensagem) {
+    <div class="cv-form__erro">{{ mensagem }}</div>
+  }
+
+  @if (carregando()) {
+    <div class="carregando"><mat-spinner diameter="32" /></div>
+  } @else {
+    <section class="cv-form__secao">
+      <h3>Identificação</h3>
+      <div class="cv-form__grade">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+          <mat-label>Razão social</mat-label>
+          <input matInput formControlName="razaoSocial" maxlength="200" />
+          @if (form.controls.razaoSocial.hasError('required') && form.controls.razaoSocial.touched) {
+            <mat-error>A razão social é obrigatória</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+          <mat-label>Nome fantasia</mat-label>
+          <input matInput formControlName="nomeFantasia" maxlength="200" />
+          @if (form.controls.nomeFantasia.hasError('required') && form.controls.nomeFantasia.touched) {
+            <mat-error>O nome fantasia é obrigatório</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>CNPJ</mat-label>
+          <input matInput formControlName="cnpj" placeholder="00.000.000/0000-00" (input)="mascararCnpj()" />
+          @if (form.controls.cnpj.hasError('required') && form.controls.cnpj.touched) {
+            <mat-error>O CNPJ é obrigatório</mat-error>
+          } @else if (form.controls.cnpj.hasError('cnpj') && form.controls.cnpj.touched) {
+            <mat-error>CNPJ inválido</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Tipo</mat-label>
+          <mat-select formControlName="tipoEmpresa">
+            @for (t of tipos; track t) {
+              <mat-option [value]="t">{{ nomesTipo[t] }}</mat-option>
+            }
+          </mat-select>
+          @if (form.controls.tipoEmpresa.hasError('required') && form.controls.tipoEmpresa.touched) {
+            <mat-error>Selecione o tipo</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Inscrição estadual</mat-label>
+          <input matInput formControlName="inscricaoEstadual" maxlength="30" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Data de constituição</mat-label>
+          <input matInput [matDatepicker]="pickerConstituicao" formControlName="dtConstituicao" />
+          <mat-datepicker-toggle matSuffix [for]="pickerConstituicao"></mat-datepicker-toggle>
+          <mat-datepicker #pickerConstituicao></mat-datepicker>
+        </mat-form-field>
+      </div>
+    </section>
+
+    <section class="cv-form__secao">
+      <h3>Contato</h3>
+      <div class="cv-form__grade">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+          <mat-label>E-mail</mat-label>
+          <mat-icon matPrefix>mail</mat-icon>
+          <input matInput type="email" formControlName="email" maxlength="150" />
+          @if (form.controls.email.hasError('email') && form.controls.email.touched) {
+            <mat-error>E-mail inválido</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Telefone comercial</mat-label>
+          <mat-icon matPrefix>call</mat-icon>
+          <input matInput formControlName="telefoneComercial" maxlength="20" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>WhatsApp</mat-label>
+          <mat-icon matPrefix>chat</mat-icon>
+          <input matInput formControlName="whatsapp" maxlength="20" />
+        </mat-form-field>
+      </div>
+    </section>
+
+    <section class="cv-form__secao">
+      <h3>Site e redes sociais</h3>
+      <div class="cv-form__grade">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+          <mat-label>Site</mat-label>
+          <mat-icon matPrefix>language</mat-icon>
+          <input matInput formControlName="site" maxlength="200" placeholder="https://" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Instagram</mat-label>
+          <input matInput formControlName="instagram" maxlength="100" placeholder="@perfil" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>TikTok</mat-label>
+          <input matInput formControlName="tikTok" maxlength="100" placeholder="@perfil" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+          <mat-label>Facebook</mat-label>
+          <input matInput formControlName="facebook" maxlength="100" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+          <mat-label>LinkedIn</mat-label>
+          <input matInput formControlName="linkedin" maxlength="100" />
+        </mat-form-field>
+      </div>
+    </section>
+
+    <section class="cv-form__secao">
+      <h3>Observações</h3>
+      <div class="cv-form__grade">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-4">
+          <mat-label>Observação</mat-label>
+          <textarea matInput formControlName="observacao" rows="3"></textarea>
+        </mat-form-field>
+      </div>
+    </section>
+  }
+
+  <footer class="cv-form__rodape">
+    <div class="cv-form__botoes">
+      <button mat-stroked-button type="button" (click)="cancelar()">Cancelar</button>
+      <button mat-flat-button color="primary" type="submit" [disabled]="salvando() || carregando()">
+        <mat-icon>check</mat-icon> Salvar
+      </button>
+    </div>
+  </footer>
+</form>

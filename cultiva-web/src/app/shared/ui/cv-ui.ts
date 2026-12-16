@@ -52,8 +52,41 @@ export interface CvOpcao {
     }
     .acoes {
       display: flex;
+      flex-wrap: wrap;
       gap: var(--cv-space-2);
       flex-shrink: 0;
+    }
+    .acoes:empty {
+      display: none;
+    }
+    /* Celular: título menor, subtítulo em 1 linha e botões ocupando a largura */
+    @media (max-width: 640px) {
+      .cv-page-header {
+        gap: var(--cv-space-3);
+        margin-bottom: var(--cv-space-4);
+      }
+      .cv-page-header > div:first-child {
+        min-width: 0;
+        width: 100%;
+      }
+      h1 {
+        font-size: 20px;
+      }
+      p {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        font-size: 13px;
+      }
+      .acoes {
+        width: 100%;
+        flex-shrink: 1;
+      }
+      .acoes ::ng-deep > .mat-mdc-button-base:not(.mat-mdc-icon-button),
+      .acoes ::ng-deep > label,
+      .acoes ::ng-deep > select {
+        flex: 1 1 auto;
+      }
     }
   `],
 })
@@ -136,6 +169,43 @@ export class PageHeaderComponent {
     .tom-texto-success { color: var(--cv-success-text); }
     .tom-texto-danger { color: var(--cv-danger); }
     .tom-texto-neutral { color: var(--cv-text-muted); }
+
+    /* Celular: cartão compacto, só o essencial (rótulo, número e 1 linha de apoio) */
+    @media (max-width: 640px) {
+      .kpi {
+        gap: 2px;
+        padding: var(--cv-space-3);
+        border-radius: var(--cv-radius-md);
+      }
+      .rotulo {
+        font-size: 12px;
+        line-height: 1.3;
+      }
+      .icone {
+        width: 26px;
+        height: 26px;
+        flex-shrink: 0;
+        border-radius: var(--cv-radius-sm);
+      }
+      .icone mat-icon {
+        font-size: 16px;
+        width: 16px;
+        height: 16px;
+      }
+      .valor {
+        font-size: 20px;
+        line-height: 1.25;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .sub {
+        font-size: 11px;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+    }
   `],
 })
 export class KpiCardComponent {
@@ -317,12 +387,75 @@ export class AlertComponent {
       font-weight: 600;
       box-shadow: var(--cv-shadow-sm);
     }
+    /* Celular: uma linha só, rolando para o lado */
+    @media (max-width: 640px) {
+      :host {
+        display: block;
+        max-width: 100%;
+      }
+      .segmentado {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      .segmentado::-webkit-scrollbar {
+        display: none;
+      }
+      .opcao {
+        flex-shrink: 0;
+        padding: 6px 12px;
+        white-space: nowrap;
+      }
+    }
   `],
 })
 export class SegmentedComponent {
   readonly opcoes = input.required<CvOpcao[]>();
   readonly selecionado = input<string>('');
   readonly mudou = output<string>();
+}
+
+// =============================================================================
+// Aviso "use o computador": aparece só no celular, no lugar de uma função pesada
+// =============================================================================
+
+@Component({
+  selector: 'app-so-no-computador',
+  standalone: true,
+  imports: [MatIconModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <p class="aviso">
+      <mat-icon>computer</mat-icon>
+      <span>{{ message() }}</span>
+    </p>
+  `,
+  styles: [`
+    :host { display: none; }
+    @media (max-width: 640px) { :host { display: block; } }
+    .aviso {
+      display: flex;
+      align-items: center;
+      gap: var(--cv-space-2);
+      margin: 0;
+      padding: var(--cv-space-2) var(--cv-space-3);
+      border: 1px dashed var(--cv-border);
+      border-radius: var(--cv-radius-md);
+      font-size: 12px;
+      color: var(--cv-text-muted);
+    }
+    .aviso mat-icon {
+      flex-shrink: 0;
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+    }
+  `],
+})
+export class SoNoComputadorComponent {
+  readonly message = input<string>('Esta função está disponível no computador.');
 }
 
 /** Importe este array no componente para usar todos os componentes base. */
@@ -333,4 +466,5 @@ export const CV_UI = [
   ProgressBarComponent,
   AlertComponent,
   SegmentedComponent,
+  SoNoComputadorComponent,
 ];

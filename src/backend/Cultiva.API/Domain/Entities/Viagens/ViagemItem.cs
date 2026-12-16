@@ -26,6 +26,18 @@ public class ViagemItem : BaseEntity
     public string? Observacoes { get; set; }
     public string? Link { get; set; }
 
+    /// <summary>
+    /// Item fora dos totais (ex.: opção de hospedagem que não foi escolhida).
+    /// Continua na lista para consulta. Item comprado sempre conta.
+    /// </summary>
+    public bool Desconsiderado { get; set; }
+
+    /// <summary>
+    /// Instruções de transporte público geradas por IA (só para item comprado, para não gastar tokens à toa).
+    /// </summary>
+    public string? ComoChegar { get; set; }
+    public DateTimeOffset? ComoChegarGeradoEm { get; set; }
+
     // ---- Extensões 1:1 (no máximo uma, conforme a categoria) ----
     public ViagemItemTransporte? Transporte { get; set; }
     public ViagemItemHospedagem? Hospedagem { get; set; }
@@ -57,6 +69,7 @@ public class ViagemItem : BaseEntity
         }
 
         Comprado = true;
+        Desconsiderado = false; // comprou, então conta no total
         DataCompra = dataCompra;
         ValorBrlCongelado = valorBrl;
         DtAtualizacao = DateTime.UtcNow;

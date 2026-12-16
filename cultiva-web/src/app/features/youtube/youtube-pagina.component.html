@@ -1,0 +1,154 @@
+<app-page-header title="YouTube" subtitle="Indicadores dos vídeos do canal de cada projeto, com histórico de cada busca.">
+  <label class="seletor">
+    <mat-icon>folder</mat-icon>
+    <select [value]="projetoId() ?? ''" (change)="escolherProjeto($any($event.target).value)" aria-label="Projeto">
+      <option value="">Selecione um projeto</option>
+      @for (p of projetos(); track p.id) {
+        <option [value]="p.id" [selected]="p.id === projetoId()">{{ p.titulo }}</option>
+      }
+    </select>
+  </label>
+</app-page-header>
+
+@if (mensagem(); as m) {
+  <div class="mensagem">
+    <app-alert [tone]="m.tom" [message]="m.texto" />
+  </div>
+}
+
+@if (!projetoId()) {
+  <section class="cv-card vazio">
+    <mat-icon>smart_display</mat-icon>
+    <p>Escolha um projeto para ver o canal do YouTube ligado a ele.</p>
+  </section>
+} @else if (estado.carregando() && !conta()) {
+  <p class="carregando">Carregando...</p>
+} @else if (estado.erro(); as erro) {
+  <app-alert tone="danger" [message]="erro" />
+} @else if (conta(); as c) {
+  @if (!c.integracaoConfigurada) {
+    <div class="mensagem">
+      <app-alert
+        tone="warning"
+        message="A integração com o Google ainda não foi configurada na API (YouTube:ClientId, YouTube:ClientSecret e YouTube:RedirectUri)."
+      />
+    </div>
+  }
+
+  <section class="cv-card canal">
+    @if (c.conectada) {
+      <div class="identidade">
+        @if (c.canalThumbnail) {
+          <img [src]="c.canalThumbnail" alt="" />
+        } @else {
+          <span class="sem-foto"><mat-icon>smart_display</mat-icon></span>
+        }
+        <div>
+          <strong>{{ c.canalTitulo }}</strong>
+          <span class="sub">
+            @if (c.canalHandle) {
+              <a [href]="'https://www.youtube.com/' + c.canalHandle" target="_blank" rel="noopener">{{ c.canalHandle }}</a> ·
+            }
+            {{ c.projetoTitulo }}
+          </span>
+        </div>
+      </div>
+
+      <div class="numeros">
+        <div>
+          <span class="rotulo">Inscritos no canal</span>
+          <strong class="valor">{{ fmtNumero(c.inscritos) }}</strong>
+          @if (dtInscritos(); as d) {
+            <span class="sub">atualizado em {{ d | date: 'dd/MM/yyyy HH:mm' }}</span>
+          }
+        </div>
+        <div>
+          <span class="rotulo">Vídeos</span>
+          <strong class="valor">{{ c.totalLongos + c.totalShorts }}</strong>
+          <span class="sub">{{ c.totalLongos }} longos · {{ c.totalShorts }} shorts</span>
+        </div>
+        <div>
+          <span class="rotulo">Última busca</span>
+          <strong class="valor pequeno">{{ ultimaBusca() ? (ultimaBusca() | date: 'dd/MM/yyyy HH:mm') : 'Nunca' }}</strong>
+          <span class="sub">nova busca só após 1 hora</span>
+        </div>
+      </div>
+
+      <div class="acoes">
+        @if (c.podeAtualizar) {
+          <button mat-flat-button color="primary" type="button" [disabled]="buscando()" (click)="buscarDados()">
+            <mat-icon [class.girando]="buscando()">sync</mat-icon>
+            {{ buscando() ? 'Buscando...' : 'Buscar dados atualizados' }}
+          </button>
+        }
+        @if (c.podeGerenciarConta) {
+          <button mat-stroked-button type="button" class="so-desktop" [disabled]="conectando() || buscando()" (click)="conectar()" title="Conectar outra conta Google / outro canal">
+            <mat-icon>swap_horiz</mat-icon>
+            Trocar conta
+          </button>
+          <button mat-icon-button type="button" color="warn" class="so-desktop" [disabled]="buscando()" (click)="desconectar()" title="Desconectar a conta">
+            <mat-icon>link_off</mat-icon>
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="identidade">
+        <span class="sem-foto"><mat-icon>link</mat-icon></span>
+        <div>
+          <strong>Nenhuma conta do YouTube conectada a {{ c.projetoTitulo }}</strong>
+          <span class="sub">
+            Conecte a conta Google dona do canal (pode ser diferente da que você usa para entrar no Cultiva).
+            O acesso é só de leitura: dados do canal e relatórios do YouTube Analytics.
+          </span>
+        </div>
+      </div>
+      <div class="acoes">
+        @if (c.podeGerenciarConta) {
+          <button mat-flat-button color="primary" type="button" [disabled]="conectando() || !c.integracaoConfigurada" (click)="conectar()">
+            <mat-icon>add_link</mat-icon>
+            Conectar conta do YouTube
+          </button>
+        } @else {
+          <span class="sub">Peça ao proprietário ou gestor do projeto para conectar o canal.</span>
+        }
+      </div>
+    }
+  </section>
+
+  @if (c.conectada && c.dtUltimaSincronizacao) {
+    <p class="nota-impressoes so-desktop">
+      <mat-icon>info</mat-icon>
+      @if (c.impressoesDesde) {
+        Impressões e CTR somam os relatórios diários do YouTube de
+        {{ c.impressoesDesde + 'T12:00:00' | date: 'dd/MM/yyyy' }} a {{ c.impressoesAte + 'T12:00:00' | date: 'dd/MM/yyyy' }}
+        (não é o total desde a publicação, como no Studio).
+      } @else {
+        Impressões e CTR vêm de um relatório diário do YouTube, agendado na primeira busca. Os primeiros dados aparecem em até 48 horas.
+      }
+    </p>
+  }
+
+  @if (c.avisosUltimaSincronizacao.length > 0) {
+    <details class="avisos">
+      <summary>{{ c.avisosUltimaSincronizacao.length }} aviso(s) na última busca</summary>
+      <ul>
+        @for (a of c.avisosUltimaSincronizacao; track a) {
+          <li>{{ a }}</li>
+        }
+      </ul>
+    </details>
+  }
+
+  @if (c.conectada || c.totalLongos + c.totalShorts > 0) {
+    <nav class="abas">
+      <a [routerLink]="['/youtube', c.projetoId, 'longos']" routerLinkActive="ativa">
+        <mat-icon>movie</mat-icon> Vídeos longos <span class="contador">{{ c.totalLongos }}</span>
+      </a>
+      <a [routerLink]="['/youtube', c.projetoId, 'shorts']" routerLinkActive="ativa">
+        <mat-icon>smartphone</mat-icon> Shorts <span class="contador">{{ c.totalShorts }}</span>
+      </a>
+    </nav>
+
+    <router-outlet />
+  }
+}

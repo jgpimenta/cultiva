@@ -1,6 +1,8 @@
 ﻿using Cultiva.API.Domain.Entities;
 using Cultiva.API.Domain.Entities.RedesSociais;
+using Cultiva.API.Domain.Entities.Studio;
 using Cultiva.API.Domain.Entities.Viagens;
+using Cultiva.API.Domain.Entities.Youtube;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection;
 
@@ -32,9 +34,22 @@ public class CultivaDbContext : DbContext
     public DbSet<ViagemCotacaoFixa> ViagensCotacaoFixa => Set<ViagemCotacaoFixa>();
     public DbSet<ViagemCategoriaPlanejado> ViagensCategoriaPlanejado => Set<ViagemCategoriaPlanejado>();
     public DbSet<ViagemCidade> ViagensCidade => Set<ViagemCidade>();
+    public DbSet<ViagemCidadeAtividade> ViagensCidadeAtividade => Set<ViagemCidadeAtividade>();
+    public DbSet<ViagemDeslocamento> ViagensDeslocamento => Set<ViagemDeslocamento>();
     public DbSet<ViagemItem> ViagemItens => Set<ViagemItem>();
     public DbSet<ViagemItemTransporte> ViagemItensTransporte => Set<ViagemItemTransporte>();
     public DbSet<ViagemItemHospedagem> ViagemItensHospedagem => Set<ViagemItemHospedagem>();
+
+    // YouTube (um canal por projeto)
+    public DbSet<YoutubeConta> YoutubeContas => Set<YoutubeConta>();
+    public DbSet<YoutubeSincronizacao> YoutubeSincronizacoes => Set<YoutubeSincronizacao>();
+    public DbSet<YoutubeVideo> YoutubeVideos => Set<YoutubeVideo>();
+    public DbSet<YoutubeVideoMetrica> YoutubeVideoMetricas => Set<YoutubeVideoMetrica>();
+    public DbSet<YoutubeImpressaoDiaria> YoutubeImpressoesDiarias => Set<YoutubeImpressaoDiaria>();
+
+    // Studio (produção de vídeos: ideia -> vídeos longos e shorts)
+    public DbSet<StudioIdeia> StudioIdeias => Set<StudioIdeia>();
+    public DbSet<StudioVideo> StudioVideos => Set<StudioVideo>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -23,6 +23,14 @@ export const routes: Routes = [
           import('./features/redes-sociais/redes-sociais.routes').then((m) => m.REDES_SOCIAIS_ROUTES),
       },
       {
+        path: 'youtube',
+        loadChildren: () => import('./features/youtube/youtube.routes').then((m) => m.YOUTUBE_ROUTES),
+      },
+      {
+        path: 'studio',
+        loadChildren: () => import('./features/studio/studio.routes').then((m) => m.STUDIO_ROUTES),
+      },
+      {
         path: 'viagens',
         loadChildren: () => import('./features/viagens/viagens.routes').then((m) => m.VIAGENS_ROUTES),
       },
@@ -37,6 +45,12 @@ export const routes: Routes = [
         canActivate: [administradorGuard],
         loadComponent: () =>
           import('./features/usuarios/usuarios.component').then((m) => m.UsuariosComponent),
+      },
+      {
+        // Cadastro de empresas: só o superadministrador
+        path: 'empresas',
+        canActivate: [administradorGuard],
+        loadChildren: () => import('./features/empresas/empresas.routes').then((m) => m.EMPRESAS_ROUTES),
       },
       {
         path: 'dashboard',

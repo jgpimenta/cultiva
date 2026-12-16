@@ -1,0 +1,116 @@
+// Detalhe da viagem no celular: cartões que substituem as tabelas de itens e do resumo de custos
+
+// Resumo de custos no celular: um cartão por categoria
+.categoria-celular__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cv-space-2);
+
+  strong {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.categoria-celular__sub {
+  font-size: 12px;
+  color: var(--cv-text-muted);
+
+  &.estourou {
+    color: var(--cv-danger);
+    font-weight: 600;
+  }
+}
+
+.categoria-celular--total {
+  border-width: 2px;
+  font-weight: 600;
+}
+
+// Itens no celular: um cartão por item
+.item-celular {
+  &.comprado .descricao {
+    color: var(--cv-text-muted);
+  }
+
+  &.desconsiderado {
+    background: var(--cv-surface-muted);
+
+    .descricao,
+    .item-celular__valores {
+      text-decoration: line-through;
+      color: var(--cv-text-muted);
+    }
+  }
+
+  .detalhe {
+    align-items: flex-start;
+    min-width: 0;
+    margin: 0;
+    padding-left: 40px;
+    text-decoration: none;
+
+    mat-icon {
+      margin-top: 2px;
+    }
+  }
+
+  .fora-total {
+    padding: 0 6px;
+    border: 1px dashed var(--cv-border);
+    border-radius: var(--cv-radius-pill);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .como-chegar {
+    margin-top: var(--cv-space-2);
+  }
+}
+
+.item-celular__topo {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cv-space-1);
+
+  mat-checkbox {
+    flex-shrink: 0;
+    margin: -8px 0 0 -8px;
+  }
+
+  > button {
+    flex-shrink: 0;
+    margin: -8px -8px 0 0;
+  }
+}
+
+.item-celular__titulo {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+
+  .cv-linha-celular {
+    margin-top: 2px;
+  }
+}
+
+.item-celular__valores {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cv-space-2);
+  padding: 6px 0 0 40px;
+  border-top: 1px solid var(--cv-border);
+
+  .original {
+    font-size: 12px;
+    color: var(--cv-text-muted);
+  }
+
+  strong {
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+}

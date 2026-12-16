@@ -1,0 +1,75 @@
+<app-page-header
+  title="Empresas"
+  subtitle="Produtoras, patrocinadoras e demais organizações às quais os projetos pertencem.">
+  <a mat-flat-button color="primary" routerLink="nova">
+    <mat-icon>add_business</mat-icon>
+    Nova empresa
+  </a>
+</app-page-header>
+
+@if (erro(); as mensagem) {
+  <app-alert tone="danger" [message]="mensagem" />
+}
+@if (sucesso(); as mensagem) {
+  <app-alert tone="success" [message]="mensagem" />
+}
+
+<section class="cv-card lista">
+  <header class="lista__topo">
+    <span class="lista__total">{{ totalAtivas() }} ativas de {{ empresas().length }}</span>
+    <label class="lista__inativas">
+      <input type="checkbox" [checked]="mostrarInativas()" (change)="mostrarInativas.set($any($event.target).checked)" />
+      Mostrar inativas
+    </label>
+    <label class="lista__busca">
+      <mat-icon>search</mat-icon>
+      <input type="search" placeholder="Buscar por nome ou CNPJ" [value]="busca()" (input)="busca.set($any($event.target).value)" />
+    </label>
+  </header>
+
+  @if (carregando()) {
+    <div class="lista__carregando"><mat-spinner diameter="32" /></div>
+  } @else {
+    <ul>
+      @for (e of filtradas(); track e.id) {
+        <li [class.inativo]="!e.ativo">
+          <span class="avatar">{{ iniciais(e.nomeFantasia || e.razaoSocial) }}</span>
+
+          <a class="dados" [routerLink]="['editar', e.id]">
+            <strong>{{ e.nomeFantasia }}</strong>
+            <span>{{ e.razaoSocial }}@if (e.cnpj) { · CNPJ {{ formatarCnpj(e.cnpj) }} }</span>
+          </a>
+
+          <div class="chips">
+            <app-status-chip [label]="nomesTipo[e.tipoEmpresa]" tone="info" />
+            @if (e.ativo) {
+              <app-status-chip label="Ativa" tone="success" />
+            } @else {
+              <app-status-chip label="Inativa" tone="danger" />
+            }
+          </div>
+
+          <div class="acoes">
+            @if (e.ativo) {
+              <a mat-icon-button matTooltip="Editar" [routerLink]="['editar', e.id]">
+                <mat-icon>edit</mat-icon>
+              </a>
+            }
+            <button mat-icon-button type="button"
+                    [matTooltip]="e.ativo ? 'Desativar' : 'Reativar'"
+                    (click)="alternarAtivo(e)">
+              <mat-icon>{{ e.ativo ? 'block' : 'restart_alt' }}</mat-icon>
+            </button>
+            @if (!e.ativo) {
+              <button mat-icon-button type="button" matTooltip="Excluir permanentemente" (click)="excluir(e)">
+                <mat-icon>delete</mat-icon>
+              </button>
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="vazio">Nenhuma empresa encontrada.</li>
+      }
+    </ul>
+  }
+</section>

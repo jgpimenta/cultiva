@@ -1,0 +1,109 @@
+@if (videos().length === 0) {
+  <p class="vazio">Nenhum vídeo ainda. Clique em <strong>Buscar dados atualizados</strong> para carregar os vídeos do canal.</p>
+} @else {
+  <!-- Celular: um cartão por vídeo com os números principais; a tabela completa fica no computador -->
+  <div class="so-celular">
+    <div class="ordem-celular">
+      <label>
+        <mat-icon>sort</mat-icon>
+        <select [value]="ordem().chave" (change)="ordenarCelular($any($event.target).value)" aria-label="Ordenar por">
+          @for (c of colunasOrdenaveis(); track c.chave) {
+            <option [value]="c.chave" [selected]="ordem().chave === c.chave">{{ c.titulo }}</option>
+          }
+        </select>
+      </label>
+      <button type="button" class="sentido" (click)="inverterOrdem()"
+        [attr.aria-label]="ordem().crescente ? 'Ordem crescente' : 'Ordem decrescente'">
+        <mat-icon>{{ ordem().crescente ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
+      </button>
+    </div>
+
+    <ul class="cv-lista-celular">
+      @for (v of linhas(); track v.id) {
+        <li class="cv-cartao-celular video">
+          <a class="video__titulo" [href]="v.link" target="_blank" rel="noopener">{{ v.titulo }}</a>
+          <span class="video__sub">{{ dataUtc(v.dtPostagem) | date: 'dd/MM/yyyy' }} · {{ fmtTempo(v.duracaoSegundos) }}</span>
+          <dl class="cv-mini-numeros">
+            <div><dt>Views</dt><dd>{{ fmtCompacto(v.visualizacoes) }}</dd></div>
+            <div><dt>Impr.</dt><dd>{{ fmtCompacto(v.impressoes) }}</dd></div>
+            @if (shorts()) {
+              <div><dt>Continuaram</dt><dd>{{ fmtPercentual(v.percentualContinuaram) }}</dd></div>
+            } @else {
+              <div><dt>CTR</dt><dd>{{ fmtPercentual(v.taxaCliques) }}</dd></div>
+            }
+            <div><dt>% vista</dt><dd>{{ fmtPercentual(v.porcentagemMediaVisualizada) }}</dd></div>
+          </dl>
+        </li>
+      }
+    </ul>
+    <app-so-no-computador class="aviso-computador" message="Retenção, origens de tráfego, dispositivos e o histórico de cada vídeo ficam na tabela completa, no computador." />
+  </div>
+
+  <div class="cv-card rolagem so-desktop">
+    <table>
+      <thead>
+        <tr>
+          @for (c of colunas(); track c.chave) {
+            <th
+              [title]="c.titulo"
+              [class.texto]="c.texto"
+              [class.ativa]="ordem().chave === c.chave"
+              (click)="ordenarPor(c)"
+            >
+              {{ c.rotulo }}
+              @if (ordem().chave === c.chave) {
+                <mat-icon>{{ ordem().crescente ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
+              }
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (v of linhas(); track v.id) {
+          <tr class="linha" [class.aberta]="aberto() === v.id" (click)="alternar(v)" title="Clique para ver o histórico">
+            <td class="texto id">
+              <a [href]="v.link" target="_blank" rel="noopener" [title]="v.link" (click)="$event.stopPropagation()">{{ v.videoId }}</a>
+            </td>
+            <td class="texto titulo" [title]="v.titulo">{{ v.titulo }}</td>
+            <td>{{ dataUtc(v.dtPostagem) | date: 'dd/MM/yy' }}</td>
+            <td>{{ fmtTempo(v.duracaoSegundos) }}</td>
+            <td class="forte">{{ fmtNumero(v.visualizacoes) }}</td>
+            <td>{{ fmtDecimal(v.horasExibicao) }}</td>
+            <td>{{ fmtNumero(v.inscritosGanhos) }}</td>
+            <td>{{ fmtCompacto(v.impressoes) }}</td>
+            @if (!shorts()) {
+              <td>{{ fmtPercentual(v.taxaCliques) }}</td>
+            }
+            <td class="texto top" [title]="fmtTop(v.origensTrafego)">{{ fmtTop(v.origensTrafego) }}</td>
+            <td>{{ fmtTempo(v.duracaoMediaSegundos) }}</td>
+            <td>{{ fmtPercentual(v.retencaoTotal) }}</td>
+            @if (!shorts()) {
+              <td>{{ fmtPercentual(v.retencao30s) }}</td>
+            }
+            <td>{{ fmtPercentual(v.porcentagemMediaVisualizada) }}</td>
+            @if (shorts()) {
+              <td class="engajamento">
+                @if (v.percentualContinuaram !== null && v.percentualContinuaram !== undefined) {
+                  <span class="barra" [title]="fmtPercentual(v.percentualContinuaram) + ' continuaram · ' + fmtPercentual(v.percentualIgnoraram) + ' ignoraram'">
+                    <span class="continuaram" [style.width.%]="v.percentualContinuaram"></span>
+                  </span>
+                  <span>{{ fmtPercentual(v.percentualContinuaram) }} × {{ fmtPercentual(v.percentualIgnoraram) }}</span>
+                } @else {
+                  —
+                }
+              </td>
+            }
+            <td class="texto top" [title]="fmtTop(v.dispositivos)">{{ fmtTop(v.dispositivos) }}</td>
+          </tr>
+          @if (aberto() === v.id) {
+            <tr class="detalhe">
+              <td [attr.colspan]="colunas().length">
+                <app-yt-historico [projetoId]="projetoId()" [videoId]="v.id" [ehShort]="shorts()" />
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+}

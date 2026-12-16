@@ -37,11 +37,11 @@
   }
 
   @if (resumo(); as r) {
-    <section class="kpis">
+    <section class="kpis cv-kpis--impar">
       @let usoPlanejado = percentualUsado(r.planejadoTotal, r.totais.total.brl);
       <app-kpi-card label="Gasto total" [value]="dinheiro(r.totais.total.brl)" icon="payments" iconTone="info"
         [sub]="usoPlanejado === null
-          ? '(Sem planejado: defina em Resumo de custos)'
+          ? 'Sem valor planejado'
           : '(Planejado ' + dinheiro(r.planejadoTotal) + ' · ' + usoPlanejado + '% usado)'"
         [subTone]="usoPlanejado !== null && usoPlanejado > 100 ? 'danger' : 'neutral'" />
       <app-kpi-card label="Gasto total sem compras" [value]="dinheiro(gastoSemCompras())" icon="luggage" iconTone="warning"
@@ -62,7 +62,7 @@
     }
   }
 
-  <div class="barra-moedas">
+  <div class="barra-moedas so-desktop">
     <mat-form-field appearance="outline" subscriptSizing="dynamic" class="campo-moedas">
       <mat-label>Ver valores também em</mat-label>
       <mat-select multiple [value]="moedasExtras()" (selectionChange)="aoMudarMoedasExtras($event.value)">
@@ -79,14 +79,128 @@
       <div class="aba">
         <div class="acoes-aba">
           <app-segmented [opcoes]="opcoesFiltro" [selecionado]="filtroItens()" (mudou)="aoMudarFiltroItens($event)" />
-          <button mat-flat-button color="primary" type="button" (click)="novoItem()">
-            <mat-icon>add</mat-icon> Novo item
-          </button>
+          <div class="botoes-acao">
+            <button mat-stroked-button type="button" (click)="abrirImportacao()"
+              matTooltip="Ler uma passagem, reserva ou voucher (PDF, imagem, link ou Google Drive) com IA">
+              <mat-icon>auto_awesome</mat-icon> Importar com IA
+            </button>
+            <button mat-flat-button color="primary" type="button" (click)="novoItem()">
+              <mat-icon>add</mat-icon> Novo item
+            </button>
+          </div>
         </div>
+
+        @if (importacaoAberta()) {
+          <div class="painel importacao">
+            <h4><mat-icon>auto_awesome</mat-icon> Importar item com IA</h4>
+            <p class="dica">
+              Envie o PDF da passagem, a foto do voucher, o link da reserva (Booking, Airbnb, companhia aérea...) ou o link
+              de um arquivo do Google Drive compartilhado como <strong>Qualquer pessoa com o link</strong>.
+              A IA monta um rascunho e você confere antes de salvar.
+            </p>
+            @if (erroImportacao(); as msg) {
+              <div class="cv-form__erro">{{ msg }}</div>
+            }
+            <label class="area-arquivo" [class.com-arquivo]="arquivoImportacao()"
+              (dragover)="$event.preventDefault()" (drop)="aoSoltarArquivo($event)">
+              <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp,image/gif"
+                (change)="aoEscolherArquivo($event)" [disabled]="importando()" />
+              <mat-icon>{{ arquivoImportacao() ? 'description' : 'upload_file' }}</mat-icon>
+              <span>{{ arquivoImportacao()?.name ?? 'Clique ou arraste um PDF ou imagem (até 15 MB)' }}</span>
+            </label>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="campo-link">
+              <mat-label>Ou cole um link</mat-label>
+              <mat-icon matPrefix>link</mat-icon>
+              <input matInput [value]="linkImportacao()" (input)="linkImportacao.set($any($event.target).value)"
+                [disabled]="importando()" placeholder="https://www.booking.com/... ou https://drive.google.com/..." />
+            </mat-form-field>
+            <div class="cv-form__botoes">
+              <button mat-stroked-button type="button" (click)="fecharImportacao()" [disabled]="importando()">Cancelar</button>
+              <button mat-flat-button color="primary" type="button" (click)="importar()" [disabled]="importando()">
+                <mat-icon>{{ importando() ? 'hourglass_top' : 'auto_awesome' }}</mat-icon>
+                {{ importando() ? 'Lendo... pode levar até 1 minuto' : 'Ler com IA' }}
+              </button>
+            </div>
+          </div>
+        }
 
         @if (itemEditando() !== undefined) {
           <form class="painel" [formGroup]="formItem" (ngSubmit)="salvarItem()">
             <h4>{{ itemEditando() ? 'Editar item' : 'Novo item' }}</h4>
+            @if (importadoAtual(); as imp) {
+              <div class="rascunho-ia">
+                <p>
+                  <mat-icon>auto_awesome</mat-icon>
+                  <span>
+                    Rascunho criado pela IA a partir de <strong>{{ fonteImportacao() }}</strong>
+                    @if (importados().length > 1) { (item {{ importadoIndice() + 1 }} de {{ importados().length }}) }.
+                    Confira os dados antes de salvar.
+                  </span>
+                </p>
+                @if (avisosImportacao().length || imp.avisos.length) {
+                  <ul class="avisos-ia">
+                    @for (a of avisosImportacao(); track $index) { <li>{{ a }}</li> }
+                    @for (a of imp.avisos; track $index) { <li>{{ a }}</li> }
+                  </ul>
+                }
+
+                @if (imp.cidadeSugerida) {
+                  <div class="cidade-sugerida" [formGroup]="formCidadeSugerida">
+                    <p>
+                      <mat-icon>add_location_alt</mat-icon>
+                      <strong>{{ imp.cidadeSugerida.cidade }}</strong> ainda não está no roteiro. Confirme os dias para adicionar:
+                    </p>
+                    @if (erroCidadeSugerida(); as msg) {
+                      <div class="cv-form__erro">{{ msg }}</div>
+                    }
+                    <div class="cv-form__grade">
+                      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>Cidade</mat-label>
+                        <input matInput formControlName="cidade" maxlength="150" />
+                      </mat-form-field>
+                      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>País</mat-label>
+                        <input matInput formControlName="pais" maxlength="100" />
+                      </mat-form-field>
+                      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>Chegada</mat-label>
+                        <input matInput [matDatepicker]="pickerSugChegada" formControlName="dataInicio" />
+                        <mat-datepicker-toggle matSuffix [for]="pickerSugChegada" />
+                        <mat-datepicker #pickerSugChegada />
+                      </mat-form-field>
+                      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>Saída</mat-label>
+                        <input matInput [matDatepicker]="pickerSugSaida" [min]="formCidadeSugerida.value.dataInicio" formControlName="dataFim" />
+                        <mat-datepicker-toggle matSuffix [for]="pickerSugSaida" />
+                        <mat-datepicker #pickerSugSaida />
+                      </mat-form-field>
+                      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-3">
+                        <mat-label>Endereço onde vou ficar (opcional)</mat-label>
+                        <input matInput formControlName="endereco" maxlength="400" />
+                      </mat-form-field>
+                      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                        <mat-label>Ordem</mat-label>
+                        <input matInput type="number" min="0" formControlName="ordem" />
+                      </mat-form-field>
+                    </div>
+                    <div class="cv-form__botoes">
+                      <button mat-stroked-button type="button" color="primary" (click)="adicionarCidadeSugerida()"
+                        [disabled]="salvandoCidadeSugerida()">
+                        <mat-icon>add_location_alt</mat-icon> Adicionar ao roteiro
+                      </button>
+                    </div>
+                  </div>
+                }
+
+                @if (imp.enderecoParaCidade && formItem.value.viagemCidadeId) {
+                  <p class="endereco-sugerido">
+                    <mat-icon>home_pin</mat-icon>
+                    <span>Usar <strong>{{ imp.enderecoParaCidade }}</strong> como endereço em {{ nomeCidade(formItem.value.viagemCidadeId) }}?</span>
+                    <button mat-button type="button" color="primary" (click)="salvarEnderecoNaCidade()">Salvar na cidade</button>
+                  </p>
+                }
+              </div>
+            }
             @if (itemEditando()?.comprado) {
               <p class="dica">Item comprado: valor e moeda ficam travados. Desmarque a compra para alterá-los.</p>
             }
@@ -154,6 +268,12 @@
               </mat-form-field>
             </div>
 
+            @if (!itemEditando()?.comprado) {
+              <mat-checkbox formControlName="desconsiderado" class="check-desconsiderar">
+                Não considerar no total (opção ainda em análise ou descartada)
+              </mat-checkbox>
+            }
+
             @if (formItem.value.tipoDetalhe === 'transporte') {
               <div class="cv-form__grade sub" formGroupName="transporte">
                 <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -200,6 +320,9 @@
                 <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
                   <mat-label>Endereço</mat-label>
                   <input matInput formControlName="endereco" maxlength="400" />
+                  @if (formItem.value.hospedagem?.endereco | mapsLink; as url) {
+                    <a mat-icon-button matSuffix [href]="url" target="_blank" rel="noopener" title="Ver no Google Maps" (click)="$event.stopPropagation()"><mat-icon>map</mat-icon></a>
+                  }
                 </mat-form-field>
                 <mat-form-field appearance="outline" subscriptSizing="dynamic">
                   <mat-label>Check-in</mat-label>
@@ -218,6 +341,9 @@
 
             <div class="cv-form__botoes">
               <button mat-stroked-button type="button" (click)="fecharItem()">Cancelar</button>
+              @if (importados().length > 1 && importadoIndice() < importados().length - 1) {
+                <button mat-stroked-button type="button" (click)="pularImportado()">Pular este</button>
+              }
               <button mat-flat-button color="primary" type="submit"><mat-icon>check</mat-icon> Salvar</button>
             </div>
           </form>
@@ -232,7 +358,103 @@
             }
           </p>
         } @else {
-          <div class="tabela-rolagem">
+          <!-- Celular: um cartão por item. A tabela completa (com outras moedas) fica no computador. -->
+          <ul class="cv-lista-celular so-celular">
+            @for (i of itensPagina(); track i.id) {
+              <li class="cv-cartao-celular item-celular" [class.comprado]="i.comprado" [class.desconsiderado]="i.desconsiderado">
+                <div class="item-celular__topo">
+                  <mat-checkbox
+                    [checked]="i.comprado"
+                    [disabled]="processandoItem() === i.id"
+                    [attr.aria-label]="i.comprado ? 'Comprado. Toque para desmarcar.' : 'Marcar como comprado'"
+                    (change)="alternarCompra(i)" />
+                  <div class="item-celular__titulo">
+                    <span class="descricao">
+                      @if (i.link) {
+                        <a [href]="i.link" target="_blank" rel="noopener">{{ i.descricao }}</a>
+                      } @else {
+                        {{ i.descricao }}
+                      }
+                    </span>
+                    <span class="cv-linha-celular">
+                      <span [class]="'chip-categoria cat-' + corCategoria(i.categoriaId)">{{ i.categoriaNome }}</span>
+                      @if (i.cidadeNome) { <span>{{ i.cidadeNome }}</span> }
+                      @if (i.desconsiderado) { <span class="fora-total">fora do total</span> }
+                    </span>
+                  </div>
+                  <button mat-icon-button type="button" aria-label="Ações" [matMenuTriggerFor]="menuItemCelular">
+                    <mat-icon>more_vert</mat-icon>
+                  </button>
+                  <mat-menu #menuItemCelular="matMenu" xPosition="before">
+                    @if (!i.comprado) {
+                      <button mat-menu-item (click)="alternarConsiderar(i)">
+                        <mat-icon>{{ i.desconsiderado ? 'visibility' : 'visibility_off' }}</mat-icon>
+                        {{ i.desconsiderado ? 'Considerar no total' : 'Não considerar no total' }}
+                      </button>
+                    }
+                    @if (podeComoChegar(i)) {
+                      <button mat-menu-item (click)="alternarComoChegar(i)" [disabled]="gerandoComoChegar() === i.id">
+                        <mat-icon>directions_transit</mat-icon> Como chegar
+                      </button>
+                    }
+                    <button mat-menu-item (click)="editarItem(i)"><mat-icon>edit</mat-icon> Editar</button>
+                    <button mat-menu-item (click)="excluirItem(i)"><mat-icon color="warn">delete</mat-icon> Excluir</button>
+                  </mat-menu>
+                </div>
+
+                @if (i.transporte; as t) {
+                  <div class="detalhe">
+                    <mat-icon>commute</mat-icon>
+                    <span>
+                      {{ t.tipoTransporteNome }}@if (t.origem || t.destino) {: {{ t.origem }} → {{ t.destino }}}
+                      @if (t.dataHoraSaida) { · {{ t.dataHoraSaida | date: 'dd/MM HH:mm' }} }
+                      @if (t.tempoViagemMinutos) { · {{ duracao(t.tempoViagemMinutos) }} }
+                    </span>
+                  </div>
+                }
+                @if (i.hospedagem; as h) {
+                  <div class="detalhe">
+                    <mat-icon>hotel</mat-icon>
+                    <span>{{ h.nomeLocal }} · {{ h.checkIn | date: 'dd/MM' }} a {{ h.checkOut | date: 'dd/MM' }} ({{ h.noites }} {{ h.noites === 1 ? 'noite' : 'noites' }})</span>
+                  </div>
+                  @if (h.endereco) {
+                    <a class="detalhe link-maps" [href]="h.endereco | mapsLink: i.cidadeNome" target="_blank" rel="noopener">
+                      <mat-icon>place</mat-icon><span>{{ h.endereco }}</span>
+                    </a>
+                  }
+                }
+
+                <div class="item-celular__valores">
+                  <span class="original">
+                    @if (i.moedaCodigo !== 'BRL') { {{ dinheiro(i.valorOriginal, i.moedaCodigo) }} }
+                  </span>
+                  @if (i.valorBrlAtual === null || i.valorBrlAtual === undefined) {
+                    <span class="sem-cotacao">sem cotação</span>
+                  } @else {
+                    <strong>
+                      @if (i.comprado) { <mat-icon class="cadeado">lock</mat-icon> }
+                      {{ dinheiro(i.valorBrlAtual) }}
+                    </strong>
+                  }
+                </div>
+
+                @if (comoChegarAberto() === i.id && i.comoChegar) {
+                  <div class="como-chegar">
+                    <div class="como-chegar__topo">
+                      <strong><mat-icon>directions_transit</mat-icon> Como chegar</strong>
+                      <span class="espaco"></span>
+                      <button mat-icon-button type="button" title="Fechar" (click)="comoChegarAberto.set(null)">
+                        <mat-icon>close</mat-icon>
+                      </button>
+                    </div>
+                    <p class="como-chegar__texto">{{ i.comoChegar }}</p>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+
+          <div class="tabela-rolagem so-desktop">
             <table class="tabela">
               <thead>
                 <tr>
@@ -250,7 +472,7 @@
               </thead>
               <tbody>
                 @for (i of itensPagina(); track i.id) {
-                  <tr [class.comprado]="i.comprado">
+                  <tr [class.comprado]="i.comprado" [class.desconsiderado]="i.desconsiderado">
                     <td class="col-check">
                       <mat-checkbox
                         [checked]="i.comprado"
@@ -265,11 +487,14 @@
                         } @else {
                           {{ i.descricao }}
                         }
+                        @if (i.desconsiderado) {
+                          <span class="fora-total">fora do total</span>
+                        }
                       </div>
                       @if (i.transporte; as t) {
                         <div class="detalhe">
                           <mat-icon>commute</mat-icon>
-                          {{ t.tipoTransporteNome }}@if (t.origem || t.destino) {: {{ t.origem }} → {{ t.destino }}}
+                          {{ t.tipoTransporteNome }}@if (t.origem || t.destino) {: <a class="link-maps" [href]="t.origem | mapsLink" target="_blank" rel="noopener" title="Abrir no Google Maps">{{ t.origem }}</a> → <a class="link-maps" [href]="t.destino | mapsLink" target="_blank" rel="noopener" title="Abrir no Google Maps">{{ t.destino }}</a>}
                           @if (t.dataHoraSaida) { · {{ t.dataHoraSaida | date: 'dd/MM HH:mm' }} }
                           @if (t.tempoViagemMinutos) { · {{ duracao(t.tempoViagemMinutos) }} }
                         </div>
@@ -280,6 +505,13 @@
                           {{ h.nomeLocal }} · {{ h.checkIn | date: 'dd/MM' }} a {{ h.checkOut | date: 'dd/MM' }}
                           ({{ h.noites }} {{ h.noites === 1 ? 'noite' : 'noites' }})
                         </div>
+                        @if (h.endereco) {
+                          <div class="detalhe">
+                            <a class="link-maps" [href]="h.endereco | mapsLink: i.cidadeNome" target="_blank" rel="noopener" title="Abrir no Google Maps">
+                              <mat-icon>place</mat-icon>{{ h.endereco }}
+                            </a>
+                          </div>
+                        }
                       }
                       @if (i.observacoes) {
                         <div class="detalhe obs">{{ i.observacoes }}</div>
@@ -312,6 +544,21 @@
                     }
                     <td class="col-acoes">
                       <span class="so-desktop">
+                        @if (!i.comprado) {
+                          <button mat-icon-button type="button" [disabled]="processandoItem() === i.id"
+                            [title]="i.desconsiderado ? 'Voltar a considerar no total' : 'Não considerar no total'"
+                            (click)="alternarConsiderar(i)">
+                            <mat-icon>{{ i.desconsiderado ? 'visibility' : 'visibility_off' }}</mat-icon>
+                          </button>
+                        }
+                        @if (podeComoChegar(i)) {
+                          <button mat-icon-button type="button" [disabled]="gerandoComoChegar() === i.id"
+                            [title]="i.comoChegar ? 'Como chegar (transporte público)' : 'Gerar como chegar com IA (transporte público)'"
+                            [class.ativo]="comoChegarAberto() === i.id"
+                            (click)="alternarComoChegar(i)">
+                            <mat-icon>{{ gerandoComoChegar() === i.id ? 'hourglass_top' : 'directions_transit' }}</mat-icon>
+                          </button>
+                        }
                         <button mat-icon-button type="button" title="Editar" (click)="editarItem(i)"><mat-icon>edit</mat-icon></button>
                         <button mat-icon-button type="button" color="warn" title="Excluir" (click)="excluirItem(i)"><mat-icon>delete</mat-icon></button>
                       </span>
@@ -319,11 +566,43 @@
                         <mat-icon>more_vert</mat-icon>
                       </button>
                       <mat-menu #menuItem="matMenu" xPosition="before">
+                        @if (!i.comprado) {
+                          <button mat-menu-item (click)="alternarConsiderar(i)">
+                            <mat-icon>{{ i.desconsiderado ? 'visibility' : 'visibility_off' }}</mat-icon>
+                            {{ i.desconsiderado ? 'Considerar no total' : 'Não considerar no total' }}
+                          </button>
+                        }
+                        @if (podeComoChegar(i)) {
+                          <button mat-menu-item (click)="alternarComoChegar(i)" [disabled]="gerandoComoChegar() === i.id">
+                            <mat-icon>directions_transit</mat-icon> Como chegar
+                          </button>
+                        }
                         <button mat-menu-item (click)="editarItem(i)"><mat-icon>edit</mat-icon> Editar</button>
                         <button mat-menu-item (click)="excluirItem(i)"><mat-icon color="warn">delete</mat-icon> Excluir</button>
                       </mat-menu>
                     </td>
                   </tr>
+                  @if (comoChegarAberto() === i.id && i.comoChegar) {
+                    <tr class="linha-como-chegar">
+                      <td [attr.colspan]="7 + moedasExtras().length">
+                        <div class="como-chegar">
+                          <div class="como-chegar__topo">
+                            <strong><mat-icon>directions_transit</mat-icon> Como chegar de transporte público</strong>
+                            <span class="legenda">Gerado por IA em {{ i.comoChegarGeradoEm | date: 'dd/MM/yyyy HH:mm' }}</span>
+                            <span class="espaco"></span>
+                            <button mat-button type="button" [disabled]="gerandoComoChegar() === i.id"
+                              title="Gera de novo (usa a IA outra vez)" (click)="gerarComoChegar(i, true)">
+                              <mat-icon>refresh</mat-icon> Gerar de novo
+                            </button>
+                            <button mat-icon-button type="button" title="Fechar" (click)="comoChegarAberto.set(null)">
+                              <mat-icon>close</mat-icon>
+                            </button>
+                          </div>
+                          <p class="como-chegar__texto">{{ i.comoChegar }}</p>
+                        </div>
+                      </td>
+                    </tr>
+                  }
                 }
               </tbody>
             </table>
@@ -342,10 +621,15 @@
     <mat-tab label="Roteiro">
       <div class="aba">
         <div class="acoes-aba">
-          <span class="legenda">Cidades na ordem em que serão visitadas.</span>
-          <button mat-flat-button color="primary" type="button" (click)="novaCidade()">
-            <mat-icon>add_location_alt</mat-icon> Nova cidade
-          </button>
+          <span class="legenda so-desktop">Cidades e deslocamentos na ordem da viagem. Use as setas para reordenar.</span>
+          <div class="botoes-roteiro">
+            <button mat-stroked-button type="button" (click)="novoDeslocamento()">
+              <mat-icon>commute</mat-icon> Novo deslocamento
+            </button>
+            <button mat-flat-button color="primary" type="button" (click)="novaCidade()">
+              <mat-icon>add_location_alt</mat-icon> Nova cidade
+            </button>
+          </div>
         </div>
 
         @if (cidadeEditando() !== undefined) {
@@ -363,10 +647,6 @@
                 <mat-label>Cidade</mat-label>
                 <input matInput formControlName="cidade" maxlength="150" />
               </mat-form-field>
-              <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                <mat-label>Ordem</mat-label>
-                <input matInput type="number" min="0" formControlName="ordem" />
-              </mat-form-field>
               <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
                 <mat-label>Chegada</mat-label>
                 <input matInput [matDatepicker]="pickerChegada" formControlName="dataInicio" />
@@ -380,6 +660,14 @@
                 <mat-datepicker #pickerSaida />
               </mat-form-field>
               <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-4">
+                <mat-label>Endereço onde vou ficar</mat-label>
+                <mat-icon matPrefix>home_pin</mat-icon>
+                <input matInput formControlName="endereco" maxlength="400" placeholder="Hotel, apartamento... (usado no como chegar)" />
+                @if (formCidade.value.endereco | mapsLink; as url) {
+                  <a mat-icon-button matSuffix [href]="url" target="_blank" rel="noopener" title="Ver no Google Maps" (click)="$event.stopPropagation()"><mat-icon>map</mat-icon></a>
+                }
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-4">
                 <mat-label>Observações</mat-label>
                 <input matInput formControlName="observacoes" maxlength="1000" />
               </mat-form-field>
@@ -391,38 +679,227 @@
           </form>
         }
 
-        @if (cidades().length === 0) {
-          <p class="vazio">Nenhuma cidade no roteiro ainda.</p>
+        @if (deslocamentoEditando() !== undefined) {
+          <form class="painel" [formGroup]="formDeslocamento" (ngSubmit)="salvarDeslocamento()">
+            <h4>{{ deslocamentoEditando() ? 'Editar deslocamento' : 'Novo deslocamento' }}</h4>
+            @if (erroDeslocamento(); as msg) {
+              <div class="cv-form__erro">{{ msg }}</div>
+            }
+            <div class="cv-form__grade">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Tipo</mat-label>
+                <mat-select formControlName="tipoTransporteId">
+                  @for (t of tiposTransporte(); track t.id) {
+                    <mat-option [value]="t.id">{{ t.nome }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-3">
+                <mat-label>Local de saída</mat-label>
+                <mat-icon matPrefix>trip_origin</mat-icon>
+                <input matInput formControlName="localSaida" maxlength="300" placeholder="Endereço, estação, aeroporto..." />
+                @if (formDeslocamento.value.localSaida | mapsLink; as url) {
+                  <a mat-icon-button matSuffix [href]="url" target="_blank" rel="noopener" title="Ver no Google Maps" (click)="$event.stopPropagation()"><mat-icon>map</mat-icon></a>
+                }
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-4">
+                <mat-label>Local de chegada</mat-label>
+                <mat-icon matPrefix>place</mat-icon>
+                <input matInput formControlName="localChegada" maxlength="300" placeholder="Endereço, estação, aeroporto..." />
+                @if (formDeslocamento.value.localChegada | mapsLink; as url) {
+                  <a mat-icon-button matSuffix [href]="url" target="_blank" rel="noopener" title="Ver no Google Maps" (click)="$event.stopPropagation()"><mat-icon>map</mat-icon></a>
+                }
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+                <mat-label>Saída</mat-label>
+                <input matInput type="datetime-local" formControlName="dataHoraSaida" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+                <mat-label>Chegada</mat-label>
+                <input matInput type="datetime-local" formControlName="dataHoraChegada" />
+              </mat-form-field>
+              <div class="duracao-calculada">
+                <mat-icon>schedule</mat-icon>
+                <span>Tempo: <strong>{{ duracaoNoFormulario() || '—' }}</strong></span>
+              </div>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-3">
+                <mat-label>Observações</mat-label>
+                <input matInput formControlName="observacoes" maxlength="1000" placeholder="Nº do voo, plataforma, reserva..." />
+              </mat-form-field>
+            </div>
+            <p class="dica-fuso">Use o horário local de cada lugar. Se a saída e a chegada estão em fusos diferentes, o tempo calculado inclui a diferença de fuso.</p>
+            <div class="cv-form__botoes">
+              <button mat-stroked-button type="button" (click)="fecharDeslocamento()">Cancelar</button>
+              <button mat-flat-button color="primary" type="submit"><mat-icon>check</mat-icon> Salvar</button>
+            </div>
+          </form>
+        }
+
+        @if (roteiro().length === 0) {
+          <p class="vazio">Nenhuma cidade ou deslocamento no roteiro ainda.</p>
         } @else {
           <ol class="roteiro">
-            @for (c of cidades(); track c.id) {
-              <li class="parada">
-                <span class="ordem">{{ c.ordem }}</span>
-                <div class="info">
-                  <strong>{{ c.cidade }}</strong>
-                  <span class="pais">{{ c.pais }}</span>
-                  @if (c.observacoes) {
-                    <span class="obs-cidade">{{ c.observacoes }}</span>
+            @for (p of roteiro(); track p.tipo + p.id; let idx = $index, primeiro = $first, ultimo = $last) {
+              @if (p.tipo === 'cidade') {
+                @let c = p.cidade;
+                <li class="parada">
+                  <div class="linha-parada">
+                    <div class="mover so-desktop">
+                      <button mat-icon-button type="button" title="Subir" [disabled]="primeiro || reordenando()" (click)="moverNoRoteiro(idx, -1)"><mat-icon>keyboard_arrow_up</mat-icon></button>
+                      <button mat-icon-button type="button" title="Descer" [disabled]="ultimo || reordenando()" (click)="moverNoRoteiro(idx, 1)"><mat-icon>keyboard_arrow_down</mat-icon></button>
+                    </div>
+                    <span class="ordem">{{ idx + 1 }}</span>
+                    <div class="info">
+                      <strong>{{ c.cidade }}</strong>
+                      <span class="pais">{{ c.pais }}</span>
+                      @if (c.endereco) {
+                        <a class="endereco-cidade link-maps" [href]="c.endereco | mapsLink: c.cidade : c.pais" target="_blank" rel="noopener" title="Abrir no Google Maps">
+                          <mat-icon>home_pin</mat-icon>{{ c.endereco }}
+                        </a>
+                      }
+                      @if (c.observacoes) {
+                        <span class="obs-cidade">{{ c.observacoes }}</span>
+                      }
+                    </div>
+                    <div class="datas">
+                      {{ c.dataInicio | date: 'dd/MM/yyyy' : 'UTC' }} a {{ c.dataFim | date: 'dd/MM/yyyy' : 'UTC' }}
+                      <app-status-chip [label]="noites(c) + (noites(c) === 1 ? ' noite' : ' noites')" tone="neutral" />
+                    </div>
+                    <div class="col-acoes">
+                      <span class="so-desktop">
+                        <button mat-icon-button type="button" title="O que fazer" (click)="novaAtividade(c)"><mat-icon>playlist_add</mat-icon></button>
+                        <button mat-icon-button type="button" title="Editar" (click)="editarCidade(c)"><mat-icon>edit</mat-icon></button>
+                        <button mat-icon-button type="button" color="warn" title="Excluir" (click)="excluirCidade(c)"><mat-icon>delete</mat-icon></button>
+                      </span>
+                      <button mat-icon-button type="button" class="so-celular" aria-label="Ações" [matMenuTriggerFor]="menuCidade">
+                        <mat-icon>more_vert</mat-icon>
+                      </button>
+                      <mat-menu #menuCidade="matMenu" xPosition="before">
+                        <button mat-menu-item (click)="novaAtividade(c)"><mat-icon>playlist_add</mat-icon> O que fazer</button>
+                        <button mat-menu-item (click)="editarCidade(c)"><mat-icon>edit</mat-icon> Editar</button>
+                        <button mat-menu-item (click)="excluirCidade(c)"><mat-icon color="warn">delete</mat-icon> Excluir</button>
+                      </mat-menu>
+                    </div>
+                  </div>
+
+                  <!-- O que fazer na cidade -->
+                  @if (c.atividades?.length || atividadeEditando()?.cidadeId === c.id) {
+                    <div class="atividades">
+                      @if (c.atividades?.length) {
+                        <ol class="lista-atividades">
+                          @for (a of c.atividades; track a.id; let ai = $index, aPrimeira = $first, aUltima = $last) {
+                            <li>
+                              <div class="mover mover--mini so-desktop">
+                                <button mat-icon-button type="button" title="Subir" [disabled]="aPrimeira || reordenando()" (click)="moverAtividade(c, ai, -1)"><mat-icon>keyboard_arrow_up</mat-icon></button>
+                                <button mat-icon-button type="button" title="Descer" [disabled]="aUltima || reordenando()" (click)="moverAtividade(c, ai, 1)"><mat-icon>keyboard_arrow_down</mat-icon></button>
+                              </div>
+                              <span class="quando">
+                                @if (a.data) { {{ a.data | date: 'dd/MM' : 'UTC' }} }
+                                @if (a.horario) { {{ a.horario.substring(0, 5) }} }
+                                @if (!a.data && !a.horario) { — }
+                              </span>
+                              <div class="atividade-info">
+                                <strong>{{ a.nome }}</strong>
+                                @if (a.endereco) {
+                                  <a class="link-maps" [href]="a.endereco | mapsLink: c.cidade : c.pais" target="_blank" rel="noopener" title="Abrir no Google Maps">
+                                    <mat-icon>place</mat-icon>{{ a.endereco }}
+                                  </a>
+                                }
+                              </div>
+                              <span class="acoes-atividade">
+                                <button mat-icon-button type="button" title="Editar" (click)="editarAtividade(c, a)"><mat-icon>edit</mat-icon></button>
+                                <button mat-icon-button type="button" color="warn" title="Excluir" (click)="excluirAtividade(c, a)"><mat-icon>delete</mat-icon></button>
+                              </span>
+                            </li>
+                          }
+                        </ol>
+                      }
+
+                      @if (atividadeEditando()?.cidadeId === c.id) {
+                        <form class="form-atividade" [formGroup]="formAtividade" (ngSubmit)="salvarAtividade()">
+                          @if (erroAtividade(); as msg) {
+                            <div class="cv-form__erro">{{ msg }}</div>
+                          }
+                          <div class="cv-form__grade">
+                            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-2">
+                              <mat-label>O que fazer</mat-label>
+                              <input matInput formControlName="nome" maxlength="200" placeholder="Museu, passeio, restaurante..." />
+                            </mat-form-field>
+                            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                              <mat-label>Dia</mat-label>
+                              <mat-select formControlName="data">
+                                <mat-option value="">Sem dia definido</mat-option>
+                                @for (d of diasDaCidade(c); track d.valor) {
+                                  <mat-option [value]="d.valor">{{ d.texto }}</mat-option>
+                                }
+                              </mat-select>
+                            </mat-form-field>
+                            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                              <mat-label>Horário</mat-label>
+                              <input matInput type="time" formControlName="horario" />
+                            </mat-form-field>
+                            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo-4">
+                              <mat-label>Endereço</mat-label>
+                              <mat-icon matPrefix>place</mat-icon>
+                              <input matInput formControlName="endereco" maxlength="400" />
+                              @if (formAtividade.value.endereco | mapsLink: c.cidade : c.pais; as url) {
+                                <a mat-icon-button matSuffix [href]="url" target="_blank" rel="noopener" title="Ver no Google Maps" (click)="$event.stopPropagation()"><mat-icon>map</mat-icon></a>
+                              }
+                            </mat-form-field>
+                          </div>
+                          <div class="cv-form__botoes">
+                            <button mat-stroked-button type="button" (click)="fecharAtividade()">Cancelar</button>
+                            <button mat-flat-button color="primary" type="submit"><mat-icon>check</mat-icon> Salvar</button>
+                          </div>
+                        </form>
+                      }
+                    </div>
                   }
-                </div>
-                <div class="datas">
-                  {{ c.dataInicio | date: 'dd/MM/yyyy' : 'UTC' }} a {{ c.dataFim | date: 'dd/MM/yyyy' : 'UTC' }}
-                  <app-status-chip [label]="noites(c) + (noites(c) === 1 ? ' noite' : ' noites')" tone="neutral" />
-                </div>
-                <div class="col-acoes">
-                  <span class="so-desktop">
-                    <button mat-icon-button type="button" title="Editar" (click)="editarCidade(c)"><mat-icon>edit</mat-icon></button>
-                    <button mat-icon-button type="button" color="warn" title="Excluir" (click)="excluirCidade(c)"><mat-icon>delete</mat-icon></button>
-                  </span>
-                  <button mat-icon-button type="button" class="so-celular" aria-label="Ações" [matMenuTriggerFor]="menuCidade">
-                    <mat-icon>more_vert</mat-icon>
-                  </button>
-                  <mat-menu #menuCidade="matMenu" xPosition="before">
-                    <button mat-menu-item (click)="editarCidade(c)"><mat-icon>edit</mat-icon> Editar</button>
-                    <button mat-menu-item (click)="excluirCidade(c)"><mat-icon color="warn">delete</mat-icon> Excluir</button>
-                  </mat-menu>
-                </div>
-              </li>
+                </li>
+              } @else {
+                @let d = p.deslocamento;
+                <li class="parada parada--deslocamento">
+                  <div class="linha-parada">
+                    <div class="mover so-desktop">
+                      <button mat-icon-button type="button" title="Subir" [disabled]="primeiro || reordenando()" (click)="moverNoRoteiro(idx, -1)"><mat-icon>keyboard_arrow_up</mat-icon></button>
+                      <button mat-icon-button type="button" title="Descer" [disabled]="ultimo || reordenando()" (click)="moverNoRoteiro(idx, 1)"><mat-icon>keyboard_arrow_down</mat-icon></button>
+                    </div>
+                    <span class="ordem ordem--deslocamento" [title]="d.tipoTransporteNome"><mat-icon>{{ iconeTransporte(d.tipoTransporteNome) }}</mat-icon></span>
+                    <div class="info">
+                      <strong>{{ d.tipoTransporteNome }}</strong>
+                      <span class="trecho">
+                        <a class="link-maps" [href]="d.localSaida | mapsLink" target="_blank" rel="noopener" title="Abrir no Google Maps">{{ d.localSaida }}</a>
+                        <mat-icon>arrow_forward</mat-icon>
+                        <a class="link-maps" [href]="d.localChegada | mapsLink" target="_blank" rel="noopener" title="Abrir no Google Maps">{{ d.localChegada }}</a>
+                      </span>
+                      @if (d.observacoes) {
+                        <span class="obs-cidade">{{ d.observacoes }}</span>
+                      }
+                    </div>
+                    <div class="datas datas--deslocamento">
+                      @if (d.dataHoraSaida) {
+                        <span>{{ d.dataHoraSaida | date: 'dd/MM HH:mm' }}@if (d.dataHoraChegada) { → {{ d.dataHoraChegada | date: 'dd/MM HH:mm' }}}</span>
+                      }
+                      @if (textoDuracao(d.duracaoMinutos); as tempo) {
+                        <app-status-chip [label]="tempo" tone="neutral" />
+                      }
+                    </div>
+                    <div class="col-acoes">
+                      <span class="so-desktop">
+                        <button mat-icon-button type="button" title="Editar" (click)="editarDeslocamento(d)"><mat-icon>edit</mat-icon></button>
+                        <button mat-icon-button type="button" color="warn" title="Excluir" (click)="excluirDeslocamento(d)"><mat-icon>delete</mat-icon></button>
+                      </span>
+                      <button mat-icon-button type="button" class="so-celular" aria-label="Ações" [matMenuTriggerFor]="menuDesloc">
+                        <mat-icon>more_vert</mat-icon>
+                      </button>
+                      <mat-menu #menuDesloc="matMenu" xPosition="before">
+                        <button mat-menu-item (click)="editarDeslocamento(d)"><mat-icon>edit</mat-icon> Editar</button>
+                        <button mat-menu-item (click)="excluirDeslocamento(d)"><mat-icon color="warn">delete</mat-icon> Excluir</button>
+                      </mat-menu>
+                    </div>
+                  </div>
+                </li>
+              }
             }
           </ol>
         }
@@ -437,11 +914,49 @@
             <span>Comprado: <strong>{{ percentualComprado() }}%</strong> do custo total</span>
             <app-progress-bar [value]="percentualComprado()" tone="success" />
           </div>
-          <p class="legenda">
+          <!-- Celular: um cartão por categoria, só leitura. Definir o planejado fica no computador. -->
+          <ul class="cv-lista-celular so-celular">
+            @for (c of r.categorias; track c.id) {
+              @let usoC = percentualUsado(c.planejado, c.valores.total.brl);
+              <li class="cv-cartao-celular categoria-celular">
+                <div class="categoria-celular__topo">
+                  <span [class]="'chip-categoria cat-' + corCategoria(c.id)">{{ c.nome }}</span>
+                  <strong>{{ dinheiro(c.valores.total.brl) }}</strong>
+                </div>
+                <span class="categoria-celular__sub">
+                  Comprado {{ dinheiro(c.valores.realizado.brl) }} · A comprar {{ dinheiro(c.valores.pendente.brl) }}
+                </span>
+                @if (usoC !== null) {
+                  <app-progress-bar [value]="usoC" [tone]="usoC > 100 ? 'danger' : 'success'" />
+                  <span class="categoria-celular__sub" [class.estourou]="usoC > 100">
+                    {{ usoC }}% de {{ dinheiro(c.planejado) }} planejado
+                  </span>
+                }
+              </li>
+            }
+            @let usoTotalC = percentualUsado(r.planejadoTotal, r.totais.total.brl);
+            <li class="cv-cartao-celular categoria-celular categoria-celular--total">
+              <div class="categoria-celular__topo">
+                <span>Total</span>
+                <strong>{{ dinheiro(r.totais.total.brl) }}</strong>
+              </div>
+              <span class="categoria-celular__sub">
+                Comprado {{ dinheiro(r.totais.realizado.brl) }} · A comprar {{ dinheiro(r.totais.pendente.brl) }}
+              </span>
+              @if (usoTotalC !== null) {
+                <span class="categoria-celular__sub" [class.estourou]="usoTotalC > 100">
+                  {{ usoTotalC }}% de {{ dinheiro(r.planejadoTotal) }} planejado
+                </span>
+              }
+            </li>
+          </ul>
+          <app-so-no-computador message="Definir o valor planejado de cada categoria e ver os totais em outras moedas fica no computador." />
+
+          <p class="legenda so-desktop">
             Digite em <strong>Planejado</strong> quanto pretende gastar em cada categoria (em reais) e tecle Enter ou saia do campo
             para salvar. <strong>Diferença</strong> = planejado − total; fica em vermelho quando o total passa do planejado.
           </p>
-          <div class="tabela-rolagem">
+          <div class="tabela-rolagem so-desktop">
             <table class="tabela resumo">
               <thead>
                 <tr>

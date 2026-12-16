@@ -11,7 +11,7 @@
   <app-alert tone="danger" [message]="mensagem" />
 }
 
-<section class="kpis">
+<section class="cv-kpis">
   <app-kpi-card label="Total de projetos" [value]="total()" icon="folder" iconTone="info" sub="Cadastrados" />
   <app-kpi-card label="Em andamento" [value]="emAndamento()" icon="play_circle" iconTone="success" sub="Ritmo ativo" />
   <app-kpi-card label="Em avaliação" [value]="emAvaliacao()" icon="hourglass_top" iconTone="warning" sub="Aguardando análise" />
@@ -57,12 +57,15 @@
         </dl>
 
         <div class="rodape">
+          <button mat-icon-button type="button" title="YouTube do projeto" (click)="$event.stopPropagation(); abrirYoutube(projeto.id)">
+            <mat-icon>smart_display</mat-icon>
+          </button>
           @if (podeEditar(projeto)) {
-            <button mat-icon-button type="button" title="Editar" (click)="$event.stopPropagation(); editarProjeto(projeto.id)">
+            <button mat-icon-button type="button" class="so-desktop" title="Editar" (click)="$event.stopPropagation(); editarProjeto(projeto.id)">
               <mat-icon>edit</mat-icon>
             </button>
           } @else {
-            <button mat-icon-button type="button" title="Ver detalhes" (click)="$event.stopPropagation(); editarProjeto(projeto.id)">
+            <button mat-icon-button type="button" class="so-desktop" title="Ver detalhes" (click)="$event.stopPropagation(); editarProjeto(projeto.id)">
               <mat-icon>visibility</mat-icon>
             </button>
           }

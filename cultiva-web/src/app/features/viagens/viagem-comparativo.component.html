@@ -1,4 +1,4 @@
-<app-page-header title="Comparativo de viagens" subtitle="Compare o custo de duas ou mais viagens, no total e por categoria.">
+<app-page-header title="Comparativo de viagens" subtitle="Compare o custo de duas ou mais viagens, no total e por categoria (sem a categoria Compras).">
   <button mat-stroked-button type="button" (click)="voltar()">
     <mat-icon>arrow_back</mat-icon> Viagens
   </button>
@@ -52,11 +52,27 @@
               <app-status-chip label="Mais barata" tone="success" />
             }
           </div>
-          <strong class="valor">{{ dinheiro(p.total, c.moeda) }}</strong>
-          <div class="barra"><div class="preenchimento" [style.width.%]="largura(p.total)"></div></div>
+          @let total = totaisSemCompras()[p.projetoId];
+          @let ext = extremos()[p.projetoId];
+          <strong class="valor">{{ dinheiro(total, c.moeda) }}</strong>
+          <div class="barra"><div class="preenchimento" [style.width.%]="largura(total)"></div></div>
           <dl>
-            <div><dt>Já comprado</dt><dd>{{ dinheiro(p.realizado, c.moeda) }}</dd></div>
-            <div><dt>A comprar</dt><dd>{{ dinheiro(p.pendente, c.moeda) }}</dd></div>
+            <div>
+              <dt>Maior gasto</dt>
+              @if (ext.maior; as m) {
+                <dd>{{ m.nome }}<span class="valor-cat">{{ dinheiro(m.valor, c.moeda) }}</span></dd>
+              } @else {
+                <dd>—</dd>
+              }
+            </div>
+            <div>
+              <dt>Menor gasto</dt>
+              @if (ext.menor; as m) {
+                <dd>{{ m.nome }}<span class="valor-cat">{{ dinheiro(m.valor, c.moeda) }}</span></dd>
+              } @else {
+                <dd>—</dd>
+              }
+            </div>
           </dl>
           @if (p.itensSemCotacao > 0) {
             <span class="aviso">
@@ -69,8 +85,12 @@
     </section>
 
     <section class="cv-card tabela-card">
-      <h3>Por categoria ({{ c.moeda }})</h3>
-      @if (c.categorias.length === 0) {
+      @let porDia = modoTabela() === 'dia';
+      <div class="cabeca-tabela">
+        <h3>Por categoria ({{ c.moeda }}{{ porDia ? ' por dia' : '' }})</h3>
+        <app-segmented [opcoes]="opcoesModo" [selecionado]="modoTabela()" (mudou)="aoMudarModo($event)" />
+      </div>
+      @if (categoriasComparadas().length === 0) {
         <p class="vazio">As viagens selecionadas ainda não têm itens.</p>
       } @else {
         <div class="tabela-rolagem">
@@ -79,18 +99,23 @@
               <tr>
                 <th>Categoria</th>
                 @for (p of c.projetos; track p.projetoId) {
-                  <th class="num">{{ p.nome }}</th>
+                  @let d = dias()[p.projetoId];
+                  <th class="num">
+                    {{ p.nome }}
+                    <span class="dias">{{ d ? d + (d === 1 ? ' dia' : ' dias') : 'sem datas' }}</span>
+                  </th>
                 }
               </tr>
             </thead>
             <tbody>
-              @for (cat of c.categorias; track cat.id) {
-                @let menor = menorDaLinha(cat.totais);
+              @for (cat of categoriasComparadas(); track cat.id) {
+                @let linha = linhaTabela(cat.totais);
+                @let menor = menorDaLinha(linha);
                 <tr>
                   <td>{{ cat.nome }}</td>
                   @for (p of c.projetos; track p.projetoId) {
-                    <td class="num" [class.menor]="menor !== null && cat.totais[p.projetoId] === menor">
-                      {{ valorCategoria(cat.totais[p.projetoId], c.moeda) }}
+                    <td class="num" [class.menor]="menor !== null && linha[p.projetoId] === menor">
+                      {{ valorCategoria(linha[p.projetoId], c.moeda) }}
                     </td>
                   }
                 </tr>
@@ -100,13 +125,17 @@
               <tr>
                 <td>Total</td>
                 @for (p of c.projetos; track p.projetoId) {
-                  <td class="num">{{ dinheiro(p.total, c.moeda) }}</td>
+                  @let tot = valorTabela(totaisSemCompras()[p.projetoId], p.projetoId);
+                  <td class="num">{{ tot === null ? '—' : dinheiro(tot, c.moeda) }}</td>
                 }
               </tr>
             </tfoot>
           </table>
         </div>
-        <p class="legenda">Em verde, a opção mais barata de cada categoria. “—” = viagem sem itens na categoria.</p>
+        <p class="legenda">
+          Sem a categoria Compras. Em verde, a opção mais barata de cada categoria. “—” = viagem sem itens na categoria{{ porDia ? ' ou sem datas' : '' }}.
+          @if (porDia) { Por dia = valor ÷ dias da viagem, contando o dia de ida e o de volta. }
+        </p>
       }
     </section>
   }

@@ -102,6 +102,72 @@ if (-not $PularBuild) {
             [void]$variaveis.AppendChild($variavel)
         }
         $variavel.SetAttribute('value', $Ambiente)
+
+        # Chave da OpenAI (Importar com IA / Como chegar) como variável OpenAI__ApiKey.
+        # Fica criptografada para o seu usuário do Windows (DPAPI) em deploy\.openai-chave.xml,
+        # fora do git; só vai em texto puro para o web.config publicado.
+        $arqChaveIa = Join-Path $PSScriptRoot '.openai-chave.xml'
+        $chaveIa = $null
+        if (Test-Path $arqChaveIa) {
+            $chaveIa = Import-Clixml $arqChaveIa
+        }
+        else {
+            $chaveIa = Read-Host 'Chave da OpenAI para a IA das viagens (Enter para publicar sem IA)' -AsSecureString
+            if ($chaveIa.Length -gt 0) {
+                $resposta = Read-Host 'Guardar a chave criptografada neste computador para os próximos envios? (s/n)'
+                if ($resposta -eq 's') { $chaveIa | Export-Clixml $arqChaveIa }
+            }
+        }
+
+        if ($chaveIa -and $chaveIa.Length -gt 0) {
+            $variavelIa = $variaveis.SelectSingleNode("environmentVariable[@name='OpenAI__ApiKey']")
+            if (-not $variavelIa) {
+                $variavelIa = $xml.CreateElement('environmentVariable')
+                $variavelIa.SetAttribute('name', 'OpenAI__ApiKey')
+                [void]$variaveis.AppendChild($variavelIa)
+            }
+            $variavelIa.SetAttribute('value', [System.Net.NetworkCredential]::new('', $chaveIa).Password)
+        }
+        else {
+            Write-Host 'Sem chave da OpenAI: "Importar com IA" e "Como chegar" ficarão desativados no site.' -ForegroundColor Yellow
+        }
+
+        # Segredo do cliente OAuth do Google (módulo YouTube) como variável YouTube__ClientSecret.
+        # Ordem: deploy\.youtube-segredo.xml (DPAPI) -> user-secrets do projeto -> pergunta.
+        $arqSegredoYt = Join-Path $PSScriptRoot '.youtube-segredo.xml'
+        $segredoYt = $null
+        if (Test-Path $arqSegredoYt) {
+            $segredoYt = [System.Net.NetworkCredential]::new('', (Import-Clixml $arqSegredoYt)).Password
+        }
+        else {
+            $linhaSegredo = & dotnet user-secrets list --project $projApi 2>$null |
+                Where-Object { $_ -like 'YouTube:ClientSecret = *' } | Select-Object -First 1
+            if ($linhaSegredo) {
+                $segredoYt = $linhaSegredo.Substring('YouTube:ClientSecret = '.Length).Trim()
+            }
+            else {
+                $lido = Read-Host 'Client secret do OAuth do Google para o YouTube (Enter para publicar sem YouTube)' -AsSecureString
+                if ($lido.Length -gt 0) {
+                    $segredoYt = [System.Net.NetworkCredential]::new('', $lido).Password
+                    $resposta = Read-Host 'Guardar o segredo criptografado neste computador para os próximos envios? (s/n)'
+                    if ($resposta -eq 's') { $lido | Export-Clixml $arqSegredoYt }
+                }
+            }
+        }
+
+        if ($segredoYt) {
+            $variavelYt = $variaveis.SelectSingleNode("environmentVariable[@name='YouTube__ClientSecret']")
+            if (-not $variavelYt) {
+                $variavelYt = $xml.CreateElement('environmentVariable')
+                $variavelYt.SetAttribute('name', 'YouTube__ClientSecret')
+                [void]$variaveis.AppendChild($variavelYt)
+            }
+            $variavelYt.SetAttribute('value', $segredoYt)
+        }
+        else {
+            Write-Host 'Sem client secret do YouTube: a conexão de canais ficará desativada no site.' -ForegroundColor Yellow
+        }
+
         $xml.Save($webConfig)
     }
 

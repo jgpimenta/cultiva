@@ -63,6 +63,10 @@ interface ItemMenu {
             <mat-icon>menu</mat-icon>
           </button>
 
+          <a class="marca-topo" routerLink="/projetos" aria-label="Cultiva">
+            <img src="brand/cultiva_logo_verde.png" alt="Cultiva" />
+          </a>
+
           <label class="busca">
             <mat-icon>search</mat-icon>
             <input type="search" placeholder="Buscar..." />
@@ -93,7 +97,7 @@ interface ItemMenu {
             }
           </div>
 
-          <button type="button" class="icone" title="Notificações">
+          <button type="button" class="icone notificacoes" title="Notificações">
             <mat-icon>notifications</mat-icon>
           </button>
           <span class="avatar" [title]="usuario?.nome + ' · ' + usuario?.email">{{ iniciais }}</span>
@@ -397,13 +401,39 @@ interface ItemMenu {
       }
     }
 
+    /* Logo no topo: só no celular, quando a busca some */
+    .marca-topo {
+      display: none;
+    }
+    .marca-topo img {
+      display: block;
+      height: 26px;
+      width: auto;
+    }
+
     @media (max-width: 600px) {
       .topo {
         gap: var(--cv-space-2);
+        height: 56px;
         padding: 0 var(--cv-space-3);
+      }
+      /* A busca e as notificações ainda não funcionam: no celular dão lugar à logo */
+      .busca,
+      .notificacoes {
+        display: none;
+      }
+      .marca-topo {
+        display: inline-flex;
+        margin-right: auto;
+      }
+      .espaco {
+        display: none;
       }
       .area {
         padding: var(--cv-space-3);
+      }
+      .conversor-painel {
+        top: 64px;
       }
     }
   `],
@@ -425,9 +455,12 @@ export class ShellComponent {
   readonly menu: ItemMenu[] = [
     { nome: 'Projetos', icone: 'folder', rota: '/projetos', disponivel: true },
     { nome: 'Redes Sociais', icone: 'share', rota: '/redes-sociais', disponivel: true },
+    { nome: 'YouTube', icone: 'smart_display', rota: '/youtube', disponivel: true },
+    { nome: 'Studio', icone: 'movie_creation', rota: '/studio', disponivel: true },
     { nome: 'Gestão de Viagens', icone: 'flight', rota: '/viagens', disponivel: true },
     { nome: 'Comparativo', icone: 'compare_arrows', rota: '/viagens/comparativo', disponivel: true },
     { nome: 'Cotação rápida', icone: 'currency_exchange', rota: '/conversor', disponivel: true },
+    { nome: 'Empresas', icone: 'business', rota: '/empresas', disponivel: true, somenteAdministrador: true },
     { nome: 'Usuários', icone: 'manage_accounts', rota: '/usuarios', disponivel: true, somenteAdministrador: true },
   ];
 
@@ -467,7 +500,7 @@ export class ShellComponent {
 
   readonly usuario = this.auth.usuarioLogado();
 
-  /** Itens do menu que este usuário enxerga (Usuários só para o superadministrador). */
+  /** Itens do menu que este usuário enxerga (Empresas e Usuários só para o superadministrador). */
   readonly menuVisivel = this.menu.filter((item) => !item.somenteAdministrador || this.usuario?.administrador);
 
   /** Iniciais do nome para o avatar do topo (ex.: "Jaime Pimenta" → "JP"). */

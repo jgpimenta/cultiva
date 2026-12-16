@@ -312,21 +312,13 @@ public class ViagemService
     {
         await ObterProjetoDoUsuarioAsync(usuarioId, projetoId);
 
-        return await _context.ViagensCidade.AsNoTracking()
+        var cidades = await _context.ViagensCidade.AsNoTracking()
+            .Include(c => c.Atividades)
             .Where(c => c.ViagemProjetoId == projetoId)
             .OrderBy(c => c.Ordem)
             .ThenBy(c => c.DataInicio)
-            .Select(c => new ViagemCidadeResponseDTO
-            {
-                Id = c.Id,
-                Pais = c.Pais,
-                Cidade = c.Cidade,
-                DataInicio = c.DataInicio,
-                DataFim = c.DataFim,
-                Ordem = c.Ordem,
-                Observacoes = c.Observacoes
-            })
             .ToListAsync();
+        return cidades.Select(MapearCidade).ToList();
     }
 
     public async Task<ViagemCidadeResponseDTO> CriarCidadeAsync(Guid usuarioId, Guid projetoId, ViagemCidadeRequestDTO dto)
@@ -343,6 +335,7 @@ public class ViagemService
             DataFim = dto.DataFim,
             Ordem = dto.Ordem,
             Observacoes = string.IsNullOrWhiteSpace(dto.Observacoes) ? null : dto.Observacoes.Trim(),
+            Endereco = string.IsNullOrWhiteSpace(dto.Endereco) ? null : dto.Endereco.Trim(),
             Ativo = true,
             DtCriacao = DateTime.UtcNow
         };
@@ -363,6 +356,7 @@ public class ViagemService
         cidade.DataFim = dto.DataFim;
         cidade.Ordem = dto.Ordem;
         cidade.Observacoes = string.IsNullOrWhiteSpace(dto.Observacoes) ? null : dto.Observacoes.Trim();
+        cidade.Endereco = string.IsNullOrWhiteSpace(dto.Endereco) ? null : dto.Endereco.Trim();
         cidade.DtAtualizacao = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();
@@ -399,7 +393,261 @@ public class ViagemService
         DataInicio = c.DataInicio,
         DataFim = c.DataFim,
         Ordem = c.Ordem,
-        Observacoes = c.Observacoes
+        Observacoes = c.Observacoes,
+        Endereco = c.Endereco,
+        Atividades = c.Atividades
+            .Where(a => a.Ativo)
+            .OrderBy(a => a.Ordem)
+            .Select(MapearAtividade)
+            .ToList()
+    };
+
+    // =========================================================================
+    // O QUE FAZER NA CIDADE
+    // =========================================================================
+
+    public async Task<ViagemCidadeAtividadeResponseDTO> CriarAtividadeAsync(
+        Guid usuarioId, Guid cidadeId, ViagemCidadeAtividadeRequestDTO dto)
+    {
+        var cidade = await ObterCidadeDoUsuarioAsync(usuarioId, cidadeId);
+        ValidarDiaNaCidade(cidade, dto.Data);
+
+        var ultima = await _context.ViagensCidadeAtividade
+            .Where(a => a.ViagemCidadeId == cidadeId)
+            .MaxAsync(a => (int?)a.Ordem) ?? 0;
+
+        var atividade = new ViagemCidadeAtividade
+        {
+            ViagemCidadeId = cidadeId,
+            Ordem = ultima + 1,
+            Ativo = true,
+            DtCriacao = DateTime.UtcNow
+        };
+        PreencherAtividade(atividade, dto);
+
+        _context.ViagensCidadeAtividade.Add(atividade);
+        await _context.SaveChangesAsync();
+        return MapearAtividade(atividade);
+    }
+
+    public async Task<ViagemCidadeAtividadeResponseDTO> AtualizarAtividadeAsync(
+        Guid usuarioId, Guid atividadeId, ViagemCidadeAtividadeRequestDTO dto)
+    {
+        var atividade = await ObterAtividadeDoUsuarioAsync(usuarioId, atividadeId);
+        ValidarDiaNaCidade(atividade.Cidade, dto.Data);
+
+        PreencherAtividade(atividade, dto);
+        atividade.DtAtualizacao = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+        return MapearAtividade(atividade);
+    }
+
+    public async Task ExcluirAtividadeAsync(Guid usuarioId, Guid atividadeId)
+    {
+        var atividade = await ObterAtividadeDoUsuarioAsync(usuarioId, atividadeId);
+        atividade.Ativo = false;
+        atividade.DtAtualizacao = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+    }
+
+    /// <summary>Recebe os IDs das atividades da cidade na nova ordem.</summary>
+    public async Task<List<ViagemCidadeAtividadeResponseDTO>> OrdenarAtividadesAsync(
+        Guid usuarioId, Guid cidadeId, List<Guid> ids)
+    {
+        await ObterCidadeDoUsuarioAsync(usuarioId, cidadeId);
+
+        var atividades = await _context.ViagensCidadeAtividade
+            .Where(a => a.ViagemCidadeId == cidadeId)
+            .ToListAsync();
+        if (ids.Count != atividades.Count || ids.Distinct().Count() != ids.Count ||
+            atividades.Any(a => !ids.Contains(a.Id)))
+            throw new ArgumentException("A lista enviada não corresponde às atividades da cidade. Recarregue a página.");
+
+        for (var i = 0; i < ids.Count; i++)
+        {
+            var atividade = atividades.First(a => a.Id == ids[i]);
+            if (atividade.Ordem == i + 1) continue;
+            atividade.Ordem = i + 1;
+            atividade.DtAtualizacao = DateTime.UtcNow;
+        }
+        await _context.SaveChangesAsync();
+        return atividades.OrderBy(a => a.Ordem).Select(MapearAtividade).ToList();
+    }
+
+    private async Task<ViagemCidadeAtividade> ObterAtividadeDoUsuarioAsync(Guid usuarioId, Guid atividadeId) =>
+        await _context.ViagensCidadeAtividade
+            .Include(a => a.Cidade).ThenInclude(c => c.Projeto)
+            .FirstOrDefaultAsync(a => a.Id == atividadeId && a.Cidade.Projeto.UsuarioId == usuarioId)
+        ?? throw new ArgumentException($"Atividade com ID {atividadeId} não encontrada.");
+
+    private static void ValidarDiaNaCidade(ViagemCidade cidade, DateOnly? dia)
+    {
+        if (dia is { } d && (d < cidade.DataInicio || d > cidade.DataFim))
+            throw new ArgumentException(
+                $"O dia precisa estar entre {cidade.DataInicio:dd/MM/yyyy} e {cidade.DataFim:dd/MM/yyyy} ({cidade.Cidade}).");
+    }
+
+    private static void PreencherAtividade(ViagemCidadeAtividade a, ViagemCidadeAtividadeRequestDTO dto)
+    {
+        a.Nome = dto.Nome.Trim();
+        a.Data = dto.Data;
+        a.Horario = dto.Horario is { } h ? new TimeOnly(h.Hour, h.Minute) : null;
+        a.Endereco = string.IsNullOrWhiteSpace(dto.Endereco) ? null : dto.Endereco.Trim();
+    }
+
+    private static ViagemCidadeAtividadeResponseDTO MapearAtividade(ViagemCidadeAtividade a) => new()
+    {
+        Id = a.Id,
+        ViagemCidadeId = a.ViagemCidadeId,
+        Nome = a.Nome,
+        Data = a.Data,
+        Horario = a.Horario,
+        Endereco = a.Endereco,
+        Ordem = a.Ordem
+    };
+
+    // =========================================================================
+    // DESLOCAMENTOS DO ROTEIRO (mesma sequência das cidades)
+    // =========================================================================
+
+    public async Task<List<ViagemDeslocamentoResponseDTO>> ListarDeslocamentosAsync(Guid usuarioId, Guid projetoId)
+    {
+        await ObterProjetoDoUsuarioAsync(usuarioId, projetoId);
+
+        var lista = await _context.ViagensDeslocamento.AsNoTracking()
+            .Include(d => d.Tipo)
+            .Where(d => d.ViagemProjetoId == projetoId)
+            .OrderBy(d => d.Ordem)
+            .ThenBy(d => d.DataHoraSaida)
+            .ToListAsync();
+        return lista.Select(MapearDeslocamento).ToList();
+    }
+
+    public async Task<ViagemDeslocamentoResponseDTO> CriarDeslocamentoAsync(
+        Guid usuarioId, Guid projetoId, ViagemDeslocamentoRequestDTO dto)
+    {
+        await ObterProjetoDoUsuarioAsync(usuarioId, projetoId);
+        var tipo = await ObterTipoTransporteAsync(dto.TipoTransporteId);
+
+        var deslocamento = new ViagemDeslocamento
+        {
+            ViagemProjetoId = projetoId,
+            Ordem = await ProximaOrdemDoRoteiroAsync(projetoId),
+            Ativo = true,
+            DtCriacao = DateTime.UtcNow
+        };
+        PreencherDeslocamento(deslocamento, dto);
+        deslocamento.Tipo = tipo;
+
+        _context.ViagensDeslocamento.Add(deslocamento);
+        await _context.SaveChangesAsync();
+        return MapearDeslocamento(deslocamento);
+    }
+
+    public async Task<ViagemDeslocamentoResponseDTO> AtualizarDeslocamentoAsync(
+        Guid usuarioId, Guid deslocamentoId, ViagemDeslocamentoRequestDTO dto)
+    {
+        var deslocamento = await ObterDeslocamentoDoUsuarioAsync(usuarioId, deslocamentoId);
+        var tipo = await ObterTipoTransporteAsync(dto.TipoTransporteId);
+
+        PreencherDeslocamento(deslocamento, dto);
+        deslocamento.Tipo = tipo;
+        deslocamento.DtAtualizacao = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+        return MapearDeslocamento(deslocamento);
+    }
+
+    public async Task ExcluirDeslocamentoAsync(Guid usuarioId, Guid deslocamentoId)
+    {
+        var deslocamento = await ObterDeslocamentoDoUsuarioAsync(usuarioId, deslocamentoId);
+        deslocamento.Ativo = false;
+        deslocamento.DtAtualizacao = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+    }
+
+    /// <summary>Nova ordem do roteiro inteiro (cidades e deslocamentos juntos).</summary>
+    public async Task OrdenarRoteiroAsync(Guid usuarioId, Guid projetoId, List<RoteiroPosicaoDTO> posicoes)
+    {
+        await ObterProjetoDoUsuarioAsync(usuarioId, projetoId);
+
+        var cidades = await _context.ViagensCidade.Where(c => c.ViagemProjetoId == projetoId).ToListAsync();
+        var deslocamentos = await _context.ViagensDeslocamento.Where(d => d.ViagemProjetoId == projetoId).ToListAsync();
+
+        var chaves = posicoes.Select(p => (Tipo: p.Tipo.Trim().ToLowerInvariant(), p.Id)).ToList();
+        var esperadas = cidades.Select(c => (Tipo: "cidade", c.Id))
+            .Concat(deslocamentos.Select(d => (Tipo: "deslocamento", d.Id)))
+            .ToHashSet();
+        if (chaves.Count != esperadas.Count || chaves.Distinct().Count() != chaves.Count ||
+            chaves.Any(k => !esperadas.Contains(k)))
+            throw new ArgumentException("A lista enviada não corresponde ao roteiro. Recarregue a página.");
+
+        var agora = DateTime.UtcNow;
+        for (var i = 0; i < chaves.Count; i++)
+        {
+            var ordem = i + 1;
+            if (chaves[i].Tipo == "cidade")
+            {
+                var c = cidades.First(x => x.Id == chaves[i].Id);
+                if (c.Ordem != ordem) { c.Ordem = ordem; c.DtAtualizacao = agora; }
+            }
+            else
+            {
+                var d = deslocamentos.First(x => x.Id == chaves[i].Id);
+                if (d.Ordem != ordem) { d.Ordem = ordem; d.DtAtualizacao = agora; }
+            }
+        }
+        await _context.SaveChangesAsync();
+    }
+
+    private async Task<int> ProximaOrdemDoRoteiroAsync(Guid projetoId)
+    {
+        var cidades = await _context.ViagensCidade
+            .Where(c => c.ViagemProjetoId == projetoId).MaxAsync(c => (int?)c.Ordem) ?? 0;
+        var deslocamentos = await _context.ViagensDeslocamento
+            .Where(d => d.ViagemProjetoId == projetoId).MaxAsync(d => (int?)d.Ordem) ?? 0;
+        return Math.Max(cidades, deslocamentos) + 1;
+    }
+
+    private async Task<TipoTransporte> ObterTipoTransporteAsync(int id) =>
+        await _context.TiposTransporte.FirstOrDefaultAsync(t => t.Id == id && t.Ativo)
+        ?? throw new ArgumentException($"Tipo de deslocamento inválido (ID {id}).");
+
+    private async Task<ViagemDeslocamento> ObterDeslocamentoDoUsuarioAsync(Guid usuarioId, Guid deslocamentoId) =>
+        await _context.ViagensDeslocamento
+            .Include(d => d.Projeto)
+            .FirstOrDefaultAsync(d => d.Id == deslocamentoId && d.Projeto.UsuarioId == usuarioId)
+        ?? throw new ArgumentException($"Deslocamento com ID {deslocamentoId} não encontrado.");
+
+    private static void PreencherDeslocamento(ViagemDeslocamento d, ViagemDeslocamentoRequestDTO dto)
+    {
+        d.TipoTransporteId = dto.TipoTransporteId;
+        d.LocalSaida = dto.LocalSaida.Trim();
+        d.LocalChegada = dto.LocalChegada.Trim();
+        d.DataHoraSaida = SemSegundos(dto.DataHoraSaida);
+        d.DataHoraChegada = SemSegundos(dto.DataHoraChegada);
+        d.Observacoes = string.IsNullOrWhiteSpace(dto.Observacoes) ? null : dto.Observacoes.Trim();
+    }
+
+    /// <summary>Horário de parede: descarta segundos e o "Kind" (nunca converte fuso).</summary>
+    private static DateTime? SemSegundos(DateTime? valor) =>
+        valor is { } v
+            ? new DateTime(v.Year, v.Month, v.Day, v.Hour, v.Minute, 0, DateTimeKind.Unspecified)
+            : null;
+
+    private static ViagemDeslocamentoResponseDTO MapearDeslocamento(ViagemDeslocamento d) => new()
+    {
+        Id = d.Id,
+        TipoTransporteId = d.TipoTransporteId,
+        TipoTransporteNome = d.Tipo?.Nome ?? string.Empty,
+        LocalSaida = d.LocalSaida,
+        LocalChegada = d.LocalChegada,
+        DataHoraSaida = d.DataHoraSaida,
+        DataHoraChegada = d.DataHoraChegada,
+        DuracaoMinutos = d.DataHoraSaida is { } s && d.DataHoraChegada is { } c
+            ? (int)Math.Round((c - s).TotalMinutes)
+            : null,
+        Ordem = d.Ordem,
+        Observacoes = d.Observacoes
     };
 
     // =========================================================================
@@ -503,8 +751,34 @@ public class ViagemService
 
         item.Comprar(dataCompra ?? DateTimeOffset.UtcNow, cotacao);
 
+        // Hospedagem comprada vira o endereço da cidade no roteiro (se ainda não houver um)
+        if (item.ViagemCidadeId is { } cidadeId && !string.IsNullOrWhiteSpace(item.Hospedagem?.Endereco))
+        {
+            var cidade = await _context.ViagensCidade.FirstOrDefaultAsync(c => c.Id == cidadeId);
+            if (cidade is not null && string.IsNullOrWhiteSpace(cidade.Endereco))
+            {
+                cidade.Endereco = item.Hospedagem.Endereco.Trim();
+                cidade.DtAtualizacao = DateTime.UtcNow;
+            }
+        }
+
         await _context.SaveChangesAsync();
         _logger.LogInformation("Item {ItemId} comprado", itemId);
+
+        return await ObterItemAsync(usuarioId, itemId);
+    }
+
+    /// <summary>Coloca o item de volta nos totais ou tira dele (opção descartada).</summary>
+    public async Task<ViagemItemResponseDTO> ConsiderarItemAsync(Guid usuarioId, Guid itemId, bool considerar)
+    {
+        var item = await CarregarItemDoUsuarioAsync(usuarioId, itemId);
+
+        if (!considerar && item.Comprado)
+            throw new InvalidOperationException("Item comprado sempre conta no total. Desmarque a compra antes.");
+
+        item.Desconsiderado = !considerar;
+        item.DtAtualizacao = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
 
         return await ObterItemAsync(usuarioId, itemId);
     }
@@ -587,6 +861,7 @@ public class ViagemService
         item.MoedaId = dto.MoedaId;
         item.Observacoes = dto.Observacoes?.Trim();
         item.Link = dto.Link?.Trim();
+        item.Desconsiderado = !item.Comprado && dto.Desconsiderado;
     }
 
     /// <summary>Mantém no máximo uma extensão (transporte ou hospedagem), conforme o DTO.</summary>
@@ -831,7 +1106,8 @@ public class ViagemService
         decimal pendente = 0;
         int semCotacao = 0;
 
-        foreach (var item in itens)
+        // Item desconsiderado (opção descartada) fica fora de todos os totais
+        foreach (var item in itens.Where(i => !i.Desconsiderado))
         {
             var brl = CalcularValorBrl(item, cotacoes);
             if (brl is null)
@@ -874,11 +1150,14 @@ public class ViagemService
             MoedaId = item.MoedaId,
             MoedaCodigo = item.Moeda.Codigo,
             Comprado = item.Comprado,
+            Desconsiderado = item.Desconsiderado,
             DataCompra = item.DataCompra,
             ValorBrlCongelado = item.ValorBrlCongelado,
             ValorBrlAtual = brl,
             Observacoes = item.Observacoes,
-            Link = item.Link
+            Link = item.Link,
+            ComoChegar = item.ComoChegar,
+            ComoChegarGeradoEm = item.ComoChegarGeradoEm
         };
 
         foreach (var moeda in moedas)

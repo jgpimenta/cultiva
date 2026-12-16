@@ -7,11 +7,17 @@ import {
   Comparativo,
   Cotacao,
   CotacaoRequest,
+  ImportacaoResultado,
   Moeda,
   ResumoViagem,
+  RoteiroPosicao,
   Viagem,
   ViagemCidade,
+  ViagemCidadeAtividade,
+  ViagemCidadeAtividadeRequest,
   ViagemCidadeRequest,
+  ViagemDeslocamento,
+  ViagemDeslocamentoRequest,
   ViagemItem,
   ViagemItemRequest,
   ViagemRequest,
@@ -91,6 +97,47 @@ export class ViagemService {
     return this.http.delete<void>(`${this.baseUrl}/cidades/${id}`);
   }
 
+  /** Nova ordem do roteiro inteiro (cidades e deslocamentos). */
+  ordenarRoteiro(projetoId: string, posicoes: RoteiroPosicao[]): Observable<void> {
+    return this.http.put<void>(`${this.baseUrl}/${projetoId}/roteiro/ordem`, posicoes);
+  }
+
+  // O que fazer na cidade -----------------------------------------------------
+
+  criarAtividade(cidadeId: string, dto: ViagemCidadeAtividadeRequest): Observable<ViagemCidadeAtividade> {
+    return this.http.post<ViagemCidadeAtividade>(`${this.baseUrl}/cidades/${cidadeId}/atividades`, dto);
+  }
+
+  atualizarAtividade(id: string, dto: ViagemCidadeAtividadeRequest): Observable<ViagemCidadeAtividade> {
+    return this.http.put<ViagemCidadeAtividade>(`${this.baseUrl}/atividades/${id}`, dto);
+  }
+
+  excluirAtividade(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/atividades/${id}`);
+  }
+
+  ordenarAtividades(cidadeId: string, ids: string[]): Observable<ViagemCidadeAtividade[]> {
+    return this.http.put<ViagemCidadeAtividade[]>(`${this.baseUrl}/cidades/${cidadeId}/atividades/ordem`, ids);
+  }
+
+  // Deslocamentos -------------------------------------------------------------
+
+  listarDeslocamentos(projetoId: string): Observable<ViagemDeslocamento[]> {
+    return this.http.get<ViagemDeslocamento[]>(`${this.baseUrl}/${projetoId}/deslocamentos`);
+  }
+
+  criarDeslocamento(projetoId: string, dto: ViagemDeslocamentoRequest): Observable<ViagemDeslocamento> {
+    return this.http.post<ViagemDeslocamento>(`${this.baseUrl}/${projetoId}/deslocamentos`, dto);
+  }
+
+  atualizarDeslocamento(id: string, dto: ViagemDeslocamentoRequest): Observable<ViagemDeslocamento> {
+    return this.http.put<ViagemDeslocamento>(`${this.baseUrl}/deslocamentos/${id}`, dto);
+  }
+
+  excluirDeslocamento(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/deslocamentos/${id}`);
+  }
+
   // Itens ---------------------------------------------------------------------
 
   listarItens(projetoId: string, moedas?: string[]): Observable<ViagemItem[]> {
@@ -118,9 +165,29 @@ export class ViagemService {
     return this.http.patch<ViagemItem>(`${this.baseUrl}/itens/${id}/comprar`, { dataCompra: dataCompra ?? null });
   }
 
+  /** Coloca o item nos totais (true) ou tira dele (false). */
+  considerarItem(id: string, considerar: boolean): Observable<ViagemItem> {
+    return this.http.patch<ViagemItem>(`${this.baseUrl}/itens/${id}/considerar`, { considerar });
+  }
+
   /** Desmarca a compra; o item volta a flutuar com a cotação. */
   desmarcarItem(id: string): Observable<ViagemItem> {
     return this.http.patch<ViagemItem>(`${this.baseUrl}/itens/${id}/desmarcar`, {});
+  }
+
+  // IA ------------------------------------------------------------------------
+
+  /** Lê PDF/imagem e/ou link com IA e devolve rascunhos (nada é gravado). */
+  importarItem(projetoId: string, arquivo: File | null, link: string | null): Observable<ImportacaoResultado> {
+    const form = new FormData();
+    if (arquivo) form.append('arquivo', arquivo, arquivo.name);
+    if (link) form.append('link', link);
+    return this.http.post<ImportacaoResultado>(`${this.baseUrl}/${projetoId}/itens/importar`, form);
+  }
+
+  /** Transporte público até o endereço da cidade (só item comprado). Sem regerar, devolve o já salvo. */
+  comoChegar(id: string, regerar = false): Observable<ViagemItem> {
+    return this.http.post<ViagemItem>(`${this.baseUrl}/itens/${id}/como-chegar`, { regerar });
   }
 
   // Resumo e comparativo ------------------------------------------------------

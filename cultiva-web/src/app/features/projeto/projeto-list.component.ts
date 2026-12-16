@@ -151,6 +151,10 @@ export class ProjetoListComponent implements OnInit {
     this.router.navigate(['/projetos/editar', id]);
   }
 
+  abrirYoutube(id: string): void {
+    this.router.navigate(['/youtube', id, 'longos']);
+  }
+
   excluirProjeto(id: string): void {
     if (!confirm('Deseja realmente excluir este projeto?')) return;
 

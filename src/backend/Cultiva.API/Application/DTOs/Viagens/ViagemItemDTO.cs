@@ -26,6 +26,9 @@ public class ViagemItemRequestDTO
     [StringLength(2048)]
     public string? Link { get; set; }
 
+    /// <summary>true = fora dos totais (opção descartada). Não vale para item comprado.</summary>
+    public bool Desconsiderado { get; set; }
+
     /// <summary>Preencher somente para itens de transporte.</summary>
     public ViagemItemTransporteRequestDTO? Transporte { get; set; }
 
@@ -46,6 +49,7 @@ public class ViagemItemResponseDTO
     public string MoedaCodigo { get; set; } = string.Empty;
 
     public bool Comprado { get; set; }
+    public bool Desconsiderado { get; set; }
     public DateTimeOffset? DataCompra { get; set; }
     public decimal? ValorBrlCongelado { get; set; }
 
@@ -58,8 +62,18 @@ public class ViagemItemResponseDTO
     public string? Observacoes { get; set; }
     public string? Link { get; set; }
 
+    /// <summary>Instruções de transporte público (IA), geradas depois da compra.</summary>
+    public string? ComoChegar { get; set; }
+    public DateTimeOffset? ComoChegarGeradoEm { get; set; }
+
     public ViagemItemTransporteResponseDTO? Transporte { get; set; }
     public ViagemItemHospedagemResponseDTO? Hospedagem { get; set; }
+}
+
+public class ConsiderarItemRequestDTO
+{
+    /// <summary>true = conta nos totais; false = desconsiderado.</summary>
+    public bool Considerar { get; set; }
 }
 
 public class ComprarItemRequestDTO

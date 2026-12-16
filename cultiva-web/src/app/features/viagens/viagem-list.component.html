@@ -15,7 +15,7 @@
   <app-alert tone="danger" [message]="mensagem" />
 }
 
-<section class="kpis">
+<section class="cv-kpis">
   <app-kpi-card label="Viagens" [value]="total()" icon="flight" iconTone="info" sub="Cadastradas" />
   <app-kpi-card label="Próximas" [value]="proximas()" icon="event" iconTone="purple" sub="Ainda vão acontecer" />
   <app-kpi-card label="Em andamento" [value]="emAndamento()" icon="luggage" iconTone="success" sub="Acontecendo agora" />
@@ -65,10 +65,10 @@
         </dl>
 
         <div class="rodape">
-          <button mat-icon-button type="button" title="Abrir" (click)="$event.stopPropagation(); abrir(viagem.id)">
+          <button mat-icon-button type="button" class="so-desktop" title="Abrir" (click)="$event.stopPropagation(); abrir(viagem.id)">
             <mat-icon>visibility</mat-icon>
           </button>
-          <button mat-icon-button type="button" title="Editar" (click)="$event.stopPropagation(); editar(viagem.id)">
+          <button mat-icon-button type="button" class="so-desktop" title="Editar" (click)="$event.stopPropagation(); editar(viagem.id)">
             <mat-icon>edit</mat-icon>
           </button>
           <button mat-icon-button type="button" color="warn" title="Excluir" (click)="$event.stopPropagation(); excluir(viagem)">

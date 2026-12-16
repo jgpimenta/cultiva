@@ -12,11 +12,13 @@ namespace Cultiva.API.Controllers;
 public class ViagemController : ControllerBase
 {
     private readonly ViagemService _service;
+    private readonly ViagemIaService _ia;
     private readonly ILogger<ViagemController> _logger;
 
-    public ViagemController(ViagemService service, ILogger<ViagemController> logger)
+    public ViagemController(ViagemService service, ViagemIaService ia, ILogger<ViagemController> logger)
     {
         _service = service;
+        _ia = ia;
         _logger = logger;
     }
 
@@ -189,6 +191,118 @@ public class ViagemController : ControllerBase
         catch (Exception ex) { return Erro(ex, "Erro ao excluir cidade do roteiro."); }
     }
 
+    /// <summary>Nova ordem do roteiro: cidades e deslocamentos na mesma lista.</summary>
+    [HttpPut("{projetoId:guid}/roteiro/ordem")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> OrdenarRoteiro(Guid projetoId, [FromBody] List<RoteiroPosicaoDTO> posicoes)
+    {
+        try
+        {
+            await _service.OrdenarRoteiroAsync(User.ObterUsuarioId(), projetoId, posicoes);
+            return NoContent();
+        }
+        catch (Exception ex) { return Erro(ex, "Erro ao reordenar o roteiro."); }
+    }
+
+    // ---- O que fazer na cidade --------------------------------------------------
+
+    [HttpPost("cidades/{cidadeId:guid}/atividades")]
+    [ProducesResponseType(typeof(ViagemCidadeAtividadeResponseDTO), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> CriarAtividade(Guid cidadeId, [FromBody] ViagemCidadeAtividadeRequestDTO dto)
+    {
+        try
+        {
+            var atividade = await _service.CriarAtividadeAsync(User.ObterUsuarioId(), cidadeId, dto);
+            return StatusCode(StatusCodes.Status201Created, atividade);
+        }
+        catch (Exception ex) { return Erro(ex, "Erro ao incluir o que fazer na cidade."); }
+    }
+
+    [HttpPut("atividades/{id:guid}")]
+    [ProducesResponseType(typeof(ViagemCidadeAtividadeResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> AtualizarAtividade(Guid id, [FromBody] ViagemCidadeAtividadeRequestDTO dto)
+    {
+        try { return Ok(await _service.AtualizarAtividadeAsync(User.ObterUsuarioId(), id, dto)); }
+        catch (Exception ex) { return Erro(ex, "Erro ao atualizar o que fazer na cidade."); }
+    }
+
+    [HttpDelete("atividades/{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ExcluirAtividade(Guid id)
+    {
+        try
+        {
+            await _service.ExcluirAtividadeAsync(User.ObterUsuarioId(), id);
+            return NoContent();
+        }
+        catch (Exception ex) { return Erro(ex, "Erro ao excluir o que fazer na cidade."); }
+    }
+
+    /// <summary>IDs das atividades da cidade na nova ordem.</summary>
+    [HttpPut("cidades/{cidadeId:guid}/atividades/ordem")]
+    [ProducesResponseType(typeof(List<ViagemCidadeAtividadeResponseDTO>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> OrdenarAtividades(Guid cidadeId, [FromBody] List<Guid> ids)
+    {
+        try { return Ok(await _service.OrdenarAtividadesAsync(User.ObterUsuarioId(), cidadeId, ids)); }
+        catch (Exception ex) { return Erro(ex, "Erro ao reordenar o que fazer na cidade."); }
+    }
+
+    // ---- Deslocamentos ------------------------------------------------------------
+
+    [HttpGet("{projetoId:guid}/deslocamentos")]
+    [ProducesResponseType(typeof(List<ViagemDeslocamentoResponseDTO>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ListarDeslocamentos(Guid projetoId)
+    {
+        try { return Ok(await _service.ListarDeslocamentosAsync(User.ObterUsuarioId(), projetoId)); }
+        catch (Exception ex) { return Erro(ex, "Erro ao listar deslocamentos."); }
+    }
+
+    [HttpPost("{projetoId:guid}/deslocamentos")]
+    [ProducesResponseType(typeof(ViagemDeslocamentoResponseDTO), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> CriarDeslocamento(Guid projetoId, [FromBody] ViagemDeslocamentoRequestDTO dto)
+    {
+        try
+        {
+            var deslocamento = await _service.CriarDeslocamentoAsync(User.ObterUsuarioId(), projetoId, dto);
+            return StatusCode(StatusCodes.Status201Created, deslocamento);
+        }
+        catch (Exception ex) { return Erro(ex, "Erro ao criar deslocamento."); }
+    }
+
+    [HttpPut("deslocamentos/{id:guid}")]
+    [ProducesResponseType(typeof(ViagemDeslocamentoResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> AtualizarDeslocamento(Guid id, [FromBody] ViagemDeslocamentoRequestDTO dto)
+    {
+        try { return Ok(await _service.AtualizarDeslocamentoAsync(User.ObterUsuarioId(), id, dto)); }
+        catch (Exception ex) { return Erro(ex, "Erro ao atualizar deslocamento."); }
+    }
+
+    [HttpDelete("deslocamentos/{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ExcluirDeslocamento(Guid id)
+    {
+        try
+        {
+            await _service.ExcluirDeslocamentoAsync(User.ObterUsuarioId(), id);
+            return NoContent();
+        }
+        catch (Exception ex) { return Erro(ex, "Erro ao excluir deslocamento."); }
+    }
+
     // =========================================================================
     // ITENS
     // =========================================================================
@@ -260,6 +374,17 @@ public class ViagemController : ControllerBase
         catch (Exception ex) { return Erro(ex, "Erro ao marcar item como comprado."); }
     }
 
+    /// <summary>Coloca o item nos totais ou tira dele (opção descartada no planejamento).</summary>
+    [HttpPatch("itens/{id:guid}/considerar")]
+    [ProducesResponseType(typeof(ViagemItemResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ConsiderarItem(Guid id, [FromBody] ConsiderarItemRequestDTO dto)
+    {
+        try { return Ok(await _service.ConsiderarItemAsync(User.ObterUsuarioId(), id, dto.Considerar)); }
+        catch (Exception ex) { return Erro(ex, "Erro ao alterar se o item conta no total."); }
+    }
+
     /// <summary>Desmarca a compra e apaga o congelamento (o item volta a flutuar).</summary>
     [HttpPatch("itens/{id:guid}/desmarcar")]
     [ProducesResponseType(typeof(ViagemItemResponseDTO), StatusCodes.Status200OK)]
@@ -268,6 +393,38 @@ public class ViagemController : ControllerBase
     {
         try { return Ok(await _service.DesmarcarItemAsync(User.ObterUsuarioId(), id)); }
         catch (Exception ex) { return Erro(ex, "Erro ao desmarcar compra do item."); }
+    }
+
+    // =========================================================================
+    // IA: IMPORTAR ITEM E COMO CHEGAR
+    // =========================================================================
+
+    /// <summary>
+    /// Lê um PDF/imagem (upload) e/ou um link (página, PDF, Google Drive público) e devolve rascunhos de itens.
+    /// Nada é gravado: o usuário confere e salva pelo endpoint normal de criação.
+    /// </summary>
+    [HttpPost("{projetoId:guid}/itens/importar")]
+    [RequestSizeLimit(20 * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 20 * 1024 * 1024)]
+    [ProducesResponseType(typeof(ImportacaoResultadoDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ImportarItem(
+        Guid projetoId, IFormFile? arquivo, [FromForm] string? link, CancellationToken ct)
+    {
+        try { return Ok(await _ia.ImportarAsync(User.ObterUsuarioId(), projetoId, arquivo, link, ct)); }
+        catch (Exception ex) { return Erro(ex, "Erro ao importar o item com IA."); }
+    }
+
+    /// <summary>Instruções de transporte público até/desde o endereço da cidade. Só para item comprado.</summary>
+    [HttpPost("itens/{id:guid}/como-chegar")]
+    [ProducesResponseType(typeof(ViagemItemResponseDTO), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ComoChegar(Guid id, [FromBody] ComoChegarRequestDTO? dto, CancellationToken ct)
+    {
+        try { return Ok(await _ia.GerarComoChegarAsync(User.ObterUsuarioId(), id, dto?.Regerar ?? false, ct)); }
+        catch (Exception ex) { return Erro(ex, "Erro ao gerar o como chegar."); }
     }
 
     // =========================================================================

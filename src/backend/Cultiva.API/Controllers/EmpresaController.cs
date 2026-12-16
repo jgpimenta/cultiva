@@ -13,8 +13,9 @@ namespace Cultiva.API.Controllers;
 /// o controller cuida apenas do mapeamento HTTP e tratamento de erros.
 /// </summary>
 [ApiController]
-// Cadastro de usuários e empresas: só o superadministrador
-[Authorize(Policy = "ApenasAdministrador")]
+// Cadastro de empresas: só o superadministrador. A lista de opções (para escolher
+// a empresa de um projeto) fica liberada a qualquer usuário autenticado.
+[Authorize]
 [Route("[controller]")]
 public class EmpresaController : ControllerBase
 {
@@ -39,6 +40,7 @@ public class EmpresaController : ControllerBase
     /// <response code="201">Empresa criada com sucesso.</response>
     /// <response code="400">Dados inválidos ou CNPJ duplicado.</response>
     /// <response code="500">Erro interno no servidor.</response>
+    [Authorize(Policy = "ApenasAdministrador")]
     [HttpPost("nova-empresa")]
     [ProducesResponseType(typeof(EmpresaResponseDTO), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -52,7 +54,7 @@ public class EmpresaController : ControllerBase
             {
                 RazaoSocial = dto.RazaoSocial,
                 NomeFantasia = dto.NomeFantasia,
-                CNPJ = dto.CNPJ,
+                CNPJ = new string(dto.CNPJ.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant(),
                 TipoEmpresa = dto.TipoEmpresa,
                 TelefoneComercial = dto.TelefoneComercial,
                 Whatsapp = dto.Whatsapp,
@@ -86,7 +88,7 @@ public class EmpresaController : ControllerBase
         {
             _logger.LogError(ex, "Erro inesperado ao criar empresa.");
             return StatusCode(StatusCodes.Status500InternalServerError,
-                new { message = ex.InnerException.Message });
+                new { message = ex.InnerException?.Message ?? ex.Message });
         }
     }
 
@@ -104,6 +106,7 @@ public class EmpresaController : ControllerBase
     /// <response code="400">Dados inválidos.</response>
     /// <response code="404">Empresa não encontrada.</response>
     /// <response code="500">Erro interno no servidor.</response>
+    [Authorize(Policy = "ApenasAdministrador")]
     [HttpPut("atualizar-empresa/{id}")]
     [ProducesResponseType(typeof(EmpresaResponseDTO), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -149,7 +152,7 @@ public class EmpresaController : ControllerBase
         {
             _logger.LogError(ex, "Erro inesperado ao atualizar empresa {Id}.", id);
             return StatusCode(StatusCodes.Status500InternalServerError,
-                new { message = ex.InnerException.Message });
+                new { message = ex.InnerException?.Message ?? ex.Message });
         }
     }
 
@@ -165,6 +168,7 @@ public class EmpresaController : ControllerBase
     /// <response code="200">Empresa encontrada.</response>
     /// <response code="404">Empresa não encontrada.</response>
     /// <response code="500">Erro interno no servidor.</response>
+    [Authorize(Policy = "ApenasAdministrador")]
     [HttpGet("obter-empresa-por-id/{id}")]
     [ProducesResponseType(typeof(EmpresaResponseDTO), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -184,7 +188,7 @@ public class EmpresaController : ControllerBase
         {
             _logger.LogError(ex, "Erro ao obter empresa {Id}.", id);
             return StatusCode(StatusCodes.Status500InternalServerError,
-                new { message = ex.InnerException.Message });
+                new { message = ex.InnerException?.Message ?? ex.Message });
         }
     }
 
@@ -202,6 +206,7 @@ public class EmpresaController : ControllerBase
     /// <param name="tipoEmpresa">Filtro pelo tipo da empresa.</param>
     /// <param name="apenasAtivas">Se true (padrão), retorna apenas empresas ativas.</param>
     /// <returns>Lista de empresas que correspondem aos critérios.</returns>
+    [Authorize(Policy = "ApenasAdministrador")]
     [HttpGet("pesquisar")]
     [ProducesResponseType(typeof(IEnumerable<EmpresaResumoDTO>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -225,8 +230,23 @@ public class EmpresaController : ControllerBase
         {
             _logger.LogError(ex, "Erro ao pesquisar empresas.");
             return StatusCode(StatusCodes.Status500InternalServerError,
-                new { message = ex.InnerException.Message });
+                new { message = ex.InnerException?.Message ?? ex.Message });
         }
+    }
+
+    // =========================================================================
+    // GET — Opções de empresas (qualquer usuário autenticado)
+    // =========================================================================
+
+    /// <summary>
+    /// Lista resumida das empresas ativas, usada para escolher a empresa de um projeto.
+    /// </summary>
+    [HttpGet("opcoes")]
+    [ProducesResponseType(typeof(IEnumerable<EmpresaResumoDTO>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IEnumerable<EmpresaResumoDTO>>> ListarOpcoes()
+    {
+        var empresas = await _empresaService.PesquisarEmpresasAsync(apenasAtivas: true);
+        return Ok(empresas.Select(MapToEmpresaResumoDTO).ToList());
     }
 
     // =========================================================================
@@ -234,18 +254,20 @@ public class EmpresaController : ControllerBase
     // =========================================================================
 
     /// <summary>
-    /// Reativa uma empresa previamente desativada.
+    /// Atualiza o CNPJ de uma empresa (campo crítico, alterado separadamente).
     /// </summary>
     /// <param name="id">ID da empresa a ser atualizada.</param>
-    /// <param name="cnoj">CNPJ da empresa.</param>
-    /// <response code="204">Empresa ativada com sucesso.</response>
+    /// <param name="cnpj">CNPJ da empresa.</param>
+    /// <response code="204">CNPJ atualizado com sucesso.</response>
+    /// <response code="400">CNPJ inválido ou já usado por outra empresa.</response>
     /// <response code="404">Empresa não encontrada.</response>
     /// <response code="500">Erro interno no servidor.</response>
+    [Authorize(Policy = "ApenasAdministrador")]
     [HttpPatch("atualizar-cnpj/{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> AtualizarCNPJ(Guid id, string cnpj)
+    public async Task<IActionResult> AtualizarCNPJ(Guid id, [FromQuery] string cnpj)
     {
         try
         {
@@ -255,13 +277,17 @@ public class EmpresaController : ControllerBase
         catch (ArgumentException ex)
         {
             _logger.LogWarning(ex, "Erro ao atualizar o CNPJ da empresa {Id}: {Message}", id, ex.Message);
-            return NotFound(new { message = ex.Message });
+
+            if (ex.Message.Contains("não encontrada"))
+                return NotFound(new { message = ex.Message });
+
+            return BadRequest(new { message = ex.Message });
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Erro inesperado ao atualizar CNPJ {Id}.", id);
             return StatusCode(StatusCodes.Status500InternalServerError,
-                new { message = ex.InnerException.Message });
+                new { message = ex.InnerException?.Message ?? ex.Message });
         }
     }
 
@@ -276,6 +302,7 @@ public class EmpresaController : ControllerBase
     /// <response code="204">Empresa ativada com sucesso.</response>
     /// <response code="404">Empresa não encontrada.</response>
     /// <response code="500">Erro interno no servidor.</response>
+    [Authorize(Policy = "ApenasAdministrador")]
     [HttpPatch("ativar-empresa/{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -296,7 +323,7 @@ public class EmpresaController : ControllerBase
         {
             _logger.LogError(ex, "Erro inesperado ao ativar empresa {Id}.", id);
             return StatusCode(StatusCodes.Status500InternalServerError,
-                new { message = ex.InnerException.Message });
+                new { message = ex.InnerException?.Message ?? ex.Message });
         }
     }
 
@@ -313,6 +340,7 @@ public class EmpresaController : ControllerBase
     /// <response code="400">Empresa possui projetos ativos.</response>
     /// <response code="404">Empresa não encontrada.</response>
     /// <response code="500">Erro interno no servidor.</response>
+    [Authorize(Policy = "ApenasAdministrador")]
     [HttpDelete("desativar-empresa/{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -339,7 +367,7 @@ public class EmpresaController : ControllerBase
         {
             _logger.LogError(ex, "Erro inesperado ao desativar empresa {Id}.", id);
             return StatusCode(StatusCodes.Status500InternalServerError,
-                new { message = ex.InnerException.Message });
+                new { message = ex.InnerException?.Message ?? ex.Message });
         }
     }
 
@@ -356,6 +384,7 @@ public class EmpresaController : ControllerBase
     /// <response code="400">Empresa possui projetos ativos e não pode ser removida.</response>
     /// <response code="404">Empresa não encontrada.</response>
     /// <response code="500">Erro interno no servidor.</response>
+    [Authorize(Policy = "ApenasAdministrador")]
     [HttpDelete("deletar-empresa/{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -381,7 +410,7 @@ public class EmpresaController : ControllerBase
         {
             _logger.LogError(ex, "Erro inesperado ao deletar empresa {Id}.", id);
             return StatusCode(StatusCodes.Status500InternalServerError,
-                new { message = ex.InnerException.Message });
+                new { message = ex.InnerException?.Message ?? ex.Message });
         }
     }
 

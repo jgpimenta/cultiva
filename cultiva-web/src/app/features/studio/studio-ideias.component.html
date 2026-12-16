@@ -1,0 +1,131 @@
+<app-page-header
+  title="Studio"
+  subtitle="Da ideia ao vídeo: organize ideias, vídeos longos e shorts.">
+  <button mat-flat-button color="primary" type="button" (click)="novaIdeia()">
+    <mat-icon>add</mat-icon>
+    Nova ideia
+  </button>
+</app-page-header>
+
+@if (erro(); as mensagem) {
+  <app-alert tone="danger" [message]="mensagem" />
+}
+
+<section class="cv-kpis">
+  <app-kpi-card label="Ideias" [value]="total()" icon="lightbulb" iconTone="info" sub="Fora as arquivadas" />
+  <app-kpi-card label="Em produção" [value]="emProducao()" icon="movie" iconTone="warning" sub="Com vídeo em andamento" />
+  <app-kpi-card label="Publicadas" [value]="publicadas()" icon="check_circle" iconTone="success" sub="Já no ar" />
+  <app-kpi-card label="Vídeos" [value]="totalVideos()" icon="video_library" iconTone="purple" sub="Longos e shorts" />
+</section>
+
+<div class="barra">
+  <app-segmented [opcoes]="opcoesVisao" [selecionado]="visao()" (mudou)="aoMudarVisao($event)" />
+
+  <label class="busca">
+    <mat-icon>search</mat-icon>
+    <input type="search" placeholder="Buscar por título, local ou tag" [value]="busca()" (input)="aoBuscar($event)" />
+  </label>
+
+  @if (totalArquivadas() > 0) {
+    <button mat-button type="button" (click)="mostrarArquivadas.set(!mostrarArquivadas())">
+      <mat-icon>{{ mostrarArquivadas() ? 'visibility_off' : 'inventory_2' }}</mat-icon>
+      {{ mostrarArquivadas() ? 'Esconder arquivadas' : 'Ver arquivadas (' + totalArquivadas() + ')' }}
+    </button>
+  }
+</div>
+
+<ng-template #cartao let-ideia>
+  <div class="cartao__topo">
+    <app-status-chip [label]="formato(ideia).texto" [tone]="formato(ideia).tom" />
+    <span class="prioridade" [title]="'Prioridade ' + ideia.prioridade">{{ estrelas(ideia.prioridade) }}</span>
+  </div>
+
+  <h3>{{ ideia.titulo }}</h3>
+
+  @if (ideia.local) {
+    <p class="local"><mat-icon>place</mat-icon>{{ ideia.local }}</p>
+  }
+
+  @if (tags(ideia).length) {
+    <div class="tags">
+      @for (tag of tags(ideia); track tag) {
+        <span class="tag">{{ tag }}</span>
+      }
+    </div>
+  }
+
+  <div class="cartao__rodape">
+    <span class="contagem" title="Vídeos longos e shorts">
+      <mat-icon>smart_display</mat-icon>{{ ideia.totalLongos }}
+      <mat-icon>stay_current_portrait</mat-icon>{{ ideia.totalShorts }}
+    </span>
+
+    <button mat-icon-button type="button" title="Mais ações" [matMenuTriggerFor]="menuIdeia" (click)="$event.stopPropagation()">
+      <mat-icon>more_vert</mat-icon>
+    </button>
+    <mat-menu #menuIdeia="matMenu">
+      <button mat-menu-item type="button" (click)="editar(ideia.id)">
+        <mat-icon>edit</mat-icon> Editar
+      </button>
+      @for (s of statusTodos; track s.valor) {
+        @if (s.valor !== ideia.status) {
+          <button mat-menu-item type="button" (click)="mover(ideia, s.valor)">
+            <mat-icon>{{ s.icone }}</mat-icon> Mover para {{ s.texto }}
+          </button>
+        }
+      }
+      <button mat-menu-item type="button" class="perigo" (click)="excluir(ideia)">
+        <mat-icon>delete</mat-icon> Excluir
+      </button>
+    </mat-menu>
+  </div>
+</ng-template>
+
+@if (carregando()) {
+  <p class="vazio">Carregando ideias...</p>
+} @else if (ideias().length === 0) {
+  <p class="vazio">
+    Nenhuma ideia ainda. Tudo no Studio começa por uma ideia: clique em <strong>Nova ideia</strong>.
+  </p>
+} @else if (visao() === 'quadro') {
+  <section class="quadro" cdkDropListGroup>
+    @for (coluna of colunas(); track coluna.status) {
+      <div class="coluna">
+        <header class="coluna__topo">
+          <mat-icon>{{ coluna.rotulo.icone }}</mat-icon>
+          <span>{{ coluna.rotulo.texto }}</span>
+          <em>{{ coluna.ideias.length }}</em>
+        </header>
+
+        <div
+          class="coluna__lista"
+          cdkDropList
+          [cdkDropListData]="coluna.status"
+          (cdkDropListDropped)="aoSoltar($event)">
+          @for (ideia of coluna.ideias; track ideia.id) {
+            <article class="cv-card cartao" cdkDrag [cdkDragData]="ideia" (click)="abrir(ideia.id)">
+              <ng-container *ngTemplateOutlet="cartao; context: { $implicit: ideia }" />
+            </article>
+          } @empty {
+            <p class="coluna__vazia">Arraste uma ideia para cá</p>
+          }
+        </div>
+      </div>
+    }
+  </section>
+} @else {
+  @if (lista().length === 0) {
+    <p class="vazio">Nenhuma ideia encontrada.</p>
+  } @else {
+    <section class="grade">
+      @for (ideia of lista(); track ideia.id) {
+        <article class="cv-card cartao" (click)="abrir(ideia.id)">
+          <div class="cartao__status">
+            <app-status-chip [label]="status(ideia).texto" [tone]="status(ideia).tom" />
+          </div>
+          <ng-container *ngTemplateOutlet="cartao; context: { $implicit: ideia }" />
+        </article>
+      }
+    </section>
+  }
+}

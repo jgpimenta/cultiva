@@ -22,7 +22,7 @@ public class EmpresaRequestDTO
     public string NomeFantasia { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "O CNPJ é obrigatório.")]
-    [StringLength(14, MinimumLength = 14, ErrorMessage = "O CNPJ deve conter exatamente 14 dígitos.")]
+    [Cultiva.API.Application.Validators.CnpjValidation]
     public string CNPJ { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "O tipo de empresa é obrigatório.")]

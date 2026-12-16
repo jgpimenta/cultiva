@@ -83,3 +83,12 @@ export function formatarDuracao(minutos?: number | null): string {
   const m = minutos % 60;
   return h ? `${h}h${m ? String(m).padStart(2, '0') : ''}` : `${m}min`;
 }
+
+/** Dias da viagem, contando o primeiro e o último ('yyyy-MM-dd'); null sem datas válidas. */
+export function diasDaViagem(inicio?: string | null, fim?: string | null): number | null {
+  if (!inicio || !fim) return null;
+  const ini = Date.parse(inicio.substring(0, 10));
+  const f = Date.parse(fim.substring(0, 10));
+  if (Number.isNaN(ini) || Number.isNaN(f) || f < ini) return null;
+  return Math.round((f - ini) / 86_400_000) + 1;
+}

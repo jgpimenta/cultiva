@@ -1,0 +1,138 @@
+@if (video(); as v) {
+  <a class="voltar" [routerLink]="['/studio/ideias', v.ideiaId]"><mat-icon>arrow_back</mat-icon> {{ v.ideiaTitulo }}</a>
+} @else {
+  <a class="voltar" routerLink="/studio"><mat-icon>arrow_back</mat-icon> Ideias</a>
+}
+
+@if (erro(); as mensagem) {
+  <app-alert tone="danger" [message]="mensagem" />
+}
+
+@if (carregando()) {
+  <p class="vazio">Carregando vídeo...</p>
+} @else if (video(); as v) {
+  <form [formGroup]="form" (ngSubmit)="salvar()">
+    <app-page-header [title]="v.titulo" [subtitle]="tipo().texto + ' · ' + status().texto">
+      <button mat-stroked-button type="button" color="warn" (click)="excluir()">
+        <mat-icon>delete</mat-icon> Excluir
+      </button>
+      <button mat-flat-button color="primary" type="submit" [disabled]="salvando() || form.pristine">
+        <mat-icon>check</mat-icon> {{ salvando() ? 'Salvando...' : 'Salvar' }}
+      </button>
+    </app-page-header>
+
+    @if (form.dirty) {
+      <p class="aviso-alteracao"><mat-icon>edit_note</mat-icon> Alterações não salvas</p>
+    } @else if (salvoEm()) {
+      <p class="aviso-salvo"><mat-icon>check_circle</mat-icon> Salvo</p>
+    }
+
+    <section class="cv-card dados">
+      <div class="dados__grade">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="titulo">
+          <mat-label>Título de trabalho</mat-label>
+          <input matInput formControlName="titulo" maxlength="200" />
+          @if (form.controls.titulo.hasError('required')) {
+            <mat-error>Informe o título</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Status</mat-label>
+          <mat-select formControlName="status">
+            @for (s of statusLista; track s.valor) {
+              <mat-option [value]="s.valor">{{ s.texto }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Dia da gravação</mat-label>
+          <input matInput [matDatepicker]="pickerGravacao" formControlName="dataGravacao" />
+          <mat-datepicker-toggle matSuffix [for]="pickerGravacao" />
+          <mat-datepicker #pickerGravacao />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Proporção</mat-label>
+          <mat-select formControlName="proporcao">
+            @for (p of proporcoes; track p.valor) {
+              <mat-option [value]="p.valor">{{ p.texto }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        @if (ehShort()) {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Sai de qual vídeo?</mat-label>
+            <mat-select formControlName="videoOrigemId">
+              <mat-option [value]="null">Gravado só para short</mat-option>
+              @for (l of v.longosDaIdeia; track l.id) {
+                <mat-option [value]="l.id">Corte de: {{ l.titulo }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+
+        <mat-slide-toggle formControlName="normalizarVolume" class="volume">
+          Normalizar volume na exportação
+        </mat-slide-toggle>
+      </div>
+    </section>
+
+    <mat-tab-group class="abas" animationDuration="0ms">
+      <mat-tab label="Roteiro">
+        <div class="roteiro">
+          <div class="roteiro__resumo">
+            <span><mat-icon>schedule</mat-icon> Fala estimada: <strong>{{ formatarTempo(tempoTotal()) }}</strong></span>
+            <span class="sub">~150 palavras por minuto</span>
+          </div>
+
+          @for (b of blocos(); track b.campo) {
+            <section class="cv-card bloco">
+              <header class="bloco__topo">
+                <span class="bloco__icone"><mat-icon>{{ b.icone }}</mat-icon></span>
+                <div>
+                  <h3>{{ b.titulo }}</h3>
+                  <p>{{ b.dica }}</p>
+                </div>
+                <span class="bloco__tempo" [class.alerta]="b.campo === 'roteiroHook' && hookLongo()">
+                  {{ formatarTempo(tempos()[b.campo]) }}
+                </span>
+              </header>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bloco__texto">
+                <textarea matInput [formControlName]="b.campo" [rows]="b.linhas"></textarea>
+              </mat-form-field>
+              @if (b.campo === 'roteiroHook' && hookLongo()) {
+                <p class="bloco__alerta">
+                  O hook está passando de {{ limiteHook() }} segundos. Tente deixá-lo mais curto.
+                </p>
+              }
+            </section>
+          }
+
+          <section class="cv-card bloco">
+            <header class="bloco__topo">
+              <span class="bloco__icone neutro"><mat-icon>sticky_note_2</mat-icon></span>
+              <div>
+                <h3>Notas</h3>
+                <p>Referências, cenas de B-roll, lembretes para o dia da gravação.</p>
+              </div>
+            </header>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bloco__texto">
+              <textarea matInput formControlName="roteiroNotas" rows="4"></textarea>
+            </mat-form-field>
+          </section>
+        </div>
+      </mat-tab>
+
+      <mat-tab label="Decupagem" disabled />
+      <mat-tab label="Sequência" disabled />
+      <mat-tab label="Exportar" disabled />
+    </mat-tab-group>
+
+    <p class="em-breve">
+      Decupagem, sequência e exportação chegam nas próximas etapas, junto com o agente do Studio no seu PC.
+    </p>
+  </form>
+}

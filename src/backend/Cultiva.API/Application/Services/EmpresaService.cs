@@ -162,25 +162,29 @@ public class EmpresaService
     {
         var validator = new CnpjValidationAttribute();
 
-        if (!validator.IsValid(cnpj))
-        {
+        if (string.IsNullOrWhiteSpace(cnpj) || !validator.IsValid(cnpj))
             throw new ArgumentException(validator.ErrorMessage);
-        }
 
-        var empresa = await _context.Empresas
-            .Include(e => e.Projetos)
-            .FirstOrDefaultAsync(e => e.Id == id);
+        // Guarda só letras e dígitos (sem pontuação)
+        cnpj = new string(cnpj.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+
+        var empresa = await _context.Empresas.FirstOrDefaultAsync(e => e.Id == id);
 
         if (empresa == null)
             throw new ArgumentException($"Empresa com ID {id} não encontrada.");
 
+        var cnpjEmUso = await _context.Empresas
+            .AnyAsync(e => e.CNPJ == cnpj && e.Id != id && e.Ativo);
+
+        if (cnpjEmUso)
+            throw new ArgumentException($"O CNPJ {cnpj} já está em uso por outra empresa.");
+
         empresa.CNPJ = cnpj;
         empresa.DtAtualizacao = DateTime.UtcNow;
 
-        _context.Empresas.Remove(empresa);
         await _context.SaveChangesAsync();
 
-        _logger.LogInformation("Empresa {EmpresaId} removida permanentemente.", id);
+        _logger.LogInformation("CNPJ da empresa {EmpresaId} atualizado.", id);
 
         return true;
     }

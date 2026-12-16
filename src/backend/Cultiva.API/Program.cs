@@ -1,8 +1,13 @@
 using Cultiva.API.Application.Services;
 using Cultiva.API.Application.Services.RedesSociais;
+using Cultiva.API.Application.Services.Studio;
 using Cultiva.API.Application.Services.Viagens;
+using Cultiva.API.Application.Services.Youtube;
 using Cultiva.API.Infrastructure.Auth;
 using Cultiva.API.Infrastructure.Data.Context;
+using Cultiva.API.Infrastructure.ExternalServices.Importacao;
+using Cultiva.API.Infrastructure.ExternalServices.OpenAi;
+using Cultiva.API.Infrastructure.ExternalServices.Youtube;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
@@ -122,6 +127,38 @@ builder.Services.AddScoped<GestaoUsuarioService>();
 builder.Services.AddScoped<UsuarioService>();
 builder.Services.AddScoped<PostagemRedeSocialService>();
 builder.Services.AddScoped<ViagemService>();
+
+// ─── IA (OpenAI) da Gestão de Viagens ────────────────────────────────────────
+// Chave: dotnet user-secrets set "OpenAI:ApiKey" "sk-..."  (servidor: variável OpenAI__ApiKey)
+builder.Services.Configure<OpenAiOptions>(builder.Configuration.GetSection(OpenAiOptions.Secao));
+builder.Services.AddHttpClient<OpenAiClient>((sp, http) =>
+{
+    var opcoes = sp.GetRequiredService<IOptions<OpenAiOptions>>().Value;
+    http.BaseAddress = new Uri(opcoes.BaseUrl);
+    http.Timeout = TimeSpan.FromSeconds(opcoes.TimeoutSegundos);
+});
+builder.Services.AddHttpClient(LeitorDeLink.NomeHttpClient, http => http.Timeout = TimeSpan.FromSeconds(30))
+    .ConfigurePrimaryHttpMessageHandler(LeitorDeLink.CriarHandler);
+builder.Services.AddScoped<LeitorDeLink>();
+builder.Services.AddScoped<ViagemIaService>();
+
+// ─── YouTube (um canal por projeto, via OAuth do Google) ─────────────────────
+// Segredo: dotnet user-secrets set "YouTube:ClientSecret" "..."  (servidor: variável YouTube__ClientSecret)
+builder.Services.Configure<YoutubeOptions>(builder.Configuration.GetSection(YoutubeOptions.Secao));
+builder.Services.AddHttpClient<YoutubeApiClient>(http => http.Timeout = TimeSpan.FromSeconds(120))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All });
+builder.Services.AddHttpClient(YoutubeApiClient.NomeSondaShorts, http =>
+    {
+        http.Timeout = TimeSpan.FromSeconds(15);
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddSingleton<YoutubeProtecao>();
+builder.Services.AddScoped<YoutubeService>();
+
+// Studio (produção de vídeos)
+builder.Services.AddScoped<StudioIdeiaService>();
+builder.Services.AddScoped<StudioVideoService>();
 
 // ─── Controllers e OpenAPI ──────────────────────────────────────────────────
 builder.Services.AddControllers()

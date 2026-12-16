@@ -133,6 +133,13 @@
     font-weight: 500;
   }
 
+  .valor-cat {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--cv-text-muted);
+  }
+
   .aviso {
     display: flex;
     align-items: center;
@@ -213,4 +220,97 @@
   padding: var(--cv-space-6);
   text-align: center;
   color: var(--cv-text-muted);
+}
+
+.cabeca-tabela {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--cv-space-3);
+  margin-bottom: var(--cv-space-3);
+
+  h3 {
+    margin: 0;
+  }
+}
+
+.dias {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--cv-text-muted);
+}
+
+// ─── Celular ─────────────────────────────────────────────────────────────────
+@media (max-width: 640px) {
+  .filtros {
+    gap: var(--cv-space-3);
+    padding: var(--cv-space-3);
+    margin-bottom: var(--cv-space-4);
+  }
+
+  .opcoes {
+    flex-direction: column;
+  }
+
+  .campo-moeda {
+    width: 100%;
+  }
+
+  .totais {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--cv-space-2);
+    margin-bottom: var(--cv-space-4);
+  }
+
+  .total {
+    gap: var(--cv-space-2);
+    padding: var(--cv-space-3) var(--cv-space-4);
+
+    .valor {
+      font-size: 22px;
+    }
+
+    dl {
+      padding-top: var(--cv-space-2);
+    }
+  }
+
+  .tabela-card {
+    padding: var(--cv-space-3);
+  }
+
+  // Tabela: categoria fixa à esquerda enquanto as viagens rolam para o lado
+  .tabela {
+    font-size: 13px;
+
+    th,
+    td {
+      padding: 8px 6px;
+    }
+
+    th:first-child,
+    td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      max-width: 110px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      background: var(--cv-surface);
+      box-shadow: 1px 0 0 var(--cv-border);
+    }
+
+    th:first-child {
+      background: var(--cv-surface-muted);
+    }
+
+    th.num {
+      white-space: normal;
+      min-width: 90px;
+    }
+  }
 }

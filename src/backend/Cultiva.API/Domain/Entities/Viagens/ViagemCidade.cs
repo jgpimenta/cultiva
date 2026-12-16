@@ -12,5 +12,11 @@ public class ViagemCidade : BaseEntity
     public int Ordem { get; set; }
     public string? Observacoes { get; set; }
 
+    /// <summary>Onde vou ficar nesta cidade (hotel, apartamento). Base para o "como chegar".</summary>
+    public string? Endereco { get; set; }
+
     public ICollection<ViagemItem> Itens { get; set; } = new List<ViagemItem>();
+
+    /// <summary>O que vou fazer na cidade, na ordem escolhida.</summary>
+    public ICollection<ViagemCidadeAtividade> Atividades { get; set; } = new List<ViagemCidadeAtividade>();
 }

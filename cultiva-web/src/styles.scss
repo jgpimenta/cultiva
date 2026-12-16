@@ -62,3 +62,94 @@ body {
   font-weight: 400;
   color: var(--cv-text-muted);
 }
+
+// =============================================================================
+// Celular: padrões gerais
+// No celular o Cultiva é para consulta rápida (KPIs, listas e cartões). Tarefas
+// pesadas (tabelas largas, edição em massa, reordenar) ficam no computador.
+// =============================================================================
+
+// Grade de KPIs: 4 colunas no computador, 2 no tablet e 2 compactas no celular
+.cv-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--cv-space-4);
+  margin-bottom: var(--cv-space-5);
+}
+@media (max-width: 1100px) {
+  .cv-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .cv-kpis {
+    gap: var(--cv-space-2);
+    margin-bottom: var(--cv-space-4);
+  }
+  // Número ímpar de KPIs: o primeiro (o principal) ocupa a linha inteira
+  .cv-kpis--impar > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+// Lista de cartões do celular (substitui tabelas largas)
+.cv-lista-celular {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cv-cartao-celular {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--cv-space-3);
+  background: var(--cv-surface);
+  border: 1px solid var(--cv-border);
+  border-radius: var(--cv-radius-md);
+}
+// Mini indicadores dentro do cartão do celular: rótulo pequeno em cima, número embaixo
+.cv-mini-numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+  gap: var(--cv-space-2);
+  margin: 0;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  dt {
+    font-size: 11px;
+    color: var(--cv-text-subtle);
+  }
+  dd {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--cv-text);
+  }
+}
+
+@media (max-width: 640px) {
+  // Paginador enxuto: some o "itens por página"
+  .mat-mdc-paginator-page-size {
+    display: none !important;
+  }
+  .mat-mdc-paginator-range-actions {
+    justify-content: center;
+    width: 100%;
+  }
+  // Abas do Material um pouco mais justas
+  .mat-mdc-tab .mdc-tab__text-label {
+    font-size: 13px;
+  }
+  .mat-mdc-tab {
+    padding: 0 12px !important;
+    min-width: 0 !important;
+  }
+}

@@ -26,6 +26,8 @@ import {
   podeGerenciarEquipe,
 } from '../../core/models/projeto.model';
 import { AutenticacaoService } from '../../core/services/autenticacao.service';
+import { EmpresaService } from '../../core/services/empresa.service';
+import { EmpresaResumo } from '../../core/models/empresa.model';
 
 @Component({
   selector: 'app-projeto-form',
@@ -69,6 +71,9 @@ export class ProjetoFormComponent implements OnInit {
     return podeGerenciarEquipe(this.minhaFuncao);
   }
 
+  /** Empresas ativas para escolher a dona do projeto. */
+  empresas: EmpresaResumo[] = [];
+
   segmentoEnum = TipoSegmento;
   statusEnum = ProjetoStatus;
   prioridadeEnum = TarefaPrioridade;
@@ -77,6 +82,7 @@ export class ProjetoFormComponent implements OnInit {
     private fb: FormBuilder,
     private projetoService: ProjetoService,
     private autenticacaoService: AutenticacaoService,
+    private empresaService: EmpresaService,
     private route: ActivatedRoute,
     private router: Router,
     private cdr: ChangeDetectorRef
@@ -96,7 +102,7 @@ export class ProjetoFormComponent implements OnInit {
       dtPrevistaInicio: [null],
       dtPrevistaFim: [null],
       publicoEstimado: [null],
-      empresaId: ['E6C36124-27D7-4B8C-AC0B-379087A11A58'],
+      empresaId: [null as string | null, Validators.required],
       usuarioId: [null, Validators.required]
     });
 
@@ -114,6 +120,8 @@ export class ProjetoFormComponent implements OnInit {
     if (usuarioLogadoId) {
       this.form.patchValue({ usuarioId: usuarioLogadoId });
     }
+
+    this.carregarEmpresas();
 
     if (this.modoEdicao && this.projetoId) {
       this.projetoService.obterPorId(this.projetoId).subscribe({
@@ -176,6 +184,25 @@ export class ProjetoFormComponent implements OnInit {
   cancelar(): void {
     this.router.navigate(['/projetos']);
   }
+
+  private carregarEmpresas(): void {
+    this.empresaService.opcoes().subscribe({
+      next: (lista) => {
+        this.empresas = lista;
+        const controle = this.form.get('empresaId')!;
+        // Projeto novo com uma única empresa cadastrada: já vem selecionada
+        if (!this.modoEdicao && !controle.value && lista.length === 1) {
+          controle.setValue(lista[0].id);
+        }
+        this.cdr.detectChanges();
+      },
+      error: (err) => console.error('Erro ao carregar empresas:', err),
+    });
+  }
+
+  /** Compara GUIDs sem diferenciar maiúsculas/minúsculas. */
+  mesmaEmpresa = (a: string | null, b: string | null): boolean =>
+    (a ?? '').toLowerCase() === (b ?? '').toLowerCase();
 
   private aplicarProjeto(projeto: Projeto): void {
     this.minhaFuncao = projeto.minhaFuncao ?? null;

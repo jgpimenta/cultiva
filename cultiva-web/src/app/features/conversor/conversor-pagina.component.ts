@@ -23,6 +23,9 @@ import { ConversorMoedasComponent } from './conversor-moedas.component';
       max-width: 640px;
       padding: var(--cv-space-5);
     }
+    @media (max-width: 640px) {
+      .cartao { padding: var(--cv-space-3); }
+    }
   `],
 })
 export class ConversorPaginaComponent {}

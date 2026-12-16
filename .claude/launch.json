@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "cultiva-api",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/backend/Cultiva.API/Cultiva.API.csproj", "--launch-profile", "http"],
+      "port": 5193
+    },
+    {
+      "name": "cultiva-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "cultiva-web", "start"],
+      "port": 4200
+    }
+  ]
+}
