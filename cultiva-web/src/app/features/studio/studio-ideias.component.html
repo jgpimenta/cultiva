@@ -1,6 +1,11 @@
 <app-page-header
   title="Studio"
   subtitle="Da ideia ao vídeo: organize ideias, vídeos longos e shorts.">
+  <app-studio-agente-indicador />
+  <button mat-stroked-button type="button" routerLink="/studio/configuracao">
+    <mat-icon>settings</mat-icon>
+    Configuração
+  </button>
   <button mat-flat-button color="primary" type="button" (click)="novaIdeia()">
     <mat-icon>add</mat-icon>
     Nova ideia

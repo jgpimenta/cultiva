@@ -50,6 +50,12 @@ public class CultivaDbContext : DbContext
     // Studio (produção de vídeos: ideia -> vídeos longos e shorts)
     public DbSet<StudioIdeia> StudioIdeias => Set<StudioIdeia>();
     public DbSet<StudioVideo> StudioVideos => Set<StudioVideo>();
+    public DbSet<StudioConfiguracao> StudioConfiguracoes => Set<StudioConfiguracao>();
+    public DbSet<StudioGravacao> StudioGravacoes => Set<StudioGravacao>();
+    public DbSet<StudioClipe> StudioClipes => Set<StudioClipe>();
+    public DbSet<StudioTrecho> StudioTrechos => Set<StudioTrecho>();
+    public DbSet<StudioSequenciaItem> StudioSequenciaItens => Set<StudioSequenciaItem>();
+    public DbSet<StudioTarefa> StudioTarefas => Set<StudioTarefa>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

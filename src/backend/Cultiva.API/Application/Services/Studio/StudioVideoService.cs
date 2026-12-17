@@ -113,6 +113,8 @@ public class StudioVideoService
         video.RoteiroCta = StudioIdeiaService.Limpar(dto.RoteiroCta);
         video.RoteiroFinalizacao = StudioIdeiaService.Limpar(dto.RoteiroFinalizacao);
         video.RoteiroNotas = StudioIdeiaService.Limpar(dto.RoteiroNotas);
+        video.RoteiroGeradoPorIa = dto.RoteiroGeradoPorIa;
+        video.RoteiroInstrucoes = StudioIdeiaService.Limpar(dto.RoteiroInstrucoes);
         video.DtAtualizacao = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();

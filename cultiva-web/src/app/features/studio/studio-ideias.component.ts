@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -17,6 +17,7 @@ import {
 } from '../../core/models/studio.model';
 import { mensagemDeErro } from '../../core/models/viagem.model';
 import { CV_UI, CvOpcao } from '../../shared/ui/cv-ui';
+import { StudioAgenteIndicadorComponent } from './studio-agente-indicador.component';
 
 type Visao = 'quadro' | 'lista';
 
@@ -31,7 +32,7 @@ const COLUNAS = [
 @Component({
   selector: 'app-studio-ideias',
   standalone: true,
-  imports: [NgTemplateOutlet, DragDropModule, MatButtonModule, MatIconModule, MatMenuModule, ...CV_UI],
+  imports: [NgTemplateOutlet, RouterLink, StudioAgenteIndicadorComponent, DragDropModule, MatButtonModule, MatIconModule, MatMenuModule, ...CV_UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './studio-ideias.component.html',
   styleUrl: './studio-ideias.component.scss',

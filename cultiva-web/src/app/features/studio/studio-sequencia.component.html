@@ -1,0 +1,162 @@
+<div class="topo">
+  <div class="totais">
+    <strong>{{ formatarDuracao(edicao.duracaoTotal()) }}</strong>
+    <span class="sub">{{ edicao.sequencia().length }} trecho(s) · duração final, já sem os cortes</span>
+  </div>
+  <div class="botoes">
+    @if (tocandoIndice() === null) {
+      <button mat-stroked-button type="button" (click)="tocar()" [disabled]="!edicao.sequencia().length || !agente.saude()">
+        <mat-icon>play_arrow</mat-icon> Tocar sequência
+      </button>
+    } @else {
+      <button mat-stroked-button type="button" (click)="parar()"><mat-icon>stop</mat-icon> Parar</button>
+    }
+    <button mat-stroked-button type="button" (click)="autoLimparTudo()" [disabled]="limpando() || !edicao.sequencia().length"
+      title="Recalcula os cortes de silêncio e repetição de todos os trechos com fala">
+      <mat-icon>auto_fix_high</mat-icon> {{ limpando() ? 'Limpando...' : 'Cortar silêncios de tudo' }}
+    </button>
+    <button mat-flat-button color="primary" type="button" (click)="salvar()" [disabled]="edicao.salvando() || !edicao.alterada()">
+      <mat-icon>check</mat-icon> {{ edicao.salvando() ? 'Salvando...' : 'Salvar sequência' }}
+    </button>
+  </div>
+</div>
+
+@if (erro(); as e) {
+  <app-alert tone="danger" [message]="e" />
+}
+@if (edicao.alterada()) {
+  <p class="aviso"><mat-icon>edit_note</mat-icon> Sequência com alterações não salvas</p>
+} @else if (salvoAgora()) {
+  <p class="aviso-salvo"><mat-icon>check_circle</mat-icon> Sequência salva</p>
+}
+
+@if (edicao.sequencia().length === 0) {
+  <div class="vazio cv-card">
+    <mat-icon>view_timeline</mat-icon>
+    <p>A sequência está vazia.</p>
+    <p class="sub">Na aba <strong>Decupagem</strong>, escolha os trechos e use <strong>Adicionar à sequência</strong>.</p>
+  </div>
+} @else {
+  <div class="regua-bloco">
+    <div class="regua">
+      @for (s of regua(); track s.indice) {
+        <span class="regua__seg" [class]="'regua__seg papel-' + s.papel" [style.width.%]="s.largura" [title]="s.titulo"
+          [class.tocando]="tocandoIndice() === s.indice"></span>
+      }
+      @if (marcaHook(); as m) {
+        <span class="regua__hook" [style.left.%]="m" [title]="'Fim dos primeiros ' + limiteHook() + ' s'"></span>
+      }
+      @if (tocandoIndice() !== null) {
+        <span class="regua__cursor" [style.left.%]="posicaoCursor()"></span>
+      }
+    </div>
+    <p class="sub">
+      <strong>Primeiros {{ limiteHook() }} s:</strong> {{ itensNoHook().join(' → ') }}
+    </p>
+    <p class="legenda">
+      @for (p of papeis; track p.valor) {
+        <span><i [class]="'papel-' + p.valor"></i> {{ p.texto }}</span>
+      }
+    </p>
+  </div>
+
+  <div class="player" [hidden]="tocandoIndice() === null">
+    <video #player preload="none" (click)="$any($event.target).paused ? $any($event.target).play() : $any($event.target).pause()"></video>
+    @if (tocandoIndice() !== null) {
+      <span class="player__info">
+        {{ tocandoIndice()! + 1 }}/{{ edicao.sequencia().length }} · {{ formatarDuracao(tempoSequencia()) }} de {{ formatarDuracao(edicao.duracaoTotal()) }}
+      </span>
+    }
+  </div>
+
+  <div class="lista" cdkDropList (cdkDropListDropped)="soltar($event)">
+    @for (item of edicao.sequencia(); track $index; let k = $index) {
+      <article class="cv-card item" cdkDrag [class.tocando]="tocandoIndice() === k" [class.aberto]="aberto() === k">
+        <div class="item__linha">
+          <span class="item__arrastar" cdkDragHandle title="Arrastar"><mat-icon>drag_indicator</mat-icon></span>
+          <span class="item__num" [class]="'item__num papel-' + item.papel">{{ k + 1 }}</span>
+          <span class="item__capa">
+            @if (agente.saude()) {
+              <img [src]="agente.urlCapa(item.clipeId)" alt="" loading="lazy" (error)="$any($event.target).style.visibility = 'hidden'" />
+            }
+          </span>
+          <div class="item__info">
+            <input class="item__rotulo" [ngModel]="item.rotulo" (ngModelChange)="edicao.atualizarItem(k, { rotulo: $event || null })"
+              [placeholder]="item.clipeNome ?? 'Rótulo'" maxlength="80" aria-label="Rótulo do trecho" />
+            <span class="sub">
+              {{ item.clipeNome }} · {{ formatarDuracao(item.inicio) }}–{{ formatarDuracao(item.fim) }}
+              · <strong>{{ formatarDuracao(duracaoMantida(item)) }}</strong>
+              @if (item.cortes.length) { · {{ item.cortes.length }} corte(s) }
+            </span>
+          </div>
+          <mat-select class="item__papel" [ngModel]="item.papel" (ngModelChange)="edicao.atualizarItem(k, { papel: $event })" aria-label="Papel">
+            @for (p of papeis; track p.valor) {
+              <mat-option [value]="p.valor">{{ p.texto }}</mat-option>
+            }
+          </mat-select>
+          <div class="item__acoes">
+            <button mat-icon-button type="button" (click)="tocar(k)" [disabled]="!agente.saude()" title="Tocar daqui">
+              <mat-icon>play_arrow</mat-icon>
+            </button>
+            <button mat-icon-button type="button" (click)="alternar(k)" title="Editar cortes">
+              <mat-icon>{{ aberto() === k ? 'expand_less' : 'content_cut' }}</mat-icon>
+            </button>
+            <button mat-icon-button type="button" (click)="remover(k)" title="Remover da sequência">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </div>
+        </div>
+
+        @if (aberto() === k) {
+          <div class="editor">
+            <div class="editor__janela">
+              <label>Início (s) <input type="number" step="0.1" [ngModel]="item.inicio" (change)="mudarJanela(k, item, 'inicio', +$any($event.target).value)" /></label>
+              <label>Fim (s) <input type="number" step="0.1" [ngModel]="item.fim" (change)="mudarJanela(k, item, 'fim', +$any($event.target).value)" /></label>
+              <span class="espaco"></span>
+              <button mat-button type="button" (click)="autoLimpar(k)"><mat-icon>auto_fix_high</mat-icon> Cortar silêncios</button>
+              <button mat-button type="button" (click)="semCortes(k)" [disabled]="!item.cortes.length"><mat-icon>undo</mat-icon> Sem cortes</button>
+            </div>
+
+            @let lista = palavras(item);
+            @if (lista.length) {
+              <p class="sub">Clique numa palavra para cortá-la ou devolvê-la.</p>
+              <p class="editor__texto">
+                @for (p of lista; track $index; let j = $index) {
+                  <span class="palavra" [class.cortada]="cortada(item, p)" (click)="alternarPalavra(k, item, lista, j)">{{ p.t }}</span>{{ ' ' }}
+                }
+              </p>
+            } @else {
+              <p class="sub">Trecho sem fala (B-roll): ajuste o início e o fim.</p>
+            }
+
+            @if (item.cortes.length) {
+              <div class="cortes">
+                @for (c of item.cortes; track $index) {
+                  <button type="button" class="corte" (click)="restaurarCorte(k, item, c)" title="Devolver este trecho">
+                    {{ c[0].toFixed(1) }}–{{ c[1].toFixed(1) }} s <mat-icon>close</mat-icon>
+                  </button>
+                }
+              </div>
+            }
+
+            @if (precisaEnquadrar(item)) {
+              <div class="enquadrar">
+                <span class="sub"><mat-icon>crop_portrait</mat-icon> Enquadramento 9:16</span>
+                <div class="enquadrar__previa">
+                  @if (agente.saude()) {
+                    <img [src]="agente.urlCapa(item.clipeId)" alt="" />
+                  }
+                  <span class="enquadrar__janela"
+                    [style.width.%]="larguraJanela(item)"
+                    [style.left.%]="(100 - larguraJanela(item)) * (item.enquadramentoX ?? 0.5)"></span>
+                </div>
+                <input type="range" min="0" max="1" step="0.01" [ngModel]="item.enquadramentoX ?? 0.5"
+                  (ngModelChange)="edicao.atualizarItem(k, { enquadramentoX: +$event })" aria-label="Posição do corte vertical" />
+              </div>
+            }
+          </div>
+        }
+      </article>
+    }
+  </div>
+}

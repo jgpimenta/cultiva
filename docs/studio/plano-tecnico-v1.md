@@ -116,24 +116,28 @@
 
 | Tarefa | O que faz |
 |---|---|
-| `Importar` | Varre a pasta (mp4/mov/mts) e, para cada arquivo, roda os passos 1 a 4 abaixo. |
-| `Transcrever` | Roda o Whisper com timestamps por palavra e manda segmentos e palavras para a API. |
+| `Importar` | Varre a pasta (mp4/mov/m4v/mts/m2ts/avi/mkv, inclusive subpastas) e roda os passos abaixo; na mesma tarefa transcreve os clipes que ainda não têm transcrição. |
+| `Transcrever` | Reservado. Hoje a transcrição faz parte do `Importar` ("Transcrever tudo de novo" usa `Importar` com `retranscrever`). |
 | `Exportar` | Renderiza a sequência de um vídeo (ver seção 7). |
 | `Limpar` | Apaga proxies e exportações de um vídeo já publicado. |
 
 Passos da importação, para cada arquivo:
 1. `ffprobe`: duração, resolução, fps, orientação, data de criação.
 2. Proxy 540p em H.264 via NVENC (~3% do tamanho original), em `<pasta>\_studio\proxy\`.
-3. Sprite de miniaturas (1 a cada 2 s) para a timeline, mais uma capa.
+3. Capa (um quadro em 320 px). O sprite de miniaturas ficou de fora: a transcrição clicável já cumpre o papel de navegar no clipe.
 4. Áudio WAV 16 kHz mono para o Whisper, temporário.
-5. Registra cada arquivo na API como `StudioClipe`.
+5. Registra cada arquivo na API como `StudioClipe` (antes do proxy, para a lista aparecer cedo).
+
+Whisper.net 1.9.1 (`Whisper.net.Runtime.Cuda.Windows`): `SplitOnWord()` + `WithMaxSegmentLength(1)` devolve uma palavra por segmento. A CUDA precisa do `cublas64_13.dll` (CUDA Toolkit 13); sem ele roda na CPU. O NVENC é testado codificando um quadro; sem ele usa `libx264`.
 
 **Endpoints locais**
 - `GET /saude`
 - `GET /proxy/{clipeId}` (com Range)
-- `GET /sprite/{clipeId}`
 - `GET /capa/{clipeId}`
-- `POST /abrir-pasta` (abre o Explorer na pasta exportada)
+- `POST /abrir-pasta` (abre o Explorer, só em pastas que o agente conhece)
+- `GET /pastas?raiz=` (navegador de pastas na tela de gravações)
+
+As rotas que mexem no PC exigem `Origin` da lista `OrigensPermitidas`; o Angular chama o agente **sem** os interceptores, para o token de login nunca ir ao localhost. O índice `clipeId → arquivos` fica em `%LOCALAPPDATA%\CultivaStudio\indice.json`.
 
 **Onde ficam os arquivos:** tudo o que o agente gera vai para `<pasta da gravação>\_studio\`. Os originais **nunca são alterados**.
 
@@ -240,10 +244,10 @@ Um segmento ou frase da transcrição, usado na detecção de repetições e na 
 | Mensagem | nvarchar(max) |
 | DtInicio / DtFim | datetime2? |
 
-### StudioAgente
+### StudioAgente (implementado como campos de `StudioConfiguracao`, uma linha por usuário)
 | Campo | Tipo |
 |---|---|
-| TokenHash | nvarchar(200) (BCrypt, que o projeto já usa) |
+| TokenHash | SHA-256 em hexadecimal (o token é aleatório e longo, então não precisa de BCrypt; a comparação fica barata a cada 3 s) |
 | NomeMaquina | nvarchar(100) |
 | UltimoSinal | datetime2 |
 | Versao | nvarchar(20) |
@@ -365,7 +369,7 @@ Os dois caminhos usam os mesmos campos. Dá para misturar: escrever o desenvolvi
 Para cada `StudioSequenciaItem`:
 1. Calcula os intervalos mantidos: a janela `[Inicio, Fim]` menos os `CortesJson`. Os cortes são **exatos ao quadro**, então o vídeo é recodificado.
 2. Monta um único comando FFmpeg com `trim` e `atrim` para cada intervalo, depois `concat`.
-3. Aplica `loudnorm=I=-14:TP=-1.5:LRA=11` se `NormalizarVolume` estiver ligado (em duas passadas, para ficar preciso).
+3. Aplica `loudnorm=I=-14:TP=-1.5:LRA=11` se `NormalizarVolume` estiver ligado (uma passada; duas passadas ficam para a v1.1 se o volume variar demais).
 4. Nos shorts com proporção 9:16 a partir de material horizontal, aplica `crop=ih*9/16:ih:x` usando o `EnquadramentoX` e depois `scale=1080:1920`.
 5. Codifica com `h264_nvenc -preset p5 -cq 19` e áudio AAC 320k, mantendo resolução e fps originais (no short, 1080×1920).
 6. Nome do arquivo: `{ordem:00}_{papel}_{rotulo}.mp4`, por exemplo `01_hook_chegada.mp4` ou `02_corpo_historia-igreja.mp4`.
@@ -399,7 +403,7 @@ Junto com os clipes saem:
 
 **Aba Decupagem** (a tela principal)
 - **Esquerda:** lista de clipes com miniatura, duração, selo Fala/SemFala, estrelas e filtros.
-- **Centro:** player (proxy vindo do agente), com sprite de miniaturas na barra de tempo.
+- **Centro:** player (proxy vindo do agente), com Entrada/Saída (atalhos I, O, A, Espaço).
 - **Direita:** transcrição do clipe em palavras clicáveis:
   - clicar numa palavra leva o player até ela;
   - selecionar palavras e apertar `Delete` corta, e elas aparecem riscadas; `Ctrl+Z` desfaz;
@@ -435,7 +439,7 @@ Junto com os clipes saem:
 | 1 | Entidades, configurações, migration e CRUD de Ideia e Vídeo (API e telas) | Cadastrar ideias e criar vídeos longos e shorts |
 | 1b | Aba Roteiro: blocos manuais, gerar com IA, revisar texto, instruções do canal, lista de cenas | Roteiro pronto antes de gravar, escrito à mão ou pela IA |
 | 2 | Projeto do agente: ícone perto do relógio, início automático com o Windows, token, fila, sinal, script de instalação, indicador no Angular, botão de reserva no Launcher | Agente liga sozinho com o PC e aparece como "conectado" no site publicado |
-| 3 | Importação: ffprobe, proxy NVENC, sprites, registro dos clipes | Clipes aparecem com miniatura e tocam no player |
+| 3 | Importação: ffprobe, proxy NVENC, capa, registro dos clipes | Clipes aparecem com miniatura e tocam no player |
 | 4 | Transcrição com Whisper.net/CUDA e classificação Fala/SemFala | Transcrição clicável ao lado do vídeo |
 | 5 | Editor por texto, silêncios e repetições, pré-visualização pulando cortes | **Decupagem funcionando**: o maior ganho de tempo |
 | 6 | Sequência com arrastar, papéis, régua dos 30 s e tocar sequência | Montagem da ordem do vídeo |
@@ -455,6 +459,26 @@ Cada etapa pode ser usada sozinha. Depois da etapa 5 já dá para decupar no Stu
 | Chrome bloquear o acesso ao localhost | Política de *Private Network Access* | Cabeçalho `Access-Control-Allow-Private-Network`; se ainda bloquear, usar o Angular local (Launcher) para o Studio |
 | Vídeos HEVC/10-bit do celular | Player do navegador não abre o original | Por isso o player usa sempre o proxy H.264 |
 | VFR (taxa de quadros variável, comum em celular) | Áudio dessincronizar depois do corte | Exportar com `-fps_mode cfr` no fps original |
-| Caminho da pasta digitado | Erro de digitação | O agente valida e lista as pastas (endpoint local `GET /pastas?raiz=`) — dá para virar um seletor na v1.1 |
+| Caminho da pasta digitado | Erro de digitação | Feito na v1: botão **Procurar** navega pelas pastas do PC via agente (`GET /pastas?raiz=`) |
 
 **Espaço em disco:** proxies (~3%) + exportação (só o que foi usado, ~20–40%). O botão *Limpar* (tarefa `Limpar`) apaga os dois depois da publicação.
+
+---
+
+## 11. Situação da implementação (dez/2026)
+
+Todas as etapas (1 a 8) estão escritas e compilando.
+
+**Já testado:**
+- Etapa 1, no navegador.
+- Fases 2 a 8, com o agente de verdade rodando neste PC e conectado à API local: sinal, fila, cancelamento, CORS e origem, erro devolvido para a tela.
+- Telas de Configuração, Gravações (inclusive o navegador de pastas), Decupagem (seleção por palavras, repetições), Sequência (cortes por palavra, cortar silêncios, arrastar, salvar) e Exportar.
+
+**Falta testar com vídeo real**, depois de rodar `deploy\instalar-agente-studio.ps1` (baixa o FFmpeg e o modelo do Whisper):
+- proxy;
+- capa;
+- transcrição na GPU;
+- render da exportação;
+- player.
+
+**IA (roteiro e shorts):** usa o modelo de `OpenAI:ModeloExtracao` do `appsettings.json`.

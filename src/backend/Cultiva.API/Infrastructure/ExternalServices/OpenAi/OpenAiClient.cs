@@ -19,10 +19,10 @@ public class OpenAiOptions
     public string BaseUrl { get; set; } = "https://api.openai.com/v1/";
 
     /// <summary>Modelo para ler PDF, imagem e página (precisa aceitar arquivo e imagem).</summary>
-    public string ModeloExtracao { get; set; } = "gpt-5-mini";
+    public string ModeloExtracao { get; set; } = "gpt-6-luna";
 
     /// <summary>Modelo para o "como chegar" (com busca na web).</summary>
-    public string ModeloComoChegar { get; set; } = "gpt-5-mini";
+    public string ModeloComoChegar { get; set; } = "gpt-6-luna";
 
     /// <summary>"minimal", "low", "medium", "high" ou vazio (modelos sem raciocínio, ex.: gpt-4.1-mini).</summary>
     public string? EsforcoRaciocinio { get; set; } = "low";

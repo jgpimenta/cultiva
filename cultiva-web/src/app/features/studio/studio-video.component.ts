@@ -24,6 +24,13 @@ import {
 } from '../../core/models/studio.model';
 import { deDataIso, mensagemDeErro, paraDataIso } from '../../core/models/viagem.model';
 import { CV_UI } from '../../shared/ui/cv-ui';
+import { StudioEdicaoStore } from './studio-edicao.store';
+import { StudioRoteiroIaComponent, UsoTextoIa } from './studio-roteiro-ia.component';
+import { StudioAgenteIndicadorComponent } from './studio-agente-indicador.component';
+import { StudioDecupagemComponent } from './studio-decupagem.component';
+import { StudioSequenciaComponent } from './studio-sequencia.component';
+import { StudioExportarComponent } from './studio-exportar.component';
+import { StudioShortsComponent } from './studio-shorts.component';
 
 /** Ritmo médio de fala para estimar a duração do roteiro. */
 const PALAVRAS_POR_MINUTO = 150;
@@ -53,7 +60,14 @@ interface BlocoRoteiro {
     MatSlideToggleModule,
     MatTabsModule,
     ...CV_UI,
+    StudioRoteiroIaComponent,
+    StudioAgenteIndicadorComponent,
+    StudioDecupagemComponent,
+    StudioSequenciaComponent,
+    StudioExportarComponent,
+    StudioShortsComponent,
   ],
+  providers: [StudioEdicaoStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './studio-video.component.html',
   styleUrl: './studio-video.component.scss',
@@ -63,6 +77,7 @@ export class StudioVideoComponent implements OnInit {
   private readonly studio = inject(StudioService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  readonly edicao = inject(StudioEdicaoStore);
 
   readonly Tipo = StudioVideoTipo;
   readonly statusLista = STATUS_VIDEO;
@@ -73,6 +88,10 @@ export class StudioVideoComponent implements OnInit {
   readonly salvando = signal(false);
   readonly erro = signal<string | null>(null);
   readonly salvoEm = signal<Date | null>(null);
+  readonly aba = signal(0);
+  /** O roteiro usou texto da IA (vai junto no salvar). */
+  readonly roteiroGeradoPorIa = signal(false);
+  readonly roteiroInstrucoes = signal<string | null>(null);
 
   readonly form = this.fb.nonNullable.group({
     titulo: ['', [Validators.required, Validators.maxLength(200)]],
@@ -91,6 +110,18 @@ export class StudioVideoComponent implements OnInit {
   private readonly valores = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
 
   readonly ehShort = computed(() => this.video()?.tipo === StudioVideoTipo.Short);
+
+  /** Texto atual dos blocos, para a IA (inclui o que ainda não foi salvo). */
+  readonly roteiroAtual = computed(() => {
+    const v = this.valores();
+    return {
+      roteiroHook: v.roteiroHook || null,
+      roteiroDesenvolvimento: v.roteiroDesenvolvimento || null,
+      roteiroCta: v.roteiroCta || null,
+      roteiroFinalizacao: v.roteiroFinalizacao || null,
+      roteiroNotas: v.roteiroNotas || null,
+    };
+  });
 
   readonly blocos = computed<BlocoRoteiro[]>(() => {
     const short = this.ehShort();
@@ -188,6 +219,8 @@ export class StudioVideoComponent implements OnInit {
       roteiroCta: v.roteiroCta || null,
       roteiroFinalizacao: v.roteiroFinalizacao || null,
       roteiroNotas: v.roteiroNotas || null,
+      roteiroGeradoPorIa: this.roteiroGeradoPorIa(),
+      roteiroInstrucoes: this.roteiroInstrucoes(),
     };
 
     this.salvando.set(true);
@@ -203,6 +236,14 @@ export class StudioVideoComponent implements OnInit {
         this.erro.set(mensagemDeErro(err, 'Não foi possível salvar o vídeo.'));
       },
     });
+  }
+
+  usarTextoIa(uso: UsoTextoIa): void {
+    const controle = this.form.controls[uso.campo];
+    const atual = controle.value.trim();
+    controle.setValue(uso.acrescentar && atual ? `${atual}\n\n${uso.texto}` : uso.texto);
+    controle.markAsDirty();
+    this.roteiroGeradoPorIa.set(true);
   }
 
   excluir(): void {
@@ -231,7 +272,17 @@ export class StudioVideoComponent implements OnInit {
   }
 
   private aplicar(video: StudioVideo): void {
+    const primeiro = this.video()?.id !== video.id;
     this.video.set(video);
+    this.roteiroGeradoPorIa.set(video.roteiroGeradoPorIa);
+    this.roteiroInstrucoes.set(video.roteiroInstrucoes);
+    if (primeiro) {
+      this.edicao.carregar(video).subscribe({
+        error: (err) => this.erro.set(mensagemDeErro(err, 'Não foi possível carregar os clipes do vídeo.')),
+      });
+    } else {
+      this.edicao.video.set(video);
+    }
     this.form.reset({
       titulo: video.titulo,
       status: video.status,

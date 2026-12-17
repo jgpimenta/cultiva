@@ -32,4 +32,5 @@ public class StudioVideo : BaseEntity
     public string? RoteiroInstrucoes { get; set; }
 
     public ICollection<StudioVideo> Shorts { get; set; } = new List<StudioVideo>();
+    public ICollection<StudioSequenciaItem> Sequencia { get; set; } = new List<StudioSequenciaItem>();
 }

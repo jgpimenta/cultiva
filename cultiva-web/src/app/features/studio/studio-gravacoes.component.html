@@ -1,0 +1,126 @@
+<section class="gravacoes">
+  <header class="secao-topo">
+    <div>
+      <h2>Gravações</h2>
+      <p class="sub">
+        Pastas com os vídeos brutos deste PC. O agente gera versões leves e transcreve; os originais nunca são alterados.
+      </p>
+    </div>
+    @if (gravacoes().length) {
+      <button mat-stroked-button type="button" (click)="limpar()" [disabled]="algumaAtiva()"
+        title="Apaga proxies e exportações (os originais ficam)">
+        <mat-icon>cleaning_services</mat-icon> Liberar espaço
+      </button>
+    }
+  </header>
+
+  @if (erro(); as e) {
+    <app-alert tone="danger" [message]="e" />
+  }
+  @if (aviso(); as a) {
+    <app-alert tone="info" [message]="a" />
+  }
+  @if (limpeza(); as l) {
+    <p class="sub">Limpeza: {{ l.mensagem ?? 'na fila' }}</p>
+  }
+
+  @if (!agenteOk()) {
+    <app-alert tone="warning"
+      message="O agente do Studio não está conectado neste PC. A importação fica na fila até ele ligar (veja Studio > Configuração)." />
+  }
+
+  <form class="cv-card importar" (ngSubmit)="importar()">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="caminho">
+      <mat-label>Pasta da gravação no seu PC</mat-label>
+      <input matInput name="caminho" [(ngModel)]="caminho" placeholder="D:\Vídeos\2026-12 Cunha\dia 1" />
+    </mat-form-field>
+    <button mat-stroked-button type="button" (click)="abrirNavegador()" [disabled]="!agente.saude()">
+      <mat-icon>folder_open</mat-icon> Procurar
+    </button>
+    <button mat-flat-button color="primary" type="submit" [disabled]="importando() || !caminho.trim()">
+      <mat-icon>download</mat-icon> {{ importando() ? 'Enviando...' : 'Importar' }}
+    </button>
+  </form>
+
+  @if (navegando()) {
+    <div class="cv-card navegador">
+      <div class="navegador__topo">
+        <button mat-icon-button type="button" (click)="subir()" [disabled]="!pastaAtual()" title="Subir">
+          <mat-icon>arrow_upward</mat-icon>
+        </button>
+        <code>{{ pastaAtual() ?? 'Este computador' }}</code>
+        @if (pastaAtual()) {
+          <span class="sub">{{ videosNaPasta() }} vídeo(s) aqui</span>
+          <button mat-flat-button color="primary" type="button" (click)="escolherAtual()">Usar esta pasta</button>
+        }
+        <button mat-icon-button type="button" (click)="navegando.set(false)" title="Fechar"><mat-icon>close</mat-icon></button>
+      </div>
+      @if (erroPastas(); as e) {
+        <p class="sub erro">{{ e }}</p>
+      }
+      <ul class="navegador__lista">
+        @for (p of pastas(); track p.caminho) {
+          <li><button type="button" (click)="irPara(p.caminho)"><mat-icon>folder</mat-icon> {{ p.nome }}</button></li>
+        } @empty {
+          <li class="sub">Nenhuma subpasta.</li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (carregando()) {
+    <p class="vazio">Carregando...</p>
+  } @else if (gravacoes().length === 0) {
+    <p class="vazio">Nenhuma gravação ainda. Depois do dia de gravação, informe a pasta com os vídeos e clique em Importar.</p>
+  } @else {
+    <p class="sub resumo">{{ gravacoes().length }} pasta(s) · {{ totalClipes() }} clipes</p>
+    <div class="lista">
+      @for (g of gravacoes(); track g.id) {
+        <article class="cv-card gravacao">
+          <span class="gravacao__icone" [class]="'gravacao__icone tom-' + status(g).tom">
+            <mat-icon>{{ status(g).icone }}</mat-icon>
+          </span>
+          <div class="gravacao__info">
+            <h3 [title]="g.caminhoPasta">{{ g.caminhoPasta }}</h3>
+            <p class="sub">
+              {{ g.totalClipes }} clipes · {{ formatarDuracao(g.duracaoTotalSeg) }}
+              · importada em {{ utc(g.dtCriacao) | date: 'dd/MM HH:mm' }}
+            </p>
+            @if (ativa(g) && g.tarefaAtiva; as t) {
+              <div class="progresso">
+                <app-progress-bar [value]="t.progresso" tone="info" />
+                <span class="sub">{{ t.mensagem ?? 'Na fila do agente...' }}</span>
+              </div>
+            } @else if (g.status === Status.Erro && g.mensagem) {
+              <p class="sub erro">{{ g.mensagem }}</p>
+            }
+          </div>
+          <div class="gravacao__acoes">
+            <app-status-chip [label]="status(g).texto" [tone]="status(g).tom" />
+            @if (ativa(g)) {
+              <button mat-stroked-button type="button" (click)="cancelar(g)">Cancelar</button>
+            } @else {
+              <button mat-icon-button type="button" [matMenuTriggerFor]="menu" title="Mais ações">
+                <mat-icon>more_vert</mat-icon>
+              </button>
+              <mat-menu #menu="matMenu">
+                <button mat-menu-item type="button" (click)="reprocessar(g, false)">
+                  <mat-icon>sync</mat-icon> Procurar arquivos novos
+                </button>
+                <button mat-menu-item type="button" (click)="reprocessar(g, true)">
+                  <mat-icon>record_voice_over</mat-icon> Transcrever tudo de novo
+                </button>
+                <button mat-menu-item type="button" (click)="abrirPasta(g)" [disabled]="!agente.saude()">
+                  <mat-icon>folder_open</mat-icon> Abrir pasta
+                </button>
+                <button mat-menu-item type="button" (click)="excluir(g)">
+                  <mat-icon>delete</mat-icon> Remover do Studio
+                </button>
+              </mat-menu>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>

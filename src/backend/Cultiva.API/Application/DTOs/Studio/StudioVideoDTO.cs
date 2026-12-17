@@ -35,6 +35,8 @@ public class StudioVideoAtualizarDTO
     public string? RoteiroCta { get; set; }
     public string? RoteiroFinalizacao { get; set; }
     public string? RoteiroNotas { get; set; }
+    public bool RoteiroGeradoPorIa { get; set; }
+    public string? RoteiroInstrucoes { get; set; }
 }
 
 /// <summary>Linha da lista de vídeos de uma ideia.</summary>

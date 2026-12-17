@@ -1,0 +1,90 @@
+@use './studio-comum';
+
+:host {
+  padding-top: var(--cv-space-4);
+}
+
+app-alert {
+  display: block;
+  margin-bottom: var(--cv-space-3);
+}
+
+.player {
+  position: relative;
+  max-width: 720px;
+  margin: 0 auto var(--cv-space-4);
+  border-radius: var(--cv-radius-md);
+  background: #000;
+  overflow: hidden;
+
+  video {
+    display: block;
+    width: 100%;
+    max-height: 50vh;
+  }
+
+  .fechar {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    color: #fff;
+  }
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--cv-space-3);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-space-2);
+  padding: var(--cv-space-4);
+
+  &.vendo {
+    border-color: var(--cv-purple);
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 15px;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  blockquote {
+    margin: 0;
+    padding: var(--cv-space-2) var(--cv-space-3);
+    border-left: 3px solid var(--cv-purple);
+    background: var(--cv-surface-muted);
+    font-size: 13px;
+    line-height: 1.5;
+    max-height: 120px;
+    overflow-y: auto;
+  }
+}
+
+.gancho {
+  display: flex;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cv-warning-text);
+
+  mat-icon {
+    flex: none;
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.botoes {
+  display: flex;
+  justify-content: space-between;
+  margin-top: auto;
+}

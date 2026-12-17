@@ -1,0 +1,127 @@
+<div class="barra">
+  <button mat-stroked-button type="button" (click)="abrir()">
+    <mat-icon>auto_awesome</mat-icon> Gerar com IA
+  </button>
+  <button mat-stroked-button type="button" (click)="revisar()" [disabled]="revisando()">
+    <mat-icon>spellcheck</mat-icon> {{ revisando() ? 'Revisando...' : 'Revisar meu roteiro' }}
+  </button>
+</div>
+
+@if (erro(); as e) {
+  <app-alert tone="danger" [message]="e" />
+}
+
+@if (aberto()) {
+  <section class="cv-card painel">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo">
+      <mat-label>O que você quer neste vídeo? (opcional)</mat-label>
+      <textarea matInput rows="3" [(ngModel)]="instrucoes"
+        placeholder="Ex.: contar a lenda do sino da igreja, tom leve, terminar no mirante ao pôr do sol"></textarea>
+      <mat-hint>A IA usa a ideia, o estilo do canal (Configuração) e o que você já escreveu nos blocos.</mat-hint>
+    </mat-form-field>
+    <div class="opcoes">
+      @for (b of opcoesBlocos; track b.valor) {
+        <mat-checkbox [(ngModel)]="blocos[b.valor]">{{ b.texto }}</mat-checkbox>
+      }
+      <button mat-flat-button color="primary" type="button" (click)="gerar()" [disabled]="gerando()" class="gerar">
+        <mat-icon>auto_awesome</mat-icon> {{ gerando() ? 'Gerando...' : 'Gerar' }}
+      </button>
+    </div>
+  </section>
+}
+
+@if (proposta(); as p) {
+  <section class="cv-card painel proposta">
+    <header class="topo">
+      <h3><mat-icon>auto_awesome</mat-icon> Proposta da IA</h3>
+      <button mat-button type="button" (click)="fechar()">Fechar</button>
+    </header>
+
+    @if (p.hooks.length) {
+      <h4>Hooks <span class="sub">escolha um</span></h4>
+      @for (h of p.hooks; track $index) {
+        <div class="opcao" [class.usado]="usados().has('hook' + $index)">
+          <p>{{ h }}</p>
+          <button mat-stroked-button type="button" (click)="aplicar('hook' + $index, 'roteiroHook', h)">Usar</button>
+        </div>
+      }
+    }
+
+    @if (p.desenvolvimento) {
+      <h4>Desenvolvimento</h4>
+      <div class="opcao" [class.usado]="usados().has('dev')">
+        <p class="pre">{{ p.desenvolvimento }}</p>
+        <div class="botoes">
+          <button mat-stroked-button type="button" (click)="aplicar('dev', 'roteiroDesenvolvimento', p.desenvolvimento)">Usar</button>
+          <button mat-button type="button" (click)="aplicar('dev', 'roteiroDesenvolvimento', p.desenvolvimento, true)">Acrescentar</button>
+        </div>
+      </div>
+    }
+
+    @if (p.ctas.length) {
+      <h4>CTAs</h4>
+      @for (c of p.ctas; track $index) {
+        <div class="opcao" [class.usado]="usados().has('cta' + $index)">
+          <p>{{ c.texto }} <span class="sub">({{ c.momento }})</span></p>
+          <button mat-stroked-button type="button" (click)="aplicar('cta' + $index, 'roteiroCta', c.texto)">Usar</button>
+        </div>
+      }
+    }
+
+    @if (p.finalizacoes.length) {
+      <h4>Finalizações</h4>
+      @for (f of p.finalizacoes; track $index) {
+        <div class="opcao" [class.usado]="usados().has('fim' + $index)">
+          <p>{{ f }}</p>
+          <button mat-stroked-button type="button" (click)="aplicar('fim' + $index, 'roteiroFinalizacao', f)">Usar</button>
+        </div>
+      }
+    }
+
+    @if (p.cenas.length) {
+      <h4>Cenas para gravar</h4>
+      <ul class="cenas">
+        @for (c of p.cenas; track $index) {
+          <li>
+            <mat-checkbox [checked]="cenasMarcadas().has($index)" (change)="alternarCena($index)">
+              <strong>{{ c.bloco }}:</strong> {{ c.cena }}
+            </mat-checkbox>
+          </li>
+        }
+      </ul>
+      <button mat-stroked-button type="button" (click)="enviarCenasParaNotas()" [disabled]="usados().has('cenas')">
+        <mat-icon>playlist_add</mat-icon> {{ usados().has('cenas') ? 'Enviado para as notas' : 'Copiar marcadas para as notas' }}
+      </button>
+    }
+  </section>
+}
+
+@if (revisao(); as r) {
+  <section class="cv-card painel proposta">
+    <header class="topo">
+      <h3><mat-icon>spellcheck</mat-icon> Revisão da IA</h3>
+      <button mat-button type="button" (click)="fechar()">Fechar</button>
+    </header>
+    @if (r.comentarios.length) {
+      <ul class="comentarios">
+        @for (c of r.comentarios; track $index) {
+          <li>{{ c }}</li>
+        }
+      </ul>
+    }
+    @for (b of [
+      { chave: 'rh', campo: 'roteiroHook', titulo: 'Hook revisado', texto: r.hook },
+      { chave: 'rd', campo: 'roteiroDesenvolvimento', titulo: 'Desenvolvimento revisado', texto: r.desenvolvimento },
+      { chave: 'rc', campo: 'roteiroCta', titulo: 'CTA revisado', texto: r.cta },
+      { chave: 'rf', campo: 'roteiroFinalizacao', titulo: 'Finalização revisada', texto: r.finalizacao }
+    ]; track b.chave) {
+      @if (b.texto) {
+        <h4>{{ b.titulo }}</h4>
+        <div class="opcao" [class.usado]="usados().has(b.chave)">
+          <p class="pre">{{ b.texto }}</p>
+          <button mat-stroked-button type="button" (click)="aplicar(b.chave, $any(b.campo), b.texto)">Usar</button>
+        </div>
+      }
+    }
+  </section>
+}

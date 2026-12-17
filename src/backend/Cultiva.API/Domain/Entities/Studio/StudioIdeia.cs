@@ -26,4 +26,5 @@ public class StudioIdeia : BaseEntity
     public Usuario Usuario { get; set; } = null!;
 
     public ICollection<StudioVideo> Videos { get; set; } = new List<StudioVideo>();
+    public ICollection<StudioGravacao> Gravacoes { get; set; } = new List<StudioGravacao>();
 }

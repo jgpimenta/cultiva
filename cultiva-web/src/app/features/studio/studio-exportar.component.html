@@ -1,0 +1,109 @@
+@if (erro(); as e) {
+  <app-alert tone="danger" [message]="e" />
+}
+
+<div class="grade">
+  <section class="cv-card bloco">
+    <header class="bloco__topo">
+      <span class="bloco__icone"><mat-icon>file_upload</mat-icon></span>
+      <div>
+        <h3>Exportar para o CapCut</h3>
+        <p>
+          O agente renderiza cada trecho da sequência como um arquivo numerado (já sem silêncios e repetições),
+          na ordem certa para arrastar para a linha do tempo do CapCut.
+        </p>
+      </div>
+    </header>
+
+    <ul class="explica">
+      <li><mat-icon>folder</mat-icon> Pasta: <code>…\_studio\export\&lt;título&gt;</code> dentro da primeira gravação</li>
+      <li><mat-icon>movie</mat-icon> Arquivos <code>01_hook_….mp4</code>, <code>02_corpo_….mp4</code>…
+        {{ edicao.vertical() ? 'em 1080×1920 (9:16)' : 'na resolução original' }}, H.264 alta qualidade</li>
+      <li><mat-icon>description</mat-icon> <code>montagem.txt</code> com a ordem e os rótulos
+        @if (gerarSrt) { e <code>legenda-aproximada.srt</code> }</li>
+    </ul>
+
+    <div class="opcoes">
+      <mat-slide-toggle [(ngModel)]="normalizar">Normalizar volume (-14 LUFS, padrão do YouTube)</mat-slide-toggle>
+      <mat-slide-toggle [(ngModel)]="gerarSrt">Gerar legenda aproximada (.srt)</mat-slide-toggle>
+    </div>
+
+    @if (!agente.saude()) {
+      <app-alert tone="warning" message="O agente não respondeu neste PC: a exportação fica na fila até ele ligar." />
+    }
+
+    <div class="rodape">
+      <span class="sub">
+        {{ edicao.sequencia().length }} trecho(s) · {{ formatarDuracao(edicao.duracaoTotal()) }}
+        @if (edicao.alterada()) { · a sequência será salva antes }
+      </span>
+      <button mat-flat-button color="primary" type="button" (click)="exportar()"
+        [disabled]="enviando() || !!atual() || !edicao.sequencia().length">
+        <mat-icon>rocket_launch</mat-icon> {{ enviando() ? 'Enviando...' : 'Exportar' }}
+      </button>
+    </div>
+  </section>
+
+  <section class="cv-card bloco">
+    <header class="bloco__topo">
+      <span class="bloco__icone azul"><mat-icon>list_alt</mat-icon></span>
+      <div>
+        <h3>Ordem da montagem</h3>
+        <p>Como vai ficar no CapCut.</p>
+      </div>
+    </header>
+    @if (edicao.sequencia().length === 0) {
+      <p class="sub">Monte a sequência primeiro.</p>
+    } @else {
+      <ol class="ordem">
+        @for (i of edicao.sequencia(); track $index) {
+          <li>
+            <span class="papel" [class]="'papel papel-' + i.papel">{{ papel(i.papel).texto }}</span>
+            <span class="nome">{{ i.rotulo || i.clipeNome }}</span>
+            <span class="sub">{{ formatarDuracao(duracaoMantida(i)) }}</span>
+          </li>
+        }
+      </ol>
+    }
+  </section>
+</div>
+
+@if (atual(); as t) {
+  <section class="cv-card bloco andamento">
+    <header class="bloco__topo">
+      <span class="bloco__icone laranja"><mat-icon>hourglass_top</mat-icon></span>
+      <div>
+        <h3>Exportando...</h3>
+        <p>{{ t.mensagem ?? 'Na fila do agente' }}</p>
+      </div>
+      <button mat-stroked-button type="button" (click)="cancelar(t)">Cancelar</button>
+    </header>
+    <app-progress-bar [value]="t.progresso" tone="info" />
+  </section>
+}
+
+@if (exportacoes().length) {
+  <h4 class="titulo-historico">Exportações</h4>
+  <div class="historico">
+    @for (t of exportacoes(); track t.id) {
+      @if (!(t.status === Status.Pendente || t.status === Status.EmExecucao)) {
+        <article class="cv-card exportacao">
+          <app-status-chip [label]="statusTarefa(t).texto" [tone]="statusTarefa(t).tom" />
+          <div class="exportacao__info">
+            <span>{{ utc(t.dtFim ?? t.dtCriacao) | date: 'dd/MM/yyyy HH:mm' }} · {{ t.mensagem }}</span>
+            @if (resultado(t); as r) {
+              @if (r.pasta) {
+                <code [title]="r.pasta">{{ r.pasta }}</code>
+              }
+            }
+          </div>
+          @if (t.status === Status.Concluida && resultado(t)?.pasta) {
+            <button mat-stroked-button type="button" (click)="abrirPasta(resultado(t)!.pasta!)" [disabled]="!agente.saude()">
+              <mat-icon>folder_open</mat-icon> Abrir pasta
+            </button>
+          }
+        </article>
+      }
+    }
+  </div>
+}

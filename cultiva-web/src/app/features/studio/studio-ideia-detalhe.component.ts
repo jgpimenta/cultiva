@@ -24,6 +24,7 @@ import {
 } from '../../core/models/studio.model';
 import { mensagemDeErro } from '../../core/models/viagem.model';
 import { CV_UI } from '../../shared/ui/cv-ui';
+import { StudioGravacoesComponent } from './studio-gravacoes.component';
 
 @Component({
   selector: 'app-studio-ideia-detalhe',
@@ -38,6 +39,7 @@ import { CV_UI } from '../../shared/ui/cv-ui';
     MatInputModule,
     MatSelectModule,
     ...CV_UI,
+    StudioGravacoesComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './studio-ideia-detalhe.component.html',

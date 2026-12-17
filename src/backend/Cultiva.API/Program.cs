@@ -159,6 +159,11 @@ builder.Services.AddScoped<YoutubeService>();
 // Studio (produção de vídeos)
 builder.Services.AddScoped<StudioIdeiaService>();
 builder.Services.AddScoped<StudioVideoService>();
+builder.Services.AddScoped<StudioConfiguracaoService>();
+builder.Services.AddScoped<StudioTarefaService>();
+builder.Services.AddScoped<StudioGravacaoService>();
+builder.Services.AddScoped<StudioSequenciaService>();
+builder.Services.AddScoped<StudioIaService>();
 
 // ─── Controllers e OpenAPI ──────────────────────────────────────────────────
 builder.Services.AddControllers()

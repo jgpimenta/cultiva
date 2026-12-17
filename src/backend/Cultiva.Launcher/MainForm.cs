@@ -11,6 +11,8 @@ public class MainForm : Form
 
     private readonly string _frontendPath = @"E:\cultiva\cultiva-web";
 
+    private readonly string _agentePath = @"E:\cultiva\src\backend\Cultiva.Studio.Agente";
+
     private Process? _dotnetProcess;
     private Process? _angularProcess;
 
@@ -24,6 +26,7 @@ public class MainForm : Form
     private readonly Button _stopDotnetButton;
     private readonly Button _stopAngularButton;
     private readonly Button _stopAllButton;
+    private readonly Button _agenteButton;
 
     public MainForm()
     {
@@ -93,12 +96,14 @@ public class MainForm : Form
         _stopDotnetButton = CreateButton("Parar .NET", StopDotnetButton_Click);
         _stopAngularButton = CreateButton("Parar Angular", StopAngularButton_Click);
         _stopAllButton = CreateButton("Parar Tudo", StopAllButton_Click);
+        _agenteButton = CreateButton("Agente do Studio", AgenteButton_Click);
 
         processPanel.Controls.Add(_startDotnetButton);
         processPanel.Controls.Add(_startAngularButton);
         processPanel.Controls.Add(_stopDotnetButton);
         processPanel.Controls.Add(_stopAngularButton);
         processPanel.Controls.Add(_stopAllButton);
+        processPanel.Controls.Add(_agenteButton);
 
         mainPanel.Controls.Add(processPanel, 0, 2);
 
@@ -405,6 +410,40 @@ public class MainForm : Form
         {
             SetGitStatus("Git: erro", Color.Red);
             Log($"Erro durante commit e push: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Reserva: no uso normal o agente inicia com o Windows. Abre o agente instalado; sem instalação,
+    /// roda o projeto (dotnet run). Ele é instância única: se já estiver aberto, nada acontece.
+    /// </summary>
+    private void AgenteButton_Click(object? sender, EventArgs e)
+    {
+        try
+        {
+            var instalado = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "CultivaStudio", "app", "CultivaStudioAgente.exe");
+
+            if (File.Exists(instalado))
+            {
+                Process.Start(new ProcessStartInfo(instalado) { UseShellExecute = true });
+                Log($"Agente do Studio aberto: {instalado}");
+                return;
+            }
+
+            ValidateDirectory(_agentePath);
+            Process.Start(new ProcessStartInfo("dotnet", "run -c Release")
+            {
+                WorkingDirectory = _agentePath,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            });
+            Log("Agente do Studio iniciado pelo projeto (dotnet run). O ícone aparece perto do relógio.");
+        }
+        catch (Exception ex)
+        {
+            Log($"Erro ao iniciar o agente do Studio: {ex.Message}");
         }
     }
 

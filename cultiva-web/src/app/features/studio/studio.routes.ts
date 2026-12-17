@@ -12,6 +12,10 @@ export const STUDIO_ROUTES: Routes = [
         loadComponent: () => import('./studio-ideias.component').then((m) => m.StudioIdeiasComponent),
       },
       {
+        path: 'configuracao',
+        loadComponent: () => import('./studio-configuracao.component').then((m) => m.StudioConfiguracaoComponent),
+      },
+      {
         path: 'ideias/nova',
         loadComponent: () => import('./studio-ideia-form.component').then((m) => m.StudioIdeiaFormComponent),
       },

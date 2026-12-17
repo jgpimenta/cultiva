@@ -759,6 +759,182 @@ namespace Cultiva.API.Migrations
                     b.ToTable("TB_SALIC_PROJETOS", (string)null);
                 });
 
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Studio.StudioClipe", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Altura")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("CaminhoRelativo")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Classificacao")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DtAtualizacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DtCriacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DtGravacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("DuracaoSeg")
+                        .HasPrecision(10, 3)
+                        .HasColumnType("decimal(10,3)");
+
+                    b.Property<decimal>("Fps")
+                        .HasPrecision(7, 3)
+                        .HasColumnType("decimal(7,3)");
+
+                    b.Property<Guid>("GravacaoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Largura")
+                        .HasColumnType("int");
+
+                    b.Property<string>("NomeArquivo")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<byte?>("Nota")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("Observacao")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PalavrasJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("ProporcaoFala")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<bool>("Transcrito")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GravacaoId", "Ordem");
+
+                    b.ToTable("StudioClipe", (string)null);
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Studio.StudioConfiguracao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AgenteNomeMaquina")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("AgenteTokenGeradoEm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("AgenteTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("AgenteUltimoSinal")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("AgenteVersao")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("DtAtualizacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DtCriacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("InstrucoesCanal")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("LimiarSilencio")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("decimal(4,2)");
+
+                    b.Property<decimal>("Respiro")
+                        .HasPrecision(4, 2)
+                        .HasColumnType("decimal(4,2)");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AgenteTokenHash");
+
+                    b.HasIndex("UsuarioId")
+                        .IsUnique();
+
+                    b.ToTable("StudioConfiguracao", (string)null);
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Studio.StudioGravacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("CaminhoPasta")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("DtAtualizacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DtCriacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("DuracaoTotalSeg")
+                        .HasPrecision(10, 3)
+                        .HasColumnType("decimal(10,3)");
+
+                    b.Property<Guid>("IdeiaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Mensagem")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TotalClipes")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdeiaId");
+
+                    b.ToTable("StudioGravacao", (string)null);
+                });
+
             modelBuilder.Entity("Cultiva.API.Domain.Entities.Studio.StudioIdeia", b =>
                 {
                     b.Property<Guid>("Id")
@@ -810,6 +986,162 @@ namespace Cultiva.API.Migrations
                     b.HasIndex("UsuarioId", "Status");
 
                     b.ToTable("StudioIdeia", (string)null);
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Studio.StudioSequenciaItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("ClipeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CortesJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DtAtualizacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DtCriacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("EnquadramentoX")
+                        .HasPrecision(4, 3)
+                        .HasColumnType("decimal(4,3)");
+
+                    b.Property<decimal>("Fim")
+                        .HasPrecision(10, 3)
+                        .HasColumnType("decimal(10,3)");
+
+                    b.Property<decimal>("Inicio")
+                        .HasPrecision(10, 3)
+                        .HasColumnType("decimal(10,3)");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Papel")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Rotulo")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<Guid>("VideoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClipeId");
+
+                    b.HasIndex("VideoId", "Ordem");
+
+                    b.ToTable("StudioSequenciaItem", (string)null);
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Studio.StudioTarefa", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("DtAtualizacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DtCriacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DtFim")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DtInicio")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Mensagem")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ParametrosJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte>("Progresso")
+                        .HasColumnType("tinyint");
+
+                    b.Property<Guid>("ReferenciaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ResultadoJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReferenciaId");
+
+                    b.HasIndex("UsuarioId", "Status", "DtCriacao");
+
+                    b.ToTable("StudioTarefa", (string)null);
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Studio.StudioTrecho", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("ClipeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DtAtualizacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DtCriacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("Fim")
+                        .HasPrecision(10, 3)
+                        .HasColumnType("decimal(10,3)");
+
+                    b.Property<int?>("GrupoRepeticao")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Inicio")
+                        .HasPrecision(10, 3)
+                        .HasColumnType("decimal(10,3)");
+
+                    b.Property<bool>("MelhorDoGrupo")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClipeId", "Ordem");
+
+                    b.ToTable("StudioTrecho", (string)null);
                 });
 
             modelBuilder.Entity("Cultiva.API.Domain.Entities.Studio.StudioVideo", b =>
@@ -1926,6 +2258,39 @@ namespace Cultiva.API.Migrations
                     b.Navigation("Usuario");
                 });
 
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Studio.StudioClipe", b =>
+                {
+                    b.HasOne("Cultiva.API.Domain.Entities.Studio.StudioGravacao", "Gravacao")
+                        .WithMany("Clipes")
+                        .HasForeignKey("GravacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Gravacao");
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Studio.StudioConfiguracao", b =>
+                {
+                    b.HasOne("Cultiva.API.Domain.Entities.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Studio.StudioGravacao", b =>
+                {
+                    b.HasOne("Cultiva.API.Domain.Entities.Studio.StudioIdeia", "Ideia")
+                        .WithMany("Gravacoes")
+                        .HasForeignKey("IdeiaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Ideia");
+                });
+
             modelBuilder.Entity("Cultiva.API.Domain.Entities.Studio.StudioIdeia", b =>
                 {
                     b.HasOne("Cultiva.API.Domain.Entities.Usuario", "Usuario")
@@ -1935,6 +2300,36 @@ namespace Cultiva.API.Migrations
                         .IsRequired();
 
                     b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Studio.StudioSequenciaItem", b =>
+                {
+                    b.HasOne("Cultiva.API.Domain.Entities.Studio.StudioClipe", "Clipe")
+                        .WithMany()
+                        .HasForeignKey("ClipeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Cultiva.API.Domain.Entities.Studio.StudioVideo", "Video")
+                        .WithMany("Sequencia")
+                        .HasForeignKey("VideoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Clipe");
+
+                    b.Navigation("Video");
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Studio.StudioTrecho", b =>
+                {
+                    b.HasOne("Cultiva.API.Domain.Entities.Studio.StudioClipe", "Clipe")
+                        .WithMany("Trechos")
+                        .HasForeignKey("ClipeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Clipe");
                 });
 
             modelBuilder.Entity("Cultiva.API.Domain.Entities.Studio.StudioVideo", b =>
@@ -2245,13 +2640,27 @@ namespace Cultiva.API.Migrations
                     b.Navigation("AtividadesFilhos");
                 });
 
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Studio.StudioClipe", b =>
+                {
+                    b.Navigation("Trechos");
+                });
+
+            modelBuilder.Entity("Cultiva.API.Domain.Entities.Studio.StudioGravacao", b =>
+                {
+                    b.Navigation("Clipes");
+                });
+
             modelBuilder.Entity("Cultiva.API.Domain.Entities.Studio.StudioIdeia", b =>
                 {
+                    b.Navigation("Gravacoes");
+
                     b.Navigation("Videos");
                 });
 
             modelBuilder.Entity("Cultiva.API.Domain.Entities.Studio.StudioVideo", b =>
                 {
+                    b.Navigation("Sequencia");
+
                     b.Navigation("Shorts");
                 });
 

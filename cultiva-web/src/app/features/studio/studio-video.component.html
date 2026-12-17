@@ -13,6 +13,7 @@
 } @else if (video(); as v) {
   <form [formGroup]="form" (ngSubmit)="salvar()">
     <app-page-header [title]="v.titulo" [subtitle]="tipo().texto + ' · ' + status().texto">
+      <app-studio-agente-indicador />
       <button mat-stroked-button type="button" color="warn" (click)="excluir()">
         <mat-icon>delete</mat-icon> Excluir
       </button>
@@ -80,13 +81,23 @@
       </div>
     </section>
 
-    <mat-tab-group class="abas" animationDuration="0ms">
+    <mat-tab-group class="abas" animationDuration="0ms" [selectedIndex]="aba()" (selectedIndexChange)="aba.set($event)">
       <mat-tab label="Roteiro">
         <div class="roteiro">
           <div class="roteiro__resumo">
             <span><mat-icon>schedule</mat-icon> Fala estimada: <strong>{{ formatarTempo(tempoTotal()) }}</strong></span>
             <span class="sub">~150 palavras por minuto</span>
+            @if (roteiroGeradoPorIa()) {
+              <span class="ia"><mat-icon>auto_awesome</mat-icon> Com ajuda da IA</span>
+            }
           </div>
+
+          <app-studio-roteiro-ia
+            [videoId]="v.id"
+            [roteiro]="roteiroAtual()"
+            [instrucoesIniciais]="roteiroInstrucoes()"
+            (usar)="usarTextoIa($event)"
+            (instrucoesUsadas)="roteiroInstrucoes.set($event)" />
 
           @for (b of blocos(); track b.campo) {
             <section class="cv-card bloco">
@@ -126,13 +137,37 @@
         </div>
       </mat-tab>
 
-      <mat-tab label="Decupagem" disabled />
-      <mat-tab label="Sequência" disabled />
-      <mat-tab label="Exportar" disabled />
+      <mat-tab label="Decupagem">
+        <ng-template matTabContent>
+          <app-studio-decupagem (irParaSequencia)="aba.set(2)" />
+        </ng-template>
+      </mat-tab>
+      <mat-tab>
+        <ng-template mat-tab-label>
+          Sequência
+          @if (edicao.sequencia().length) {
+            <span class="contador">{{ edicao.sequencia().length }}</span>
+          }
+          @if (edicao.alterada()) {
+            <span class="ponto-alterado" title="Sequência não salva"></span>
+          }
+        </ng-template>
+        <ng-template matTabContent>
+          <app-studio-sequencia />
+        </ng-template>
+      </mat-tab>
+      <mat-tab label="Exportar">
+        <ng-template matTabContent>
+          <app-studio-exportar [normalizarVolume]="form.controls.normalizarVolume.value" />
+        </ng-template>
+      </mat-tab>
+      @if (!ehShort()) {
+        <mat-tab label="Shorts">
+          <ng-template matTabContent>
+            <app-studio-shorts />
+          </ng-template>
+        </mat-tab>
+      }
     </mat-tab-group>
-
-    <p class="em-breve">
-      Decupagem, sequência e exportação chegam nas próximas etapas, junto com o agente do Studio no seu PC.
-    </p>
   </form>
 }
