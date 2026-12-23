@@ -1,0 +1,145 @@
+@use './studio-comum';
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cv-space-3);
+  margin-bottom: var(--cv-space-4);
+}
+
+.quadro {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--cv-space-3);
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-space-2);
+  padding: var(--cv-space-3) var(--cv-space-4);
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--cv-primary);
+  }
+
+  &.arquivado {
+    opacity: 0.6;
+  }
+
+  h3,
+  p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  h3 {
+    font-size: 14px;
+    font-weight: 600;
+  }
+}
+
+// Ainda é só uma ideia
+.cartao.ideia,
+.linha.ideia {
+  background: var(--cv-purple-soft);
+
+  .proxima,
+  .linha__etapa {
+    color: var(--cv-purple-text);
+  }
+}
+
+.cartao.ideia {
+  border-color: var(--cv-purple);
+}
+
+.proxima {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--cv-primary-hover);
+
+  mat-icon {
+    flex: none;
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+  }
+}
+
+.rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--cv-text-muted);
+}
+
+.gravar {
+  margin-bottom: var(--cv-space-3);
+}
+
+.prazo.atrasado {
+  color: var(--cv-danger);
+  font-weight: 600;
+}
+
+.lista {
+  overflow: hidden;
+}
+
+.linha {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(0, 2fr) 80px 130px;
+  align-items: center;
+  gap: var(--cv-space-3);
+  padding: var(--cv-space-3) var(--cv-space-4);
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--cv-surface-muted);
+  }
+
+  + .linha {
+    border-top: 1px solid var(--cv-border);
+  }
+}
+
+.linha__etapa {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--cv-primary-hover);
+
+  mat-icon {
+    flex: none;
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.linha .prazo {
+  font-size: 13px;
+  text-align: right;
+}
+
+@media (max-width: 640px) {
+  .linha {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .linha__titulo {
+    grid-column: 1 / -1;
+  }
+}

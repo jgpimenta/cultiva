@@ -9,8 +9,6 @@ public class StudioConfiguracaoConfiguration : IEntityTypeConfiguration<StudioCo
         builder.ToTable("StudioConfiguracao");
         builder.HasQueryFilter(c => c.Ativo);
 
-        builder.Property(c => c.LimiarSilencio).HasPrecision(4, 2);
-        builder.Property(c => c.Respiro).HasPrecision(4, 2);
         builder.Property(c => c.AgenteTokenHash).HasMaxLength(64);
         builder.Property(c => c.AgenteNomeMaquina).HasMaxLength(100);
         builder.Property(c => c.AgenteVersao).HasMaxLength(20);

@@ -175,14 +175,21 @@ public class YoutubeController : ControllerBase
         var funcao = await FuncaoAsync(projetoId);
         if (funcao is null) return SemAcesso(funcao);
 
-        bool? shorts = tipo?.ToLowerInvariant() switch
-        {
-            "shorts" => true,
-            "longos" => false,
-            _ => null
-        };
+        return Ok(await _service.ListarVideosAsync(projetoId, FiltroShorts(tipo)));
+    }
 
-        return Ok(await _service.ListarVideosAsync(projetoId, shorts));
+    /// <summary>
+    /// As últimas coletas (3 por padrão, até 10) de todos os vídeos, um item por coleta.
+    /// tipo: "shorts", "longos" ou vazio (todos).
+    /// </summary>
+    [HttpGet("videos/{projetoId:guid}/coletas")]
+    [ProducesResponseType(typeof(List<YoutubeVideoDTO>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> UltimasColetas(Guid projetoId, [FromQuery] string? tipo, [FromQuery] int quantidade = 3)
+    {
+        var funcao = await FuncaoAsync(projetoId);
+        if (funcao is null) return SemAcesso(funcao);
+
+        return Ok(await _service.UltimasColetasAsync(projetoId, FiltroShorts(tipo), Math.Clamp(quantidade, 1, 10)));
     }
 
     /// <summary>Histórico de coletas de um vídeo.</summary>
@@ -196,6 +203,13 @@ public class YoutubeController : ControllerBase
         var historico = await _service.HistoricoAsync(projetoId, videoId);
         return historico is null ? NotFound(new { message = "Vídeo não encontrado." }) : Ok(historico);
     }
+
+    private static bool? FiltroShorts(string? tipo) => tipo?.ToLowerInvariant() switch
+    {
+        "shorts" => true,
+        "longos" => false,
+        _ => null
+    };
 
     private async Task<bool> UsuarioEhAdministradorAsync(Guid usuarioId)
     {

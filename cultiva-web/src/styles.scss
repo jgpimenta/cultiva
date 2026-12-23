@@ -153,3 +153,23 @@ body {
     min-width: 0 !important;
   }
 }
+
+// =============================================================================
+// Exportação para PDF (shared/exportar-pdf.ts): na impressão sai só o trecho copiado
+// =============================================================================
+.cv-impressao {
+  display: none;
+}
+@media print {
+  body.cv-imprimindo {
+    height: auto;
+    background: none;
+
+    > .cv-impressao {
+      display: block;
+      // Mantém as cores de fundo (selos, destaques) sem depender da opção do navegador
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+  }
+}

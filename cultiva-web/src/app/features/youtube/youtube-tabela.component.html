@@ -1,6 +1,24 @@
 @if (videos().length === 0) {
   <p class="vazio">Nenhum vídeo ainda. Clique em <strong>Buscar dados atualizados</strong> para carregar os vídeos do canal.</p>
 } @else {
+  <div class="exportacao">
+    @if (erroExportacao(); as erro) {
+      <span class="erro" role="alert">{{ erro }}</span>
+    }
+    <button mat-stroked-button type="button" [disabled]="exportando()" (click)="exportar()"
+      title="Exportar a tabela para PDF, com as 3 últimas coletas de cada vídeo">
+      <mat-icon>picture_as_pdf</mat-icon>
+      {{ exportando() ? 'Preparando...' : 'Exportar PDF' }}
+    </button>
+  </div>
+
+  <!-- Só existe durante a exportação: é copiado para a área de impressão -->
+  @if (relatorio(); as grupos) {
+    <div hidden>
+      <app-yt-relatorio [grupos]="grupos" [shorts]="shorts()" [canal]="canal()" />
+    </div>
+  }
+
   <!-- Celular: um cartão por vídeo com os números principais; a tabela completa fica no computador -->
   <div class="so-celular">
     <div class="ordem-celular">

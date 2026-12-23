@@ -1,0 +1,86 @@
+@if (erro(); as mensagem) {
+  <app-alert tone="danger" [message]="mensagem" />
+}
+
+@if (ativa()) {
+  <div class="andamento">
+    <p><strong>{{ tarefa()?.status === StatusTarefa.Pendente ? 'Na fila do agente' : tarefa()?.mensagem }}</strong></p>
+    <app-progress-bar [value]="tarefa()?.progresso ?? 0" />
+    @if (tarefa()?.status === StatusTarefa.Pendente && !agenteOk()) {
+      <p class="sub">O agente não está respondendo neste PC. A transcrição começa assim que ele conectar.</p>
+    }
+    <button mat-button type="button" (click)="cancelar()">Cancelar</button>
+  </div>
+} @else {
+  <div class="pedido">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Pasta ou arquivo do áudio no seu PC</mat-label>
+      <input matInput [ngModel]="caminho()" (ngModelChange)="caminho.set($event)" placeholder="D:\Videos\Santos\audio" />
+      <mat-hint>Se for uma pasta, vale o áudio mais recente dela.</mat-hint>
+    </mat-form-field>
+    <button mat-stroked-button type="button" (click)="navegar()">
+      <mat-icon>folder_open</mat-icon> Procurar
+    </button>
+    <button mat-flat-button color="primary" type="button" (click)="transcrever()" [disabled]="!caminho().trim() || pedindo()">
+      <mat-icon>graphic_eq</mat-icon> {{ transcricao()?.segmentos?.length ? 'Transcrever de novo' : 'Transcrever' }}
+    </button>
+  </div>
+
+  @if (navegando()) {
+    <div class="navegador">
+      <div class="navegador__topo">
+        <button mat-icon-button type="button" (click)="subir()" [disabled]="!pasta()" title="Pasta acima" aria-label="Pasta acima">
+          <mat-icon>arrow_upward</mat-icon>
+        </button>
+        <span>{{ pasta() ?? 'Este computador' }}</span>
+        @if (pasta(); as p) {
+          <button mat-button type="button" (click)="usar(p)">Usar esta pasta</button>
+        }
+        <button mat-icon-button type="button" (click)="navegando.set(false)" title="Fechar" aria-label="Fechar">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      @if (erroPasta(); as mensagem) {
+        <p class="sub">{{ mensagem }}</p>
+      }
+      <ul>
+        @for (p of pastas(); track p.caminho) {
+          <li><button type="button" (click)="irPara(p.caminho)"><mat-icon>folder</mat-icon>{{ p.nome }}</button></li>
+        }
+        @for (a of arquivos(); track a.caminho) {
+          <li>
+            <button type="button" class="arquivo" (click)="usar(a.caminho)">
+              <mat-icon>audio_file</mat-icon>{{ a.nome }}
+              <span class="sub">{{ a.modificadoEm | date: 'dd/MM/yyyy HH:mm' }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (tarefa()?.status === StatusTarefa.Erro) {
+    <app-alert tone="danger" [message]="tarefa()?.mensagem ?? 'A transcrição falhou.'" />
+  }
+}
+
+@if (transcricao(); as t) {
+  @if (t.segmentos.length) {
+    <div class="resultado">
+      <p class="sub">
+        {{ t.arquivo }} · {{ formatarTempo(t.duracaoSeg) }} de áudio · {{ utc(t.dtTranscricao) | date: 'dd/MM/yyyy HH:mm' }}
+      </p>
+      <div class="acoes">
+        <button mat-stroked-button type="button" (click)="baixarSrt()"><mat-icon>subtitles</mat-icon> Baixar legenda (.srt)</button>
+        <button mat-stroked-button type="button" (click)="copiar()">
+          <mat-icon>{{ copiado() ? 'check' : 'content_copy' }}</mat-icon> {{ copiado() ? 'Copiado' : 'Copiar texto' }}
+        </button>
+      </div>
+      <ol>
+        @for (s of t.segmentos; track $index) {
+          <li><time>{{ formatarTempo(s.i) }}</time>{{ s.t }}</li>
+        }
+      </ol>
+    </div>
+  }
+}

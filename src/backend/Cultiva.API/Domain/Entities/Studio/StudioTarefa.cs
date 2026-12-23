@@ -2,14 +2,14 @@ using Cultiva.API.Domain.Enums;
 
 namespace Cultiva.API.Domain.Entities.Studio;
 
-/// <summary>Fila de trabalho do agente local (importar, transcrever, exportar, limpar).</summary>
+/// <summary>Fila de trabalho do agente local (hoje, só a transcrição do áudio).</summary>
 public class StudioTarefa : BaseEntity
 {
     public Guid UsuarioId { get; set; }
 
     public StudioTarefaTipo Tipo { get; set; }
 
-    /// <summary>Gravação (importar/transcrever), vídeo (exportar) ou ideia (limpar).</summary>
+    /// <summary>Transcrição a que a tarefa se refere.</summary>
     public Guid ReferenciaId { get; set; }
 
     public string? ParametrosJson { get; set; }

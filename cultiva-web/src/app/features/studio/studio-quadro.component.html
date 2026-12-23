@@ -1,0 +1,108 @@
+<app-page-header title="Studio" [subtitle]="celular() ? 'Vídeos para gravar' : 'Da ideia à publicação: o que falta fazer em cada vídeo.'">
+  @if (!celular()) {
+    <button mat-stroked-button type="button" routerLink="/studio/workflow">
+      <mat-icon>checklist</mat-icon>
+      Etapas
+    </button>
+    <button mat-stroked-button type="button" routerLink="/studio/configuracao">
+      <mat-icon>settings</mat-icon>
+      Configuração
+    </button>
+  }
+  <button mat-flat-button color="primary" type="button" (click)="criando.set(true)" [disabled]="criando()">
+    <mat-icon>add</mat-icon>
+    Nova ideia
+  </button>
+</app-page-header>
+
+@if (erro(); as mensagem) {
+  <app-alert tone="danger" [message]="mensagem" />
+}
+
+@if (criando()) {
+  <app-studio-dados-form [salvando]="salvando()" (salvou)="criar($event)" (cancelou)="criando.set(false)" />
+}
+
+@if (!celular()) {
+  <div class="barra">
+    <app-segmented [opcoes]="opcoesVisao" [selecionado]="visao()" (mudou)="visao.set($event)" />
+    @if (totalConcluidos() > 0) {
+      <button mat-button type="button" (click)="mostrarConcluidos.set(!mostrarConcluidos())">
+        <mat-icon>{{ mostrarConcluidos() ? 'visibility_off' : 'check_circle' }}</mat-icon>
+        {{ mostrarConcluidos() ? 'Esconder concluídos' : 'Ver concluídos (' + totalConcluidos() + ')' }}
+      </button>
+    }
+    @if (totalArquivados() > 0) {
+      <button mat-button type="button" (click)="mostrarArquivados.set(!mostrarArquivados())">
+        <mat-icon>{{ mostrarArquivados() ? 'visibility_off' : 'inventory_2' }}</mat-icon>
+        {{ mostrarArquivados() ? 'Esconder arquivados' : 'Ver arquivados (' + totalArquivados() + ')' }}
+      </button>
+    }
+  </div>
+}
+
+@if (carregando()) {
+  <p class="vazio">Carregando...</p>
+} @else if (celular()) {
+  @for (v of paraGravar(); track v.id) {
+    <a class="cv-card cartao gravar" [class.ideia]="soIdeia(v)" [routerLink]="['/studio/videos', v.id]">
+      <h3>{{ v.titulo }}</h3>
+      @if (v.local) {
+        <p class="sub">{{ v.local }}</p>
+      }
+      <p class="rodape">
+        <span class="prazo" [class.atrasado]="gravacaoAtrasada(v)">
+          {{ v.dataGravacao ? 'Gravar em ' + (v.dataGravacao | date: 'dd/MM/yyyy') : 'Sem data de gravação' }}
+        </span>
+        @if (v.prioridade === 5) {
+          <app-status-chip label="Prioridade alta" tone="warning" />
+        }
+      </p>
+    </a>
+  } @empty {
+    <p class="vazio">Nenhum vídeo para gravar.</p>
+  }
+} @else if (visiveis().length === 0) {
+  <p class="vazio">Nenhum vídeo em andamento. Clique em <strong>Nova ideia</strong> para começar um.</p>
+} @else if (visao() === 'quadro') {
+  <section class="quadro">
+    @for (v of visiveis(); track v.id) {
+      <a class="cv-card cartao" [class.arquivado]="v.arquivada" [class.ideia]="soIdeia(v)" [routerLink]="['/studio/videos', v.id]">
+        <h3>{{ v.titulo }}</h3>
+        @if (v.local) {
+          <p class="sub">{{ v.local }}</p>
+        }
+        <p class="proxima"><mat-icon>{{ v.etapaAtual ? 'arrow_forward' : 'check_circle' }}</mat-icon>{{ v.etapaAtual ?? 'Concluído' }}</p>
+        <app-progress-bar [value]="percentual(v)" />
+        <p class="rodape">
+          <span>{{ v.etapasProntas }} de {{ v.totalEtapas }}</span>
+          @if (v.prioridade === 5) {
+            <app-status-chip label="Prioridade alta" tone="warning" />
+          }
+          @if (v.dataGravacao && (v.faseAtual === Fase.Planejamento || v.faseAtual === Fase.Producao)) {
+            <span class="prazo">gravar {{ v.dataGravacao | date: 'dd/MM' }}</span>
+          }
+          @if (v.dataPublicacao && v.etapaAtual) {
+            <span class="prazo" [class.atrasado]="atrasado(v)">publicar {{ v.dataPublicacao | date: 'dd/MM' }}</span>
+          }
+        </p>
+      </a>
+    }
+  </section>
+} @else {
+  <section class="cv-card lista">
+    @for (v of visiveis(); track v.id) {
+      <a class="linha" [class.ideia]="soIdeia(v)" [routerLink]="['/studio/videos', v.id]">
+        <span class="linha__etapa">
+          <mat-icon>{{ v.etapaAtual ? 'arrow_forward' : 'check_circle' }}</mat-icon>
+          {{ v.etapaAtual ?? 'Tudo pronto' }}
+        </span>
+        <span class="linha__titulo">{{ v.titulo }}</span>
+        <span class="sub">{{ v.etapasProntas }} de {{ v.totalEtapas }}</span>
+        <span class="prazo" [class.atrasado]="atrasado(v)">
+          {{ v.dataPublicacao ? 'publicar ' + (v.dataPublicacao | date: 'dd/MM/yyyy') : 'sem data' }}
+        </span>
+      </a>
+    }
+  </section>
+}

@@ -1,0 +1,72 @@
+@use './studio-comum';
+
+.etapa {
+  margin-bottom: var(--cv-space-2);
+  padding: var(--cv-space-2) var(--cv-space-3);
+
+  &.desligada .titulo {
+    opacity: 0.55;
+  }
+
+  > header {
+    display: flex;
+    align-items: center;
+    gap: var(--cv-space-2);
+  }
+}
+
+.alca {
+  flex: none;
+  color: var(--cv-text-subtle);
+  cursor: grab;
+}
+
+.titulo {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cv-space-2);
+  min-width: 0;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  mat-icon {
+    margin-left: auto;
+    color: var(--cv-text-muted);
+  }
+}
+
+.corpo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--cv-space-3);
+  padding: var(--cv-space-3) var(--cv-space-2);
+
+  > button {
+    justify-self: start;
+  }
+}
+
+.largo {
+  grid-column: 1 / -1;
+}
+
+.cdk-drag-preview {
+  box-shadow: var(--cv-shadow-md);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.35;
+}
+
+@media (max-width: 640px) {
+  .corpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

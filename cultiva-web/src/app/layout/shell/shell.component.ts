@@ -456,6 +456,7 @@ export class ShellComponent {
     { nome: 'Projetos', icone: 'folder', rota: '/projetos', disponivel: true },
     { nome: 'Redes Sociais', icone: 'share', rota: '/redes-sociais', disponivel: true },
     { nome: 'YouTube', icone: 'smart_display', rota: '/youtube', disponivel: true },
+    { nome: 'Canais YouTube', icone: 'leaderboard', rota: '/youtube-canais', disponivel: true },
     { nome: 'Studio', icone: 'movie_creation', rota: '/studio', disponivel: true },
     { nome: 'Gestão de Viagens', icone: 'flight', rota: '/viagens', disponivel: true },
     { nome: 'Comparativo', icone: 'compare_arrows', rota: '/viagens/comparativo', disponivel: true },

@@ -1,17 +1,14 @@
+using System.Diagnostics;
 using System.Text.Json;
 
 namespace Cultiva.Studio.Agente.Servicos;
 
-/// <summary>Busca tarefas na API e executa uma por vez (importar, exportar, limpar).</summary>
+/// <summary>Busca tarefas na API e executa uma por vez (hoje, transcrever o áudio dos vídeos).</summary>
 public class Trabalhador : BackgroundService
 {
-    private static readonly string[] Extensoes = [".mp4", ".mov", ".m4v", ".mts", ".m2ts", ".avi", ".mkv"];
-    private const string PastaStudio = "_studio";
-
     private readonly ApiCliente _api;
     private readonly Ffmpeg _ffmpeg;
     private readonly Transcritor _transcritor;
-    private readonly Indice _indice;
     private readonly Estado _estado;
     private readonly Configuracao _config;
 
@@ -19,12 +16,11 @@ public class Trabalhador : BackgroundService
     private DateTime _ultimoSinal = DateTime.MinValue;
     private bool _partidaEnviada;
 
-    public Trabalhador(ApiCliente api, Ffmpeg ffmpeg, Transcritor transcritor, Indice indice, Estado estado, Configuracao config)
+    public Trabalhador(ApiCliente api, Ffmpeg ffmpeg, Transcritor transcritor, Estado estado, Configuracao config)
     {
         _api = api;
         _ffmpeg = ffmpeg;
         _transcritor = transcritor;
-        _indice = indice;
         _estado = estado;
         _config = config;
     }
@@ -93,16 +89,13 @@ public class Trabalhador : BackgroundService
         using var cancelada = CancellationTokenSource.CreateLinkedTokenSource(parar);
         try
         {
-            object? resultado = tarefa.Tipo switch
+            var resultado = tarefa.Tipo switch
             {
-                TipoTarefa.Importar or TipoTarefa.Transcrever => await ImportarAsync(tarefa, Ler<ParametrosImportar>(tarefa), cancelada),
-                TipoTarefa.Exportar => await ExportarAsync(tarefa, Ler<ParametrosExportar>(tarefa), cancelada),
-                TipoTarefa.Limpar => await LimparAsync(tarefa, Ler<ParametrosLimpar>(tarefa), cancelada),
-                _ => throw new InvalidOperationException($"Tipo de tarefa desconhecido: {tarefa.Tipo}")
+                TipoTarefa.TranscreverAudio => await TranscreverAsync(tarefa, Ler<ParametrosTranscrever>(tarefa), cancelada),
+                _ => throw new InvalidOperationException($"Tarefa desconhecida ({tarefa.Tipo}). Atualize o agente do Studio.")
             };
-            var mensagem = resultado is ResultadoTarefa r ? r.Mensagem : "Concluída.";
-            await _api.ConcluirAsync(tarefa.Id, true, mensagem, resultado, parar);
-            Log.Info($"Tarefa {tarefa.Id} concluída: {mensagem}");
+            await _api.ConcluirAsync(tarefa.Id, true, resultado.Mensagem, resultado, parar);
+            Log.Info($"Tarefa {tarefa.Id} concluída: {resultado.Mensagem}");
         }
         catch (OperationCanceledException) when (!parar.IsCancellationRequested)
         {
@@ -122,185 +115,69 @@ public class Trabalhador : BackgroundService
         }
     }
 
-    public record ResultadoTarefa(string Mensagem, string? Pasta = null, List<string>? Arquivos = null, int? Clipes = null);
+    public record ResultadoTarefa(string Mensagem, string Arquivo, double SegundosGastos, string? Motor);
 
-    // ── Importar ────────────────────────────────────────────────────────────
+    // ── Transcrever ─────────────────────────────────────────────────────────
 
-    private async Task<ResultadoTarefa> ImportarAsync(TarefaAgente tarefa, ParametrosImportar p, CancellationTokenSource cts)
+    private async Task<ResultadoTarefa> TranscreverAsync(TarefaAgente tarefa, ParametrosTranscrever p, CancellationTokenSource cts)
     {
         var ct = cts.Token;
-        var pasta = p.CaminhoPasta;
-        if (!Directory.Exists(pasta))
-            throw new DirectoryNotFoundException($"Pasta não encontrada neste PC: {pasta}");
+        var relogio = Stopwatch.StartNew();
         if (await _ffmpeg.VerificarAsync(ct) is { } erroFfmpeg)
             throw new InvalidOperationException(erroFfmpeg);
+        if (_transcritor.Verificar() is { } erroModelo)
+            throw new InvalidOperationException(erroModelo);
 
-        var arquivos = Directory.EnumerateFiles(pasta, "*.*", SearchOption.AllDirectories)
-            .Where(a => Extensoes.Contains(Path.GetExtension(a).ToLowerInvariant()))
-            .Where(a => !Path.GetRelativePath(pasta, a).Split(Path.DirectorySeparatorChar).Contains(PastaStudio, StringComparer.OrdinalIgnoreCase))
-            .Where(a => !a.EndsWith(".parcial.mp4", StringComparison.OrdinalIgnoreCase))
-            .ToList();
-        if (arquivos.Count == 0)
-            throw new InvalidOperationException($"Nenhum vídeo encontrado em {pasta}.");
+        var arquivo = Midias.Escolher(p.Caminho);
+        var nome = Path.GetFileName(arquivo);
+        await Progresso(tarefa, cts, 1, $"Preparando {nome}");
+        var midia = await _ffmpeg.ProbeAsync(arquivo, ct);
+        if (!midia.TemAudio) throw new InvalidOperationException($"{nome} não tem áudio.");
 
-        // 1. Ler os arquivos (0–10%)
-        await Progresso(tarefa, cts, 1, $"Lendo {arquivos.Count} arquivos...", StatusGravacao.Importando);
-        var encontrados = new List<ClipeEncontrado>();
-        var midias = new Dictionary<string, Ffmpeg.Midia>(StringComparer.OrdinalIgnoreCase);
-        for (var k = 0; k < arquivos.Count; k++)
+        // Arquivo temporário só durante a transcrição; nada é gravado na pasta do usuário
+        var temp = Path.Combine(Path.GetTempPath(), "CultivaStudio");
+        Directory.CreateDirectory(temp);
+        var wav = Path.Combine(temp, $"{tarefa.Id}.wav");
+        List<Palavra> palavras;
+        try
         {
-            try
+            await _ffmpeg.ExtrairAudioAsync(arquivo, wav, ct);
+            await Progresso(tarefa, cts, 5, $"Transcrevendo {nome}");
+
+            // Avisa a API no máximo a cada 3 s (é também quando descobre um cancelamento)
+            var ultimoAviso = Stopwatch.StartNew();
+            palavras = await _transcritor.TranscreverAsync(wav, async segundo =>
             {
-                var m = await _ffmpeg.ProbeAsync(arquivos[k], ct);
-                if (m.Duracao <= 0 || m.Largura == 0) { Log.Info($"Ignorado (sem vídeo): {arquivos[k]}"); continue; }
-                var relativo = Path.GetRelativePath(pasta, arquivos[k]);
-                midias[relativo] = m;
-                encontrados.Add(new ClipeEncontrado
-                {
-                    NomeArquivo = Path.GetFileName(arquivos[k]),
-                    CaminhoRelativo = relativo,
-                    DuracaoSeg = m.Duracao,
-                    Largura = m.Largura,
-                    Altura = m.Altura,
-                    Fps = m.Fps,
-                    DtGravacao = m.Criacao
-                });
-            }
-            catch (Exception ex) { Log.Erro($"Não foi possível ler {arquivos[k]}", ex); }
-            await Progresso(tarefa, cts, 1 + 9 * (k + 1) / arquivos.Count, $"Lendo arquivos ({k + 1} de {arquivos.Count})", StatusGravacao.Importando);
+                if (ultimoAviso.Elapsed < TimeSpan.FromSeconds(3) || midia.Duracao <= 0) return;
+                var parte = Math.Clamp(segundo / (double)midia.Duracao, 0, 1);
+                await Progresso(tarefa, cts, 5 + (int)(90 * parte), $"Transcrevendo {nome}");
+                ultimoAviso.Restart();
+            }, ct);
         }
-        if (encontrados.Count == 0)
-            throw new InvalidOperationException("Nenhum dos arquivos pôde ser lido como vídeo.");
+        finally { TentarApagar(wav); }
 
-        var registrados = await _api.RegistrarClipesAsync(p.GravacaoId, encontrados, ct);
+        if (palavras.Count == 0) throw new InvalidOperationException($"Nenhuma fala encontrada em {nome}.");
+        await _api.EnviarTranscricaoAsync(tarefa.Id, arquivo, midia.Duracao, palavras, ct);
 
-        // 2. Proxy e capa (10–45%)
-        var pastaProxy = Path.Combine(pasta, PastaStudio, "proxy");
-        for (var k = 0; k < registrados.Count; k++)
-        {
-            var c = registrados[k];
-            var original = Path.Combine(pasta, c.CaminhoRelativo);
-            var proxy = Path.Combine(pastaProxy, $"{c.Id}.mp4");
-            var capa = Path.Combine(pastaProxy, $"{c.Id}.jpg");
-            await Progresso(tarefa, cts, 10 + 35 * k / registrados.Count,
-                $"Gerando versão leve ({k + 1} de {registrados.Count}): {Path.GetFileName(original)}", StatusGravacao.Importando);
-
-            var dataOriginal = File.GetLastWriteTimeUtc(original);
-            if (!File.Exists(proxy) || File.GetLastWriteTimeUtc(proxy) < dataOriginal)
-                await _ffmpeg.GerarProxyAsync(original, proxy, ct);
-            if (!File.Exists(capa))
-                await _ffmpeg.GerarCapaAsync(original, midias.TryGetValue(c.CaminhoRelativo, out var m) ? m.Duracao : 1, capa, ct);
-
-            _indice.Registrar(c.Id, new Indice.ArquivosClipe(original, proxy, capa, pasta));
-        }
-
-        // 3. Transcrição (45–100%)
-        var transcritos = 0;
-        if (p.Transcrever)
-        {
-            if (_transcritor.Verificar() is { } erroModelo)
-                throw new InvalidOperationException(erroModelo);
-
-            var pendentes = registrados.Where(c => p.Retranscrever || !c.Transcrito).ToList();
-            var temp = Path.Combine(Path.GetTempPath(), "CultivaStudio");
-            Directory.CreateDirectory(temp);
-
-            for (var k = 0; k < pendentes.Count; k++)
-            {
-                var c = pendentes[k];
-                var original = Path.Combine(pasta, c.CaminhoRelativo);
-                await Progresso(tarefa, cts, 45 + 55 * k / pendentes.Count,
-                    $"Transcrevendo ({k + 1} de {pendentes.Count}): {Path.GetFileName(original)}", StatusGravacao.Transcrevendo);
-
-                var palavras = new List<Palavra>();
-                if (midias.TryGetValue(c.CaminhoRelativo, out var m) && m.TemAudio)
-                {
-                    var wav = Path.Combine(temp, $"{c.Id}.wav");
-                    try
-                    {
-                        await _ffmpeg.ExtrairAudioAsync(original, wav, ct);
-                        palavras = await _transcritor.TranscreverAsync(wav, ct);
-                    }
-                    finally { TentarApagar(wav); }
-                }
-                await _api.EnviarTranscricaoAsync(c.Id, palavras, ct);
-                transcritos++;
-            }
-        }
-
-        var msg = $"{registrados.Count} clipes prontos" + (p.Transcrever ? $", {transcritos} transcritos." : ".");
-        _estado.Avisar("Cultiva Studio", $"Importação concluída: {msg}");
-        return new ResultadoTarefa(msg, pasta, Clipes: registrados.Count);
-    }
-
-    // ── Exportar ────────────────────────────────────────────────────────────
-
-    private async Task<ResultadoTarefa> ExportarAsync(TarefaAgente tarefa, ParametrosExportar p, CancellationTokenSource cts)
-    {
-        var ct = cts.Token;
-        if (await _ffmpeg.VerificarAsync(ct) is { } erroFfmpeg)
-            throw new InvalidOperationException(erroFfmpeg);
-
-        foreach (var item in p.Itens)
-            if (!File.Exists(item.Origem))
-                throw new FileNotFoundException($"Arquivo original não encontrado neste PC: {item.Origem}");
-
-        Directory.CreateDirectory(p.PastaDestino);
-        // Exportação anterior: remove os clipes antigos para a numeração não misturar
-        foreach (var antigo in Directory.EnumerateFiles(p.PastaDestino, "*.mp4"))
-            TentarApagar(antigo);
-
-        var gerados = new List<string>();
-        for (var k = 0; k < p.Itens.Count; k++)
-        {
-            var item = p.Itens[k];
-            await Progresso(tarefa, cts, 100 * k / p.Itens.Count, $"Renderizando {k + 1} de {p.Itens.Count}: {item.Arquivo}", null);
-            await _ffmpeg.RenderizarAsync(item, Path.Combine(p.PastaDestino, item.Arquivo), p.Vertical, p.NormalizarVolume, ct);
-            gerados.Add(item.Arquivo);
-        }
-
-        foreach (var texto in p.ArquivosTexto)
-        {
-            var nome = Path.GetFileName(texto.Nome); // nunca sai da pasta de destino
-            await File.WriteAllTextAsync(Path.Combine(p.PastaDestino, nome), texto.Conteudo, new System.Text.UTF8Encoding(true), ct);
-            gerados.Add(nome);
-        }
-
-        _indice.RegistrarExportacao(p.PastaDestino);
-        _estado.Avisar("Cultiva Studio", $"Exportação pronta: {p.Titulo}");
-        return new ResultadoTarefa($"{p.Itens.Count} clipes exportados.", p.PastaDestino, gerados);
-    }
-
-    // ── Limpar ──────────────────────────────────────────────────────────────
-
-    private async Task<ResultadoTarefa> LimparAsync(TarefaAgente tarefa, ParametrosLimpar p, CancellationTokenSource cts)
-    {
-        long bytes = 0;
-        foreach (var pasta in p.Pastas)
-        {
-            var alvo = Path.Combine(pasta, PastaStudio);
-            await Progresso(tarefa, cts, 50, $"Limpando {alvo}", null);
-            if (Directory.Exists(alvo))
-            {
-                bytes += Directory.EnumerateFiles(alvo, "*", SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length);
-                Directory.Delete(alvo, recursive: true);
-            }
-            _indice.RemoverPasta(pasta);
-        }
-        var gb = bytes / 1024d / 1024 / 1024;
-        return new ResultadoTarefa($"{gb:0.0} GB liberados (originais intactos).");
+        var gasto = Math.Round(relogio.Elapsed.TotalSeconds, 1);
+        var msg = $"{nome} transcrito em {Duracao(gasto)}.";
+        _estado.Avisar("Cultiva Studio", msg);
+        return new ResultadoTarefa(msg, arquivo, gasto, _transcritor.Motor);
     }
 
     // ── Apoio ───────────────────────────────────────────────────────────────
 
     /// <summary>Envia o progresso; se o usuário cancelou no site, cancela a execução.</summary>
-    private async Task Progresso(TarefaAgente tarefa, CancellationTokenSource cts, int progresso, string mensagem, StatusGravacao? status)
+    private async Task Progresso(TarefaAgente tarefa, CancellationTokenSource cts, int progresso, string mensagem)
     {
         _estado.Definir(true, true, mensagem);
-        var continuar = await _api.ProgressoAsync(tarefa.Id, progresso, mensagem, status is null ? null : (int)status, cts.Token);
+        var continuar = await _api.ProgressoAsync(tarefa.Id, progresso, mensagem, cts.Token);
         if (!continuar) cts.Cancel();
         cts.Token.ThrowIfCancellationRequested();
     }
+
+    private static string Duracao(double segundos) =>
+        segundos < 60 ? $"{segundos:0} s" : $"{(int)(segundos / 60)} min {segundos % 60:00} s";
 
     private static T Ler<T>(TarefaAgente tarefa) where T : new() =>
         tarefa.Parametros is { } p ? p.Deserialize<T>(ApiCliente.Json) ?? new T() : new T();

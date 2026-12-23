@@ -37,7 +37,6 @@ internal static class Program
         builder.Services.AddSingleton(config);
         builder.Services.AddSingleton(api);
         builder.Services.AddSingleton<Estado>();
-        builder.Services.AddSingleton<Indice>();
         builder.Services.AddSingleton<Ffmpeg>();
         builder.Services.AddSingleton<Transcritor>();
         builder.Services.AddHostedService<Trabalhador>();

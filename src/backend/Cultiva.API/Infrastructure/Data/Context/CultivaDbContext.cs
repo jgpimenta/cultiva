@@ -47,14 +47,18 @@ public class CultivaDbContext : DbContext
     public DbSet<YoutubeVideoMetrica> YoutubeVideoMetricas => Set<YoutubeVideoMetrica>();
     public DbSet<YoutubeImpressaoDiaria> YoutubeImpressoesDiarias => Set<YoutubeImpressaoDiaria>();
 
-    // Studio (produção de vídeos: ideia -> vídeos longos e shorts)
-    public DbSet<StudioIdeia> StudioIdeias => Set<StudioIdeia>();
-    public DbSet<StudioVideo> StudioVideos => Set<StudioVideo>();
+    // Canais do YouTube de terceiros (só dados públicos, com histórico de coletas)
+    public DbSet<YoutubeCanalPublico> YoutubeCanaisPublicos => Set<YoutubeCanalPublico>();
+    public DbSet<YoutubeCanalPublicoColeta> YoutubeCanaisPublicosColetas => Set<YoutubeCanalPublicoColeta>();
+    public DbSet<YoutubeCanalPublicoTopVideo> YoutubeCanaisPublicosTopVideos => Set<YoutubeCanalPublicoTopVideo>();
+
+    // Studio (workflow de produção de vídeos, da ideia à publicação)
+    public DbSet<StudioProducao> StudioProducoes => Set<StudioProducao>();
+    public DbSet<StudioEtapa> StudioEtapas => Set<StudioEtapa>();
+    public DbSet<StudioEtapaModelo> StudioEtapaModelos => Set<StudioEtapaModelo>();
+    public DbSet<StudioPrompt> StudioPrompts => Set<StudioPrompt>();
+    public DbSet<StudioTranscricao> StudioTranscricoes => Set<StudioTranscricao>();
     public DbSet<StudioConfiguracao> StudioConfiguracoes => Set<StudioConfiguracao>();
-    public DbSet<StudioGravacao> StudioGravacoes => Set<StudioGravacao>();
-    public DbSet<StudioClipe> StudioClipes => Set<StudioClipe>();
-    public DbSet<StudioTrecho> StudioTrechos => Set<StudioTrecho>();
-    public DbSet<StudioSequenciaItem> StudioSequenciaItens => Set<StudioSequenciaItem>();
     public DbSet<StudioTarefa> StudioTarefas => Set<StudioTarefa>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

@@ -1,0 +1,169 @@
+<a class="voltar" routerLink="/studio"><mat-icon>arrow_back</mat-icon> Vídeos</a>
+
+@if (erro(); as mensagem) {
+  <app-alert tone="danger" [message]="mensagem" />
+}
+
+@if (producao(); as p) {
+  <app-page-header [title]="p.titulo" [subtitle]="subtitulo()">
+    <span class="aviso-salvo" aria-live="polite">
+      @if (salvando()) {
+        Salvando...
+      } @else if (salvo()) {
+        <mat-icon>check_circle</mat-icon> Salvo
+      }
+    </span>
+    @if (p.urlYoutube && !celular()) {
+      <a mat-stroked-button [href]="p.urlYoutube" target="_blank" rel="noopener"><mat-icon>smart_display</mat-icon> Ver no YouTube</a>
+    }
+    <button mat-icon-button type="button" title="Mais ações" aria-label="Mais ações" [matMenuTriggerFor]="menu"><mat-icon>more_vert</mat-icon></button>
+    <mat-menu #menu="matMenu">
+      <button mat-menu-item type="button" (click)="editando.set(true)"><mat-icon>edit</mat-icon> Editar dados</button>
+      <button mat-menu-item type="button" (click)="arquivar(p)">
+        <mat-icon>inventory_2</mat-icon> {{ p.arquivada ? 'Desarquivar' : 'Arquivar' }}
+      </button>
+      <button mat-menu-item type="button" (click)="excluir(p)"><mat-icon>delete</mat-icon> Excluir</button>
+    </mat-menu>
+  </app-page-header>
+
+  @if (editando()) {
+    <app-studio-dados-form [inicial]="p" (salvou)="salvarDados($event)" (cancelou)="editando.set(false)" />
+  }
+
+  <div class="pagina">
+    <nav class="cv-card etapas" aria-label="Etapas do vídeo">
+      <div class="progresso">
+        <app-progress-bar [value]="percentual()" />
+        <span class="sub">{{ prontas() }} de {{ total() }} etapas</span>
+      </div>
+      @for (f of fases(); track f.valor) {
+        <h4>{{ f.texto }}</h4>
+        @for (e of f.etapas; track e.id) {
+          <div class="etapa" [class.ativa]="e.id === etapa()?.id" [class.feita]="e.status === Status.Concluida" [class.pulada]="e.status === Status.Pulada">
+            <button type="button" class="marca" [title]="e.status === Status.Concluida ? 'Reabrir' : 'Concluir'"
+              [attr.aria-label]="(e.status === Status.Concluida ? 'Reabrir ' : 'Concluir ') + e.nome" (click)="alternar(e)">
+              <mat-icon>{{ statusEtapa[e.status].icone }}</mat-icon>
+            </button>
+            <button type="button" class="nome" (click)="abrir(e.id)">{{ e.nome }}</button>
+          </div>
+        }
+      }
+      @if (celular()) {
+        <!-- etapas novas: só no computador -->
+      } @else if (novaEtapa()) {
+        <form class="nova" (ngSubmit)="criarEtapa()">
+          <input name="nome" maxlength="100" placeholder="Nome da etapa" aria-label="Nome da etapa" [(ngModel)]="nomeEtapa" />
+          <select name="fase" aria-label="Fase" [(ngModel)]="faseEtapa">
+            @for (f of todasFases; track f.valor) {
+              <option [ngValue]="f.valor">{{ f.texto }}</option>
+            }
+          </select>
+          <button mat-button type="submit" [disabled]="!nomeEtapa.trim()">Criar</button>
+          <button mat-button type="button" (click)="novaEtapa.set(false)">Cancelar</button>
+        </form>
+      } @else {
+        <button mat-button type="button" (click)="novaEtapa.set(true)"><mat-icon>add</mat-icon> Etapa só deste vídeo</button>
+      }
+    </nav>
+
+    <!-- track: cada etapa ganha um painel novo, sem sobras da anterior -->
+    @for (e of etapaLista(); track e.id) {
+      <main class="painel" [class.anotacoes-primeiro]="e.tipo === Tipo.Metadados">
+        <section class="cv-card bloco bloco--resumo">
+          <header class="bloco__topo">
+            <div>
+              <h3>{{ e.nome }}</h3>
+              @if (e.dica) {
+                <p>{{ e.dica }}</p>
+              }
+            </div>
+            <app-status-chip [label]="statusEtapa[e.status].texto" [tone]="statusEtapa[e.status].tom" />
+          </header>
+
+          <div class="acoes">
+            @if (e.status === Status.Concluida || e.status === Status.Pulada) {
+              <button mat-stroked-button type="button" (click)="mudarStatus(e, Status.EmAndamento)"><mat-icon>undo</mat-icon> Reabrir</button>
+            } @else {
+              <button mat-flat-button color="primary" type="button" (click)="concluirEAvancar(e, Status.Concluida)"><mat-icon>check</mat-icon> {{ celular() ? 'Concluir etapa' : 'Concluir e ir para a próxima' }}</button>
+              <button mat-button type="button" (click)="concluirEAvancar(e, Status.Pulada)">Não se aplica</button>
+            }
+            @if (e.ferramentaUrl) {
+              <a mat-stroked-button [href]="e.ferramentaUrl" target="_blank" rel="noopener">
+                <mat-icon>open_in_new</mat-icon> Abrir {{ e.ferramentaNome || 'ferramenta' }}
+              </a>
+            }
+            @if (e.tipo === Tipo.Personalizada) {
+              <button mat-button type="button" (click)="excluirEtapa(e)"><mat-icon>delete</mat-icon> Excluir etapa</button>
+            }
+          </div>
+
+          <ul class="checklist">
+            @for (item of e.checklist; track $index) {
+              <li>
+                <mat-checkbox [checked]="item.feito" (change)="marcarItem(e, $index, $event.checked)">{{ item.texto }}</mat-checkbox>
+                <button type="button" class="remover" [attr.aria-label]="'Remover ' + item.texto" title="Remover" (click)="removerItem(e, $index)"><mat-icon>close</mat-icon></button>
+              </li>
+            }
+            <li>
+              <input #novoItem class="novo-item" maxlength="300" placeholder="Adicionar item à lista e apertar Enter" aria-label="Novo item da lista"
+                (keydown.enter)="adicionarItem(e, novoItem.value); novoItem.value = ''" />
+            </li>
+          </ul>
+        </section>
+
+        @switch (e.tipo) {
+          @case (Tipo.Transcricao) {
+            <section class="cv-card bloco">
+              <header class="titulo-agente">
+                <h3>Áudio e transcrição</h3>
+                <app-studio-agente-indicador />
+              </header>
+              <app-studio-transcricao [producaoId]="p.id" [titulo]="p.titulo" [transcricao]="p.transcricao" (mudou)="receberTranscricao($event)" />
+            </section>
+          }
+          @case (Tipo.Metadados) {
+            <section class="cv-card bloco" id="textos-youtube">
+              <h3>Textos do YouTube</h3>
+              <app-studio-metadados [dados]="p.metadados" [rodape]="p.rodapeDescricao" [temTranscricao]="!!p.transcricao?.segmentos?.length"
+                [(proposta)]="proposta" (mudou)="editarMetadados($event)" />
+            </section>
+          }
+          @case (Tipo.Publicar) {
+            <section class="cv-card bloco">
+              <h3>Textos para colar no YouTube</h3>
+              <app-studio-publicar [producao]="p" (salvouUrl)="salvarUrl(p, $event)" />
+            </section>
+          }
+        }
+
+        @if (e.tipo === Tipo.Metadados) {
+          <section class="cv-card bloco bloco--anotacoes">
+            <h3>Prompt padrão</h3>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo">
+              <textarea matInput cdkTextareaAutosize cdkAutosizeMinRows="4" cdkAutosizeMaxRows="24" aria-label="Prompt padrão"
+                placeholder="Como você quer os títulos, a descrição e os capítulos"
+                [ngModel]="p.promptMetadados ?? ''" (ngModelChange)="editarPrompt($event)"></textarea>
+              <mat-hint>Vale para todos os vídeos. Mudar aqui muda para todos.</mat-hint>
+            </mat-form-field>
+          </section>
+        }
+
+        <section class="cv-card bloco bloco--anotacoes">
+          <h3>{{ rotuloConteudo(e) }}</h3>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo">
+            <textarea matInput cdkTextareaAutosize cdkAutosizeMinRows="4" cdkAutosizeMaxRows="24" [attr.aria-label]="rotuloConteudo(e)"
+              [placeholder]="dicaConteudo(e)" [ngModel]="e.conteudo ?? ''" (ngModelChange)="editar(e.id, { conteudo: $event })"></textarea>
+          </mat-form-field>
+
+          @if (e.tipo === Tipo.Metadados) {
+            <button class="gerar" mat-flat-button color="primary" type="button" [disabled]="gerando()" (click)="gerarMetadados(e)">
+              <mat-icon>auto_awesome</mat-icon> {{ gerando() ? 'A IA está escrevendo...' : 'Gerar título, descrição e capítulos' }}
+            </button>
+          }
+        </section>
+      </main>
+    }
+  </div>
+} @else if (!erro()) {
+  <p class="vazio">Carregando...</p>
+}

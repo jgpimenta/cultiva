@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Cultiva.API.Application.DTOs.Studio;
 using Cultiva.API.Domain.Entities.Studio;
 using Cultiva.API.Domain.Enums;
@@ -11,216 +12,219 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Cultiva.API.Application.Services.Studio;
 
-/// <summary>IA do Studio: roteiro (gerar e revisar) e sugestão de shorts. Nada é gravado aqui.</summary>
-public class StudioIaService
+/// <summary>IA do Studio: monta prompts com os dados do vídeo, executa e gera título, descrição e capítulos.</summary>
+public partial class StudioIaService
 {
-    private static readonly string[] TodosOsBlocos = ["hook", "desenvolvimento", "cta", "finalizacao", "cenas"];
+    /// <summary>Limite de transcrição enviada (cerca de 2 horas de fala), para controlar o custo.</summary>
+    private const int MaximoCaracteresTranscricao = 120_000;
 
-    /// <summary>Limite de texto da transcrição enviado para sugerir shorts (controla o custo).</summary>
-    private const int MaximoCaracteresTranscricao = 60_000;
+    // Regras do YouTube para capítulos
+    private const int MinimoCapitulos = 3;
+    private const int IntervaloMinimoCapitulos = 10;
 
     private readonly CultivaDbContext _context;
     private readonly OpenAiClient _ia;
     private readonly StudioConfiguracaoService _config;
-    private readonly ILogger<StudioIaService> _logger;
 
-    public StudioIaService(CultivaDbContext context, OpenAiClient ia, StudioConfiguracaoService config, ILogger<StudioIaService> logger)
+    public StudioIaService(CultivaDbContext context, OpenAiClient ia, StudioConfiguracaoService config)
     {
         _context = context;
         _ia = ia;
         _config = config;
-        _logger = logger;
     }
 
-    // ── Roteiro ─────────────────────────────────────────────────────────────
+    [GeneratedRegex(@"\{\{\s*([a-z_]+)\s*\}\}", RegexOptions.IgnoreCase)]
+    private static partial Regex Variavel();
 
-    public async Task<StudioRoteiroPropostaDTO> GerarRoteiroAsync(Guid usuarioId, Guid videoId, StudioRoteiroGerarDTO dto, CancellationToken ct)
+    // ── Prompts das etapas ──────────────────────────────────────────────────
+
+    /// <summary>Troca as variáveis pelos dados do vídeo, para o usuário colar em outra IA.</summary>
+    public async Task<string> MontarPromptAsync(Guid usuarioId, Guid etapaId, StudioIaPedidoDTO dto, CancellationToken ct)
+    {
+        var p = await CarregarPorEtapaAsync(usuarioId, etapaId, ct);
+        return Montar(p, dto.Texto, dto.Instrucoes);
+    }
+
+    /// <summary>Executa o prompt direto. Não grava: o usuário decide se usa a resposta.</summary>
+    public async Task<string> ExecutarAsync(Guid usuarioId, Guid etapaId, StudioIaPedidoDTO dto, CancellationToken ct)
     {
         GarantirConfigurado();
-        var (video, ideia) = await CarregarAsync(usuarioId, videoId, ct);
+        var p = await CarregarPorEtapaAsync(usuarioId, etapaId, ct);
+        var pedido = Montar(p, dto.Texto, dto.Instrucoes);
         var config = await _config.ObterOuCriarAsync(usuarioId);
 
-        var blocos = (dto.Blocos is { Count: > 0 } ? dto.Blocos : TodosOsBlocos.ToList())
-            .Select(b => b.Trim().ToLowerInvariant())
-            .Where(TodosOsBlocos.Contains)
-            .ToHashSet();
-        if (blocos.Count == 0)
-            throw new ArgumentException("Escolha ao menos um bloco para gerar.");
+        var sistema = $"""
+            Você ajuda o dono de um canal de YouTube a produzir os vídeos dele.
+            Responda em português do Brasil, direto ao ponto, em texto simples pronto para copiar.
+            Não faça perguntas no fim nem ofereça ajuda extra.
 
-        var curto = video.Tipo == StudioVideoTipo.Short;
-        var instrucoes = $"""
-            Você é roteirista de um canal brasileiro de YouTube sobre lugares, história e curiosidades.
-            Escreva roteiros para serem FALADOS em voz alta pelo apresentador durante a gravação no local.
+            Estilo do canal:
+            {config.InstrucoesCanal ?? StudioConfiguracaoService.InstrucoesPadrao}
+            """;
+        return await _ia.GerarTextoAsync(sistema, pedido, ct, dto.BuscarWeb);
+    }
 
-            Formato: {(curto ? "SHORT/REEL vertical de 20 a 60 segundos" : "vídeo longo de YouTube (8 a 20 minutos)")}.
-            - Hook: {(curto ? "até 3 segundos de fala, algo que faça a pessoa parar de rolar a tela" : "os primeiros 30 segundos; precisa prender a atenção")}. Dê exatamente 3 opções diferentes entre si.
-            - Desenvolvimento: tópicos curtos, um por linha começando com "- ", na ordem em que serão gravados. {(curto ? "No máximo 4 tópicos." : "De 6 a 12 tópicos.")}
-            - CTA: exatamente 3 opções, naturais e engraçadas, cada uma com o momento sugerido para entrar.
-            - Finalização: 1 ou 2 opções.
-            - Cenas: lista do que gravar (falas e B-rolls), cada uma ligada a um bloco (hook, desenvolvimento, cta, finalizacao).
+    private static string Montar(StudioProducao p, string? texto, string? instrucoes)
+    {
+        if (string.IsNullOrWhiteSpace(texto))
+            throw new ArgumentException("Escreva ou escolha um prompt.");
 
-            Gere SOMENTE estes blocos: {string.Join(", ", blocos)}. Para os outros devolva lista vazia ou texto vazio.
-            Se o usuário já escreveu algo num bloco, respeite as ideias dele e complete ou melhore, sem mudar o sentido.
-            Não invente fatos históricos específicos (datas, nomes) que não estejam nas informações; quando precisar, escreva [CONFERIR: ...].
+        var usouInstrucoes = false;
+        var montado = Variavel().Replace(texto.Trim(), m =>
+        {
+            var nome = m.Groups[1].Value.ToLowerInvariant();
+            if (nome == "instrucoes") usouInstrucoes = true;
+            var valor = nome switch
+            {
+                "titulo" => p.Titulo,
+                "local" => p.Local,
+                "ideia" => Conteudo(p, StudioEtapaTipo.Ideia),
+                "roteiro" => Conteudo(p, StudioEtapaTipo.Roteiro),
+                "conceito_thumb" => Conteudo(p, StudioEtapaTipo.ThumbConceito),
+                "titulo_final" => p.YtTitulo ?? p.Titulo,
+                "descricao" => p.YtDescricao,
+                "instrucoes" => instrucoes,
+                "transcricao" => TranscricaoObrigatoria(p),
+                _ => m.Value // variável desconhecida fica como foi escrita
+            };
+            return string.IsNullOrWhiteSpace(valor) ? "(não informado)" : valor.Trim();
+        });
 
-            Instruções fixas do canal:
+        if (!usouInstrucoes && !string.IsNullOrWhiteSpace(instrucoes))
+            montado += $"\n\nInstruções adicionais:\n{instrucoes.Trim()}";
+        return montado;
+    }
+
+    private static string? Conteudo(StudioProducao p, StudioEtapaTipo tipo) =>
+        p.Etapas.FirstOrDefault(e => e.Tipo == tipo)?.Conteudo;
+
+    private static string TranscricaoObrigatoria(StudioProducao p) =>
+        Transcricao(p) ?? throw new InvalidOperationException("Este prompt usa a transcrição. Faça antes a etapa \"Transcrição do áudio\".");
+
+    /// <summary>Uma linha por frase: "[02:15] texto".</summary>
+    private static string? Transcricao(StudioProducao p)
+    {
+        var segmentos = StudioTranscricaoService.LerSegmentos(p.Transcricao?.SegmentosJson);
+        if (segmentos.Count == 0) return null;
+        var sb = new StringBuilder();
+        foreach (var s in segmentos)
+        {
+            if (sb.Length > MaximoCaracteresTranscricao)
+            {
+                sb.AppendLine("[transcrição cortada por tamanho]");
+                break;
+            }
+            sb.AppendLine($"[{Tempo((int)s.I)}] {s.T}");
+        }
+        return sb.ToString().TrimEnd();
+    }
+
+    // ── Título, descrição e capítulos ───────────────────────────────────────
+
+    public async Task<StudioMetadadosPropostaDTO> GerarMetadadosAsync(Guid usuarioId, Guid producaoId, StudioMetadadosGerarDTO dto, CancellationToken ct)
+    {
+        GarantirConfigurado();
+        var p = await Consulta().FirstOrDefaultAsync(x => x.Id == producaoId && x.UsuarioId == usuarioId, ct)
+            ?? throw new ArgumentException($"Vídeo com ID {producaoId} não encontrado.");
+        var config = await _config.ObterOuCriarAsync(usuarioId);
+        var transcricao = Transcricao(p);
+        var prompt = StudioConfiguracaoService.Limpar(dto.Prompt) ?? config.PromptMetadados;
+        var pedidoExtra = prompt is null ? null : Montar(p, prompt, null);
+
+        var sistema = $"""
+            Você escreve os textos de publicação de um canal brasileiro de YouTube.
+
+            - titulos: 5 opções diferentes entre si, cada uma com até 70 caracteres (nunca mais de 100). Fiéis ao vídeo, sem caça-clique falso.
+            - descricao: de 2 a 4 parágrafos curtos. As duas primeiras frases precisam funcionar sozinhas na busca.
+              Não inclua capítulos, hashtags, links nem redes sociais: eles entram depois.
+            - capitulos: de 4 a 12, cobrindo o vídeo inteiro. Copie o tempo da linha da transcrição em que o assunto começa.
+              O primeiro é 00:00. Títulos com até 40 caracteres. Sem transcrição, devolva lista vazia.
+            - tags: de 10 a 15 termos de busca, sem "#".
+            - hashtags: de 3 a 5, com "#" e sem espaços.
+            - comentarioFixado: um comentário curto que convide a responder.
+
+            A transcrição é automática: corrija nomes próprios com ajuda do nome do vídeo, do local e da ideia.
+            Use só informações do material recebido.
+
+            O prompt e as anotações do dono do canal valem mais que o estilo do canal e que as orientações acima sobre tom,
+            tamanho e formato dos textos. As anotações são só deste vídeo e valem mais que o prompt.
+            Não mudam: 5 títulos de até 100 caracteres, os tempos dos capítulos e não inventar fatos.
+
+            Estilo do canal:
             {config.InstrucoesCanal ?? StudioConfiguracaoService.InstrucoesPadrao}
             """;
 
         var sb = new StringBuilder();
-        sb.AppendLine($"Ideia: {ideia.Titulo}");
-        if (ideia.Local is not null) sb.AppendLine($"Local: {ideia.Local}");
-        if (ideia.Descricao is not null) sb.AppendLine($"Descrição: {ideia.Descricao}");
-        if (ideia.Notas is not null) sb.AppendLine($"Notas: {ideia.Notas}");
-        if (ideia.Tags is not null) sb.AppendLine($"Tags: {ideia.Tags}");
-        sb.AppendLine($"Título de trabalho do vídeo: {video.Titulo}");
-        AnexarBloco(sb, "Hook atual", dto.RoteiroHook);
-        AnexarBloco(sb, "Desenvolvimento atual", dto.RoteiroDesenvolvimento);
-        AnexarBloco(sb, "CTA atual", dto.RoteiroCta);
-        AnexarBloco(sb, "Finalização atual", dto.RoteiroFinalizacao);
-        if (!string.IsNullOrWhiteSpace(dto.Instrucoes)) sb.AppendLine($"\nPedido do apresentador agora: {dto.Instrucoes.Trim()}");
+        sb.AppendLine($"Vídeo: {p.Titulo}");
+        Anexar(sb, "Local", p.Local);
+        Anexar(sb, "Ideia", Conteudo(p, StudioEtapaTipo.Ideia));
+        Anexar(sb, "Conceito da thumb", Conteudo(p, StudioEtapaTipo.ThumbConceito));
+        Anexar(sb, "Prompt do dono do canal", pedidoExtra);
+        Anexar(sb, "Anotações do dono do canal", dto.Instrucoes);
+        // Sem transcrição, o roteiro é o que melhor descreve o vídeo
+        if (transcricao is null) Anexar(sb, "Roteiro", Conteudo(p, StudioEtapaTipo.Roteiro));
+        else Anexar(sb, "Transcrição", transcricao);
 
-        var json = await _ia.GerarJsonAsync(instrucoes, [new ConteudoIa.Texto(sb.ToString())], "roteiro_video", SchemaRoteiro(), ct);
+        var json = await _ia.GerarJsonAsync(sistema, [new ConteudoIa.Texto(sb.ToString())], "metadados_video", Schema(), ct);
 
-        var proposta = new StudioRoteiroPropostaDTO
+        var proposta = new StudioMetadadosPropostaDTO
         {
-            Hooks = Strings(json, "hooks"),
-            Desenvolvimento = Texto(json, "desenvolvimento"),
-            Finalizacoes = Strings(json, "finalizacoes"),
-            Ctas = json.GetProperty("ctas").EnumerateArray()
-                .Select(c => new StudioCtaSugestaoDTO { Texto = c.GetProperty("texto").GetString() ?? "", Momento = c.GetProperty("momento").GetString() ?? "" })
-                .Where(c => c.Texto.Length > 0).ToList(),
-            Cenas = json.GetProperty("cenas").EnumerateArray()
-                .Select(c => new StudioCenaDTO { Bloco = c.GetProperty("bloco").GetString() ?? "", Cena = c.GetProperty("cena").GetString() ?? "" })
-                .Where(c => c.Cena.Length > 0).ToList()
+            Titulos = Strings(json, "titulos").Take(5).ToList(),
+            Descricao = json.GetProperty("descricao").GetString()?.Trim() ?? "",
+            Tags = string.Join(", ", Strings(json, "tags").Select(t => t.TrimStart('#').Replace(",", ""))),
+            Hashtags = string.Join(' ', Strings(json, "hashtags").Select(h => "#" + h.Replace("#", "").Replace(" ", ""))),
+            ComentarioFixado = json.GetProperty("comentarioFixado").GetString()?.Trim() ?? ""
         };
 
-        // Guarda o pedido para a próxima vez (não mexe nos blocos)
-        var entidade = await _context.StudioVideos.FirstAsync(v => v.Id == videoId, ct);
-        entidade.RoteiroInstrucoes = StudioIdeiaService.Limpar(dto.Instrucoes);
-        await _context.SaveChangesAsync(ct);
-
-        _logger.LogInformation("Roteiro gerado por IA para o vídeo {VideoId} (blocos: {Blocos})", videoId, string.Join(",", blocos));
+        if (transcricao is null)
+            proposta.Avisos.Add("Sem transcrição não dá para criar os capítulos. Faça a etapa \"Transcrição do áudio\" e gere de novo.");
+        else
+        {
+            var capitulos = AjustarCapitulos(
+                json.GetProperty("capitulos").EnumerateArray()
+                    .Select(c => (Tempo: c.GetProperty("tempo").GetString(), Titulo: c.GetProperty("titulo").GetString())),
+                (int)(p.Transcricao?.DuracaoSeg ?? 0));
+            if (capitulos.Count >= MinimoCapitulos)
+                proposta.Capitulos = string.Join('\n', capitulos.Select(c => $"{Tempo(c.Seg)} {c.Titulo}"));
+            else
+                proposta.Avisos.Add("O vídeo é curto demais ou não tem assuntos suficientes para capítulos (o YouTube exige ao menos 3).");
+        }
         return proposta;
     }
 
-    public async Task<StudioRoteiroRevisaoDTO> RevisarRoteiroAsync(Guid usuarioId, Guid videoId, StudioRoteiroGerarDTO dto, CancellationToken ct)
+    /// <summary>Aplica as regras do YouTube: começa em 00:00, em ordem, com pelo menos 10 s cada.</summary>
+    public static List<(int Seg, string Titulo)> AjustarCapitulos(IEnumerable<(string? Tempo, string? Titulo)> brutos, int duracaoSeg)
     {
-        GarantirConfigurado();
-        var (video, ideia) = await CarregarAsync(usuarioId, videoId, ct);
-        var config = await _config.ObterOuCriarAsync(usuarioId);
-
-        if (string.IsNullOrWhiteSpace(dto.RoteiroHook) && string.IsNullOrWhiteSpace(dto.RoteiroDesenvolvimento)
-            && string.IsNullOrWhiteSpace(dto.RoteiroCta) && string.IsNullOrWhiteSpace(dto.RoteiroFinalizacao))
-            throw new ArgumentException("Escreva algum bloco do roteiro antes de pedir a revisão.");
-
-        var instrucoes = $"""
-            Você revisa roteiros falados de um canal brasileiro de YouTube sobre lugares e história.
-            Formato: {(video.Tipo == StudioVideoTipo.Short ? "short/reel vertical" : "vídeo longo")}.
-            Faça de 2 a 6 comentários objetivos (ritmo, força do hook, naturalidade do CTA, fechamento).
-            Para cada bloco, devolva uma versão revisada SÓ se houver melhoria real; caso contrário devolva null.
-            Mantenha a voz e as ideias do autor; não reescreva tudo. Não invente fatos.
-
-            Instruções fixas do canal:
-            {config.InstrucoesCanal ?? StudioConfiguracaoService.InstrucoesPadrao}
-            """;
-
-        var sb = new StringBuilder();
-        sb.AppendLine($"Ideia: {ideia.Titulo}{(ideia.Local is null ? "" : $" ({ideia.Local})")}");
-        AnexarBloco(sb, "Hook", dto.RoteiroHook);
-        AnexarBloco(sb, "Desenvolvimento", dto.RoteiroDesenvolvimento);
-        AnexarBloco(sb, "CTA", dto.RoteiroCta);
-        AnexarBloco(sb, "Finalização", dto.RoteiroFinalizacao);
-        if (!string.IsNullOrWhiteSpace(dto.Instrucoes)) sb.AppendLine($"\nPedido do autor: {dto.Instrucoes.Trim()}");
-
-        var json = await _ia.GerarJsonAsync(instrucoes, [new ConteudoIa.Texto(sb.ToString())], "revisao_roteiro", SchemaRevisao(), ct);
-        return new StudioRoteiroRevisaoDTO
+        var lista = new List<(int Seg, string Titulo)>();
+        foreach (var (seg, titulo) in brutos
+            .Select(b => (Seg: LerTempo(b.Tempo), Titulo: (b.Titulo ?? "").Replace('\n', ' ').Trim()))
+            .Where(b => b.Seg is not null && b.Titulo.Length > 0)
+            .Select(b => (b.Seg!.Value, b.Titulo))
+            .OrderBy(b => b.Value))
         {
-            Comentarios = Strings(json, "comentarios"),
-            Hook = Texto(json, "hook"),
-            Desenvolvimento = Texto(json, "desenvolvimento"),
-            Cta = Texto(json, "cta"),
-            Finalizacao = Texto(json, "finalizacao")
-        };
+            var inicio = lista.Count == 0 ? 0 : seg;
+            if (lista.Count > 0 && inicio - lista[^1].Seg < IntervaloMinimoCapitulos) continue;
+            if (duracaoSeg > 0 && inicio > 0 && duracaoSeg - inicio < IntervaloMinimoCapitulos) continue;
+            lista.Add((inicio, titulo));
+        }
+        return lista;
     }
 
-    // ── Shorts ──────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Sugere de 3 a 5 trechos autocontidos. Usa os clipes da sequência do vídeo; se ela estiver vazia,
-    /// todos os clipes com fala da ideia.
-    /// </summary>
-    public async Task<List<StudioShortSugestaoDTO>> SugerirShortsAsync(Guid usuarioId, Guid videoId, CancellationToken ct)
+    private static int? LerTempo(string? texto)
     {
-        GarantirConfigurado();
-        var (video, ideia) = await CarregarAsync(usuarioId, videoId, ct);
-
-        var idsSequencia = await _context.StudioSequenciaItens.AsNoTracking()
-            .Where(s => s.VideoId == videoId).Select(s => s.ClipeId).Distinct().ToListAsync(ct);
-
-        var consulta = _context.StudioClipes.AsNoTracking()
-            .Include(c => c.Trechos)
-            .Where(c => c.Gravacao.IdeiaId == ideia.Id && c.Transcrito);
-        consulta = idsSequencia.Count > 0
-            ? consulta.Where(c => idsSequencia.Contains(c.Id))
-            : consulta.Where(c => c.Classificacao == StudioClipeClassificacao.Fala);
-
-        var clipes = await consulta.OrderBy(c => c.Gravacao.DtCriacao).ThenBy(c => c.Ordem).ToListAsync(ct);
-        if (clipes.Count == 0)
-            throw new InvalidOperationException("Ainda não há transcrição. Importe a gravação e espere a transcrição terminar.");
-
-        // Linhas compactas: [c3 12.4-18.9] texto  (repetições descartadas ficam de fora)
-        var referencias = new Dictionary<string, StudioClipe>();
-        var sb = new StringBuilder();
-        for (var k = 0; k < clipes.Count && sb.Length < MaximoCaracteresTranscricao; k++)
+        var partes = (texto ?? "").Trim().Trim('[', ']').Split(':');
+        if (partes.Length is < 2 or > 3) return null;
+        var total = 0;
+        foreach (var parte in partes)
         {
-            var refClipe = $"c{k + 1}";
-            referencias[refClipe] = clipes[k];
-            foreach (var t in clipes[k].Trechos.Where(t => t.GrupoRepeticao is null || t.MelhorDoGrupo).OrderBy(t => t.Ordem))
-                sb.AppendLine($"[{refClipe} {F(t.Inicio)}-{F(t.Fim)}] {t.Texto}");
+            if (!int.TryParse(parte, NumberStyles.None, CultureInfo.InvariantCulture, out var n)) return null;
+            total = total * 60 + n;
         }
-
-        var instrucoes = $"""
-            Você é editor de shorts/reels de um canal brasileiro sobre lugares e história.
-            Abaixo está a transcrição das gravações, linha a linha: [clipe inicio-fim] texto (tempos em segundos).
-            Encontre de 3 a 5 trechos de 20 a 60 segundos, cada um DENTRO DE UM ÚNICO CLIPE, que se sustentem sozinhos
-            (façam sentido sem o resto do vídeo) e tenham gancho forte nos 3 primeiros segundos.
-            Use exatamente os tempos de início e fim das linhas (início de uma linha, fim de outra linha do mesmo clipe).
-            Para cada trecho: título curto do short, a frase de gancho, e o motivo da escolha em uma frase.
-            """;
-
-        var json = await _ia.GerarJsonAsync(
-            instrucoes,
-            [new ConteudoIa.Texto($"Vídeo: {video.Titulo}\nIdeia: {ideia.Titulo}\n\n{sb}")],
-            "sugestoes_shorts", SchemaShorts(), ct);
-
-        var sugestoes = new List<StudioShortSugestaoDTO>();
-        foreach (var s in json.GetProperty("sugestoes").EnumerateArray())
-        {
-            var refClipe = s.GetProperty("clipe").GetString() ?? "";
-            if (!referencias.TryGetValue(refClipe, out var clipe)) continue;
-
-            var inicio = Math.Max(0, (decimal)s.GetProperty("inicio").GetDouble());
-            var fim = Math.Min(clipe.DuracaoSeg, (decimal)s.GetProperty("fim").GetDouble());
-            if (fim - inicio < 5) continue;
-
-            sugestoes.Add(new StudioShortSugestaoDTO
-            {
-                ClipeId = clipe.Id,
-                ClipeNome = clipe.NomeArquivo,
-                Inicio = Math.Round(inicio, 3),
-                Fim = Math.Round(fim, 3),
-                Titulo = s.GetProperty("titulo").GetString() ?? "",
-                Gancho = s.GetProperty("gancho").GetString() ?? "",
-                Motivo = s.GetProperty("motivo").GetString() ?? "",
-                Texto = string.Join(' ', clipe.Trechos
-                    .Where(t => t.Fim > inicio && t.Inicio < fim && (t.GrupoRepeticao is null || t.MelhorDoGrupo))
-                    .OrderBy(t => t.Ordem).Select(t => t.Texto))
-            });
-        }
-        _logger.LogInformation("Shorts sugeridos para o vídeo {VideoId}: {Total}", videoId, sugestoes.Count);
-        return sugestoes;
+        return total;
     }
+
+    private static string Tempo(int seg) =>
+        seg >= 3600 ? $"{seg / 3600}:{seg / 60 % 60:00}:{seg % 60:00}" : $"{seg / 60:00}:{seg % 60:00}";
 
     // ── Apoio ───────────────────────────────────────────────────────────────
 
@@ -230,98 +234,44 @@ public class StudioIaService
             throw new InvalidOperationException("A integração com IA não está configurada no servidor (OpenAI:ApiKey).");
     }
 
-    private async Task<(StudioVideo Video, StudioIdeia Ideia)> CarregarAsync(Guid usuarioId, Guid videoId, CancellationToken ct)
-    {
-        var video = await _context.StudioVideos.AsNoTracking().Include(v => v.Ideia)
-            .FirstOrDefaultAsync(v => v.Id == videoId && v.Ideia.UsuarioId == usuarioId, ct)
-            ?? throw new ArgumentException($"Vídeo com ID {videoId} não encontrado.");
-        return (video, video.Ideia);
-    }
+    private IQueryable<StudioProducao> Consulta() =>
+        _context.StudioProducoes.AsNoTracking().AsSplitQuery().Include(x => x.Etapas).Include(x => x.Transcricao);
 
-    private static void AnexarBloco(StringBuilder sb, string nome, string? texto)
+    private async Task<StudioProducao> CarregarPorEtapaAsync(Guid usuarioId, Guid etapaId, CancellationToken ct) =>
+        await Consulta().FirstOrDefaultAsync(x => x.UsuarioId == usuarioId && x.Etapas.Any(e => e.Id == etapaId), ct)
+        ?? throw new ArgumentException($"Etapa com ID {etapaId} não encontrada.");
+
+    private static void Anexar(StringBuilder sb, string nome, string? texto)
     {
         if (!string.IsNullOrWhiteSpace(texto)) sb.AppendLine($"\n{nome}:\n{texto.Trim()}");
     }
 
-    private static List<string> Strings(JsonElement json, string nome) =>
-        json.GetProperty(nome).EnumerateArray().Select(e => e.GetString() ?? "").Where(s => s.Trim().Length > 0).ToList();
+    private static IEnumerable<string> Strings(JsonElement json, string nome) =>
+        json.GetProperty(nome).EnumerateArray().Select(e => (e.GetString() ?? "").Trim()).Where(s => s.Length > 0);
 
-    private static string? Texto(JsonElement json, string nome)
-    {
-        var e = json.GetProperty(nome);
-        return e.ValueKind == JsonValueKind.String && e.GetString()!.Trim().Length > 0 ? e.GetString()!.Trim() : null;
-    }
-
-    private static string F(decimal d) => d.ToString("0.0", CultureInfo.InvariantCulture);
-
-    private static JsonObject SchemaRoteiro() => (JsonObject)JsonNode.Parse("""
+    private static JsonObject Schema() => (JsonObject)JsonNode.Parse("""
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["hooks", "desenvolvimento", "ctas", "finalizacoes", "cenas"],
+          "required": ["titulos", "descricao", "capitulos", "tags", "hashtags", "comentarioFixado"],
           "properties": {
-            "hooks": { "type": "array", "items": { "type": "string" } },
-            "desenvolvimento": { "type": "string" },
-            "ctas": {
+            "titulos": { "type": "array", "items": { "type": "string" } },
+            "descricao": { "type": "string" },
+            "capitulos": {
               "type": "array",
               "items": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["texto", "momento"],
-                "properties": { "texto": { "type": "string" }, "momento": { "type": "string" } }
-              }
-            },
-            "finalizacoes": { "type": "array", "items": { "type": "string" } },
-            "cenas": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": ["bloco", "cena"],
-                "properties": { "bloco": { "type": "string" }, "cena": { "type": "string" } }
-              }
-            }
-          }
-        }
-        """)!;
-
-    private static JsonObject SchemaRevisao() => (JsonObject)JsonNode.Parse("""
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["comentarios", "hook", "desenvolvimento", "cta", "finalizacao"],
-          "properties": {
-            "comentarios": { "type": "array", "items": { "type": "string" } },
-            "hook": { "type": ["string", "null"] },
-            "desenvolvimento": { "type": ["string", "null"] },
-            "cta": { "type": ["string", "null"] },
-            "finalizacao": { "type": ["string", "null"] }
-          }
-        }
-        """)!;
-
-    private static JsonObject SchemaShorts() => (JsonObject)JsonNode.Parse("""
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["sugestoes"],
-          "properties": {
-            "sugestoes": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": ["clipe", "inicio", "fim", "titulo", "gancho", "motivo"],
+                "required": ["tempo", "titulo"],
                 "properties": {
-                  "clipe": { "type": "string" },
-                  "inicio": { "type": "number" },
-                  "fim": { "type": "number" },
-                  "titulo": { "type": "string" },
-                  "gancho": { "type": "string" },
-                  "motivo": { "type": "string" }
+                  "tempo": { "type": "string", "description": "mm:ss ou h:mm:ss, igual ao da transcrição" },
+                  "titulo": { "type": "string" }
                 }
               }
-            }
+            },
+            "tags": { "type": "array", "items": { "type": "string" } },
+            "hashtags": { "type": "array", "items": { "type": "string" } },
+            "comentarioFixado": { "type": "string" }
           }
         }
         """)!;

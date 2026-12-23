@@ -38,6 +38,13 @@ public class YoutubeOptions
     /// <summary>Chamadas simultâneas à API de Analytics (por vídeo).</summary>
     public int ParalelismoAnalytics { get; set; } = 6;
 
+    /// <summary>
+    /// Chave de API (Google Cloud > Credenciais > Chave de API, restrita à YouTube Data API v3)
+    /// para ler dados públicos de qualquer canal. Fica fora do appsettings:
+    ///   dotnet user-secrets set "YouTube:ApiKey" "..."  ou variável YouTube__ApiKey.
+    /// </summary>
+    public string? ApiKey { get; set; }
+
     public bool Configurado =>
         !string.IsNullOrWhiteSpace(ClientId)
         && !string.IsNullOrWhiteSpace(ClientSecret)

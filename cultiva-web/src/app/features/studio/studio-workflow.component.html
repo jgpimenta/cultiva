@@ -1,0 +1,69 @@
+<a class="voltar" routerLink="/studio"><mat-icon>arrow_back</mat-icon> Vídeos</a>
+
+<app-page-header title="Etapas" subtitle="O passo a passo que cada vídeo novo recebe. Vídeos já criados não mudam.">
+  <button mat-stroked-button type="button" (click)="adicionar()"><mat-icon>add</mat-icon> Nova etapa</button>
+  <button mat-flat-button color="primary" type="button" (click)="salvar()" [disabled]="salvando() || !mudou()">
+    {{ salvando() ? 'Salvando...' : mudou() ? 'Salvar etapas' : 'Tudo salvo' }}
+  </button>
+</app-page-header>
+
+@if (erro(); as mensagem) {
+  <app-alert tone="danger" [message]="mensagem" />
+}
+
+@if (carregando()) {
+  <p class="vazio">Carregando...</p>
+} @else {
+  <div cdkDropList (cdkDropListDropped)="soltar($event)">
+    @for (m of modelos(); track m) {
+      <section class="cv-card etapa" cdkDrag [class.desligada]="!m.ligada">
+        <header>
+          <mat-icon cdkDragHandle class="alca" title="Arrastar para mudar a ordem">drag_indicator</mat-icon>
+          <mat-slide-toggle [ngModel]="m.ligada" (ngModelChange)="m.ligada = $event; marcar()" [aria-label]="'Usar a etapa ' + m.nome" />
+          <button type="button" class="titulo" (click)="abrir(m)" [attr.aria-expanded]="aberta() === m">
+            <strong>{{ m.nome || 'Etapa sem nome' }}</strong>
+            <span class="sub">{{ nomeFase(m.fase) }}</span>
+            <mat-icon>{{ aberta() === m ? 'expand_less' : 'expand_more' }}</mat-icon>
+          </button>
+        </header>
+
+        @if (aberta() === m) {
+          <div class="corpo">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Nome</mat-label>
+              <input matInput maxlength="100" [(ngModel)]="m.nome" (ngModelChange)="marcar()" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Fase</mat-label>
+              <mat-select [(ngModel)]="m.fase" (ngModelChange)="marcar()">
+                @for (f of fases; track f.valor) {
+                  <mat-option [value]="f.valor">{{ f.texto }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo">
+              <mat-label>Dica</mat-label>
+              <input matInput maxlength="500" [(ngModel)]="m.dica" (ngModelChange)="marcar()" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo">
+              <mat-label>Lista de conferência (um item por linha)</mat-label>
+              <textarea matInput rows="6" [(ngModel)]="m.checklist" (ngModelChange)="marcar()"></textarea>
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Ferramenta (opcional)</mat-label>
+              <input matInput maxlength="60" [(ngModel)]="m.ferramentaNome" (ngModelChange)="marcar()" placeholder="Claude, Gemini, Canva..." />
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Link da ferramenta</mat-label>
+              <input matInput type="url" maxlength="300" [(ngModel)]="m.ferramentaUrl" (ngModelChange)="marcar()" placeholder="https://..." />
+            </mat-form-field>
+
+            @if (m.tipo === Tipo.Personalizada) {
+              <button mat-button type="button" (click)="remover(m)"><mat-icon>delete</mat-icon> Excluir etapa</button>
+            }
+          </div>
+        }
+      </section>
+    }
+  </div>
+}

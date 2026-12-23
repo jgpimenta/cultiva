@@ -42,10 +42,10 @@ public class ApiCliente
     }
 
     /// <summary>Devolve false se o usuário cancelou a tarefa no site.</summary>
-    public async Task<bool> ProgressoAsync(Guid tarefaId, int progresso, string mensagem, int? statusGravacao, CancellationToken ct)
+    public async Task<bool> ProgressoAsync(Guid tarefaId, int progresso, string mensagem, CancellationToken ct)
     {
         using var r = await _http.PostAsJsonAsync(Url($"studio-agente/tarefas/{tarefaId}/progresso"),
-            new { progresso = (byte)Math.Clamp(progresso, 0, 100), mensagem, statusGravacao }, Json, ct);
+            new { progresso = (byte)Math.Clamp(progresso, 0, 100), mensagem }, Json, ct);
         await GarantirSucessoAsync(r, ct);
         var corpo = await r.Content.ReadFromJsonAsync<JsonElement>(Json, ct);
         return !corpo.TryGetProperty("continuar", out var c) || c.GetBoolean();
@@ -54,15 +54,9 @@ public class ApiCliente
     public Task ConcluirAsync(Guid tarefaId, bool sucesso, string mensagem, object? resultado, CancellationToken ct) =>
         EnviarAsync(HttpMethod.Post, $"studio-agente/tarefas/{tarefaId}/concluir", new { sucesso, mensagem, resultado }, ct);
 
-    public async Task<List<ClipeRegistrado>> RegistrarClipesAsync(Guid gravacaoId, List<ClipeEncontrado> arquivos, CancellationToken ct)
-    {
-        using var r = await _http.PostAsJsonAsync(Url($"studio-agente/gravacoes/{gravacaoId}/clipes"), arquivos, Json, ct);
-        await GarantirSucessoAsync(r, ct);
-        return await r.Content.ReadFromJsonAsync<List<ClipeRegistrado>>(Json, ct) ?? new();
-    }
-
-    public Task EnviarTranscricaoAsync(Guid clipeId, List<Palavra> palavras, CancellationToken ct) =>
-        EnviarAsync(HttpMethod.Post, $"studio-agente/clipes/{clipeId}/transcricao", new { palavras }, ct);
+    /// <summary>Envia as palavras com tempo. Precisa vir antes de concluir a tarefa.</summary>
+    public Task EnviarTranscricaoAsync(Guid tarefaId, string arquivo, decimal duracaoSeg, List<Palavra> palavras, CancellationToken ct) =>
+        EnviarAsync(HttpMethod.Post, $"studio-agente/tarefas/{tarefaId}/transcricao", new { arquivo, duracaoSeg, palavras }, ct);
 
     private async Task EnviarAsync(HttpMethod metodo, string rota, object corpo, CancellationToken ct)
     {
@@ -96,9 +90,8 @@ public class AcessoNegadoException(string mensagem) : Exception(mensagem);
 
 // ── Contrato ────────────────────────────────────────────────────────────────
 
-public enum TipoTarefa { Importar = 1, Transcrever = 2, Exportar = 3, Limpar = 4 }
-
-public enum StatusGravacao { Pendente = 1, Importando = 2, Transcrevendo = 3, Pronta = 4, Erro = 5 }
+/// <summary>1 a 4 eram do Studio antigo (importar, transcrever clipes, exportar, limpar).</summary>
+public enum TipoTarefa { TranscreverAudio = 5 }
 
 public class TarefaAgente
 {
@@ -108,70 +101,15 @@ public class TarefaAgente
     public JsonElement? Parametros { get; set; }
 }
 
-public class ClipeEncontrado
-{
-    public string NomeArquivo { get; set; } = "";
-    public string CaminhoRelativo { get; set; } = "";
-    public decimal DuracaoSeg { get; set; }
-    public int Largura { get; set; }
-    public int Altura { get; set; }
-    public decimal Fps { get; set; }
-    public DateTime? DtGravacao { get; set; }
-}
-
-public class ClipeRegistrado
-{
-    public Guid Id { get; set; }
-    public string CaminhoRelativo { get; set; } = "";
-    public bool Transcrito { get; set; }
-}
-
 public class Palavra
 {
     public string T { get; set; } = "";
     public double I { get; set; }
     public double F { get; set; }
-    public double P { get; set; }
 }
 
-public class ParametrosImportar
+public class ParametrosTranscrever
 {
-    public Guid GravacaoId { get; set; }
-    public string CaminhoPasta { get; set; } = "";
-    public bool Transcrever { get; set; } = true;
-    public bool Retranscrever { get; set; }
-}
-
-public class ParametrosExportar
-{
-    public Guid VideoId { get; set; }
-    public string Titulo { get; set; } = "";
-    public string PastaDestino { get; set; } = "";
-    public bool Vertical { get; set; }
-    public bool NormalizarVolume { get; set; }
-    public List<ItemExportar> Itens { get; set; } = new();
-    public List<ArquivoTexto> ArquivosTexto { get; set; } = new();
-}
-
-public class ItemExportar
-{
-    public int Ordem { get; set; }
-    public string Arquivo { get; set; } = "";
-    public Guid ClipeId { get; set; }
-    public string Origem { get; set; } = "";
-    public List<decimal[]> Manter { get; set; } = new();
-    public int Largura { get; set; }
-    public int Altura { get; set; }
-    public decimal EnquadramentoX { get; set; } = 0.5m;
-}
-
-public class ArquivoTexto
-{
-    public string Nome { get; set; } = "";
-    public string Conteudo { get; set; } = "";
-}
-
-public class ParametrosLimpar
-{
-    public List<string> Pastas { get; set; } = new();
+    /// <summary>Pasta ou arquivo de áudio (ou vídeo) neste PC.</summary>
+    public string Caminho { get; set; } = "";
 }

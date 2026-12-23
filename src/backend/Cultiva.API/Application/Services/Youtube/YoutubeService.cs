@@ -240,6 +240,35 @@ public class YoutubeService
         return metricas.Select(m => Mapear(video, m)).ToList();
     }
 
+    /// <summary>
+    /// As últimas coletas de todos os vídeos do canal, numa consulta só: um item por coleta,
+    /// da mais nova para a mais antiga dentro de cada vídeo.
+    /// </summary>
+    public async Task<List<YoutubeVideoDTO>> UltimasColetasAsync(Guid projetoId, bool? shorts, int quantidade)
+    {
+        var canalId = await _context.YoutubeContas.AsNoTracking()
+            .Where(c => c.ProjetoId == projetoId)
+            .Select(c => c.CanalId)
+            .FirstOrDefaultAsync();
+
+        var query = VideosDoCanal(projetoId, canalId);
+        if (shorts.HasValue)
+        {
+            query = query.Where(v => v.EhShort == shorts.Value);
+        }
+
+        var dados = await query
+            .OrderByDescending(v => v.DtPostagem)
+            .Select(v => new
+            {
+                Video = v,
+                Metricas = v.Metricas.OrderByDescending(m => m.DtColeta).Take(quantidade).ToList()
+            })
+            .ToListAsync();
+
+        return dados.SelectMany(d => d.Metricas.Select(m => Mapear(d.Video, m))).ToList();
+    }
+
     private IQueryable<YoutubeVideo> VideosDoCanal(Guid projetoId, string? canalId)
     {
         var query = _context.YoutubeVideos.AsNoTracking().Where(v => v.ProjetoId == projetoId);

@@ -1,0 +1,41 @@
+@if (!temTranscricao()) {
+  <app-alert tone="warning" message="Sem a transcrição, a IA usa só a ideia e o roteiro, e não cria os capítulos." />
+}
+
+@if (proposta(); as p) {
+  <section class="proposta">
+    <header>
+      <h4>Proposta da IA</h4>
+      <button mat-flat-button color="primary" type="button" (click)="usarTudo(p)">Usar tudo</button>
+      <button mat-button type="button" (click)="proposta.set(null)">Descartar</button>
+    </header>
+    @for (aviso of p.avisos; track aviso) {
+      <app-alert tone="warning" [message]="aviso" />
+    }
+    <p class="sub">Clique em um título para usar. "Usar tudo" pega o primeiro título, se você ainda não escolheu um da lista.</p>
+    @for (t of p.titulos; track t) {
+      <button type="button" class="titulo" [class.ativo]="dados().titulo === t" (click)="editar('titulo', t)">
+        {{ t }} <span class="sub">{{ t.length }}</span>
+      </button>
+    }
+    @for (c of campos; track c.chave) {
+      @if (valorProposto(p, c.chave); as valor) {
+        <div class="parte">
+          <strong>{{ c.rotulo }}</strong>
+          <button mat-button type="button" (click)="editar(c.chave, valor)">Usar</button>
+          <pre>{{ valor }}</pre>
+        </div>
+      }
+    }
+  </section>
+}
+
+@for (c of campos; track c.chave) {
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>{{ c.rotulo }}</mat-label>
+    <textarea matInput cdkTextareaAutosize [cdkAutosizeMinRows]="c.linhas" cdkAutosizeMaxRows="18"
+      [ngModel]="dados()[c.chave] ?? ''" (ngModelChange)="editar(c.chave, $event)"></textarea>
+    <mat-hint [class.passou]="tamanho(c) > c.limite">{{ c.dica }}</mat-hint>
+    <mat-hint align="end" [class.passou]="tamanho(c) > c.limite">{{ tamanho(c) }} / {{ c.limite }}</mat-hint>
+  </mat-form-field>
+}

@@ -1,11 +1,10 @@
-using System.Diagnostics;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 
 namespace Cultiva.Studio.Agente.Servicos;
 
 /// <summary>
-/// API em http://localhost:5180 usada pelo navegador (no mesmo PC): player dos proxies, capas e "abrir pasta".
+/// API em http://localhost:5180 usada pelo navegador (no mesmo PC): situação do agente e escolha do áudio.
 /// Só o site do Cultiva (origens permitidas) pode chamar as rotas que mexem no PC.
 /// </summary>
 public static class ServidorLocal
@@ -44,26 +43,7 @@ public static class ServidorLocal
             status = estado.Texto
         }));
 
-        app.MapGet("/proxy/{id:guid}", (Guid id, Indice indice) =>
-            indice.Obter(id) is { } a && File.Exists(a.Proxy)
-                ? Results.File(a.Proxy, "video/mp4", enableRangeProcessing: true)
-                : Results.NotFound());
-
-        app.MapGet("/capa/{id:guid}", (Guid id, Indice indice) =>
-            indice.Obter(id) is { } a && File.Exists(a.Capa)
-                ? Results.File(a.Capa, "image/jpeg")
-                : Results.NotFound());
-
-        // Rotas que mexem no PC: exigem origem permitida
-        app.MapPost("/abrir-pasta", (HttpContext ctx, PedidoPasta pedido, Indice indice) =>
-        {
-            if (!OrigemPermitida(ctx, origens)) return Results.StatusCode(403);
-            if (string.IsNullOrWhiteSpace(pedido.Caminho) || !Directory.Exists(pedido.Caminho)) return Results.NotFound();
-            if (!indice.PastaConhecida(pedido.Caminho)) return Results.StatusCode(403);
-            Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { pedido.Caminho }, UseShellExecute = false });
-            return Results.NoContent();
-        });
-
+        // Mostra pastas do PC: exige origem permitida
         app.MapGet("/pastas", (HttpContext ctx, string? raiz) =>
         {
             if (!OrigemPermitida(ctx, origens)) return Results.StatusCode(403);
@@ -74,25 +54,25 @@ public static class ServidorLocal
                     {
                         pastas = DriveInfo.GetDrives().Where(d => d.IsReady)
                             .Select(d => new { nome = $"{d.Name} {d.VolumeLabel}".Trim(), caminho = d.RootDirectory.FullName }),
-                        videos = 0
+                        arquivos = Array.Empty<object>()
                     });
 
                 if (!Directory.Exists(raiz)) return Results.NotFound();
                 var pastas = new DirectoryInfo(raiz).EnumerateDirectories()
-                    .Where(d => !d.Attributes.HasFlag(FileAttributes.Hidden) && !d.Attributes.HasFlag(FileAttributes.System)
-                        && !d.Name.Equals("_studio", StringComparison.OrdinalIgnoreCase))
+                    .Where(d => !d.Attributes.HasFlag(FileAttributes.Hidden) && !d.Attributes.HasFlag(FileAttributes.System))
                     .OrderBy(d => d.Name)
                     .Select(d => new { nome = d.Name, caminho = d.FullName })
                     .Take(500);
-                var videos = Directory.EnumerateFiles(raiz)
-                    .Count(f => new[] { ".mp4", ".mov", ".m4v", ".mts", ".m2ts", ".avi", ".mkv" }.Contains(Path.GetExtension(f).ToLowerInvariant()));
-                return Results.Ok(new { pastas, videos });
+                var arquivos = new DirectoryInfo(raiz).EnumerateFiles()
+                    .Where(f => Midias.Aceita(f.Name))
+                    .OrderByDescending(f => f.LastWriteTimeUtc)
+                    .Select(f => new { nome = f.Name, caminho = f.FullName, tamanho = f.Length, modificadoEm = f.LastWriteTimeUtc })
+                    .Take(200);
+                return Results.Ok(new { pastas, arquivos });
             }
             catch (UnauthorizedAccessException) { return Results.StatusCode(403); }
         });
     }
-
-    public record PedidoPasta(string Caminho);
 
     private static bool OrigemPermitida(HttpContext ctx, HashSet<string> origens) =>
         origens.Contains(ctx.Request.Headers.Origin.ToString());

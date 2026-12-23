@@ -77,15 +77,6 @@
   width: 100%;
 }
 
-.numeros {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--cv-space-3);
-
-  mat-form-field {
-    width: 180px;
-  }
-}
 
 .rodape {
   display: flex;

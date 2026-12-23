@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -37,8 +37,7 @@ export class StudioConfiguracaoComponent implements OnInit, OnDestroy {
 
   readonly form = this.fb.nonNullable.group({
     instrucoesCanal: [''],
-    limiarSilencio: [0.6, [Validators.required, Validators.min(0.2), Validators.max(5)]],
-    respiro: [0.15, [Validators.required, Validators.min(0), Validators.max(1)]],
+    rodapeDescricao: [''],
   });
 
   /** Situação do agente vista por dois lados: o site (último sinal na API) e este navegador (localhost). */
@@ -68,15 +67,11 @@ export class StudioConfiguracaoComponent implements OnInit, OnDestroy {
   }
 
   salvar(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
     const v = this.form.getRawValue();
     this.salvando.set(true);
     this.erro.set(null);
     this.studio
-      .salvarConfiguracao({ instrucoesCanal: v.instrucoesCanal.trim() || null, limiarSilencio: v.limiarSilencio, respiro: v.respiro })
+      .salvarConfiguracao({ instrucoesCanal: v.instrucoesCanal.trim() || null, rodapeDescricao: v.rodapeDescricao.trim() || null })
       .subscribe({
         next: (c) => {
           this.aplicar(c);
@@ -136,8 +131,7 @@ export class StudioConfiguracaoComponent implements OnInit, OnDestroy {
     this.config.set(c);
     this.form.reset({
       instrucoesCanal: c.instrucoesCanal ?? '',
-      limiarSilencio: c.limiarSilencio,
-      respiro: c.respiro,
+      rodapeDescricao: c.rodapeDescricao ?? '',
     });
   }
 }

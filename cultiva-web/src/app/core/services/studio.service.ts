@@ -3,85 +3,95 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
-  Intervalo,
   StudioAgenteStatus,
-  StudioClipe,
-  StudioClipeClassificacao,
-  StudioClipeDetalhe,
   StudioConfiguracao,
-  StudioGravacao,
-  StudioRoteiroGerar,
-  StudioRoteiroProposta,
-  StudioRoteiroRevisao,
-  StudioSequenciaItem,
-  StudioShortSugestao,
-  StudioTarefa,
-  StudioIdeia,
-  StudioIdeiaRequest,
-  StudioIdeiaStatus,
-  StudioVideo,
-  StudioVideoAtualizar,
-  StudioVideoCriar,
+  StudioEtapa,
+  StudioEtapaAtualizar,
+  StudioEtapaModelo,
+  StudioFase,
+  StudioMetadados,
+  StudioMetadadosProposta,
+  StudioProducao,
+  StudioProducaoAtualizar,
+  StudioProducaoCriar,
+  StudioProducaoResumo,
+  StudioTranscricao,
 } from '../models/studio.model';
 
-/** Cliente do StudioController (Cultiva Studio). */
+/** Cliente do StudioController (workflow de produção de vídeos). */
 @Injectable({ providedIn: 'root' })
 export class StudioService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/Studio`;
 
-  // Ideias --------------------------------------------------------------------
-
-  listarIdeias(): Observable<StudioIdeia[]> {
-    return this.http.get<StudioIdeia[]>(`${this.baseUrl}/ideias`);
-  }
-
-  obterIdeia(id: string): Observable<StudioIdeia> {
-    return this.http.get<StudioIdeia>(`${this.baseUrl}/ideias/${id}`);
-  }
-
-  criarIdeia(dto: StudioIdeiaRequest): Observable<StudioIdeia> {
-    return this.http.post<StudioIdeia>(`${this.baseUrl}/ideias`, dto);
-  }
-
-  atualizarIdeia(id: string, dto: StudioIdeiaRequest): Observable<StudioIdeia> {
-    return this.http.put<StudioIdeia>(`${this.baseUrl}/ideias/${id}`, dto);
-  }
-
-  alterarStatusIdeia(id: string, status: StudioIdeiaStatus): Observable<StudioIdeia> {
-    return this.http.put<StudioIdeia>(`${this.baseUrl}/ideias/${id}/status`, { status });
-  }
-
-  excluirIdeia(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/ideias/${id}`);
-  }
-
   // Vídeos --------------------------------------------------------------------
 
-  criarVideo(ideiaId: string, dto: StudioVideoCriar): Observable<StudioVideo> {
-    return this.http.post<StudioVideo>(`${this.baseUrl}/ideias/${ideiaId}/videos`, dto);
+  listar(): Observable<StudioProducaoResumo[]> {
+    return this.http.get<StudioProducaoResumo[]>(`${this.baseUrl}/producoes`);
   }
 
-  obterVideo(id: string): Observable<StudioVideo> {
-    return this.http.get<StudioVideo>(`${this.baseUrl}/videos/${id}`);
+  obter(id: string): Observable<StudioProducao> {
+    return this.http.get<StudioProducao>(`${this.baseUrl}/producoes/${id}`);
   }
 
-  atualizarVideo(id: string, dto: StudioVideoAtualizar): Observable<StudioVideo> {
-    return this.http.put<StudioVideo>(`${this.baseUrl}/videos/${id}`, dto);
+  criar(dto: StudioProducaoCriar): Observable<StudioProducao> {
+    return this.http.post<StudioProducao>(`${this.baseUrl}/producoes`, dto);
   }
 
-  excluirVideo(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/videos/${id}`);
+  atualizar(id: string, dto: StudioProducaoAtualizar): Observable<StudioProducaoResumo> {
+    return this.http.put<StudioProducaoResumo>(`${this.baseUrl}/producoes/${id}`, dto);
   }
 
-  // Roteiro com IA ------------------------------------------------------------
-
-  gerarRoteiro(videoId: string, dto: StudioRoteiroGerar): Observable<StudioRoteiroProposta> {
-    return this.http.post<StudioRoteiroProposta>(`${this.baseUrl}/videos/${videoId}/roteiro/gerar`, dto);
+  excluir(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/producoes/${id}`);
   }
 
-  revisarRoteiro(videoId: string, dto: StudioRoteiroGerar): Observable<StudioRoteiroRevisao> {
-    return this.http.post<StudioRoteiroRevisao>(`${this.baseUrl}/videos/${videoId}/roteiro/revisar`, dto);
+  // Título, descrição e capítulos ----------------------------------------------
+
+  salvarMetadados(id: string, dto: StudioMetadados): Observable<StudioMetadados> {
+    return this.http.put<StudioMetadados>(`${this.baseUrl}/producoes/${id}/metadados`, dto);
+  }
+
+  gerarMetadados(id: string, dto: { instrucoes: string | null; prompt: string | null }): Observable<StudioMetadadosProposta> {
+    return this.http.post<StudioMetadadosProposta>(`${this.baseUrl}/producoes/${id}/metadados/gerar`, dto);
+  }
+
+  // Etapas --------------------------------------------------------------------
+
+  criarEtapa(producaoId: string, dto: { nome: string; fase: StudioFase }): Observable<StudioEtapa> {
+    return this.http.post<StudioEtapa>(`${this.baseUrl}/producoes/${producaoId}/etapas`, dto);
+  }
+
+  salvarEtapa(id: string, dto: StudioEtapaAtualizar): Observable<StudioEtapa> {
+    return this.http.put<StudioEtapa>(`${this.baseUrl}/etapas/${id}`, dto);
+  }
+
+  excluirEtapa(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/etapas/${id}`);
+  }
+
+  // Transcrição ---------------------------------------------------------------
+
+  obterTranscricao(producaoId: string): Observable<StudioTranscricao | null> {
+    return this.http.get<StudioTranscricao | null>(`${this.baseUrl}/producoes/${producaoId}/transcricao`);
+  }
+
+  pedirTranscricao(producaoId: string, caminho: string): Observable<StudioTranscricao> {
+    return this.http.post<StudioTranscricao>(`${this.baseUrl}/producoes/${producaoId}/transcricao`, { caminho });
+  }
+
+  cancelarTranscricao(producaoId: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/producoes/${producaoId}/transcricao/cancelar`, {});
+  }
+
+  // Modelo do workflow ---------------------------------------------------------
+
+  listarModelos(): Observable<StudioEtapaModelo[]> {
+    return this.http.get<StudioEtapaModelo[]>(`${this.baseUrl}/modelos`);
+  }
+
+  salvarModelos(lista: StudioEtapaModelo[]): Observable<StudioEtapaModelo[]> {
+    return this.http.put<StudioEtapaModelo[]>(`${this.baseUrl}/modelos`, lista);
   }
 
   // Configuração e agente -----------------------------------------------------
@@ -90,8 +100,12 @@ export class StudioService {
     return this.http.get<StudioConfiguracao>(`${this.baseUrl}/configuracao`);
   }
 
-  salvarConfiguracao(dto: Pick<StudioConfiguracao, 'instrucoesCanal' | 'limiarSilencio' | 'respiro'>): Observable<StudioConfiguracao> {
+  salvarConfiguracao(dto: Pick<StudioConfiguracao, 'instrucoesCanal' | 'rodapeDescricao'>): Observable<StudioConfiguracao> {
     return this.http.put<StudioConfiguracao>(`${this.baseUrl}/configuracao`, dto);
+  }
+
+  salvarPromptMetadados(prompt: string | null): Observable<void> {
+    return this.http.put<void>(`${this.baseUrl}/configuracao/prompt-metadados`, { prompt });
   }
 
   gerarToken(): Observable<{ token: string }> {
@@ -100,82 +114,5 @@ export class StudioService {
 
   statusAgente(): Observable<StudioAgenteStatus> {
     return this.http.get<StudioAgenteStatus>(`${this.baseUrl}/agente/status`);
-  }
-
-  // Gravações e clipes --------------------------------------------------------
-
-  listarGravacoes(ideiaId: string): Observable<StudioGravacao[]> {
-    return this.http.get<StudioGravacao[]>(`${this.baseUrl}/ideias/${ideiaId}/gravacoes`);
-  }
-
-  importarGravacao(ideiaId: string, caminhoPasta: string): Observable<StudioGravacao> {
-    return this.http.post<StudioGravacao>(`${this.baseUrl}/ideias/${ideiaId}/gravacoes`, { caminhoPasta });
-  }
-
-  reprocessarGravacao(id: string, retranscrever = false): Observable<void> {
-    return this.http.post<void>(`${this.baseUrl}/gravacoes/${id}/reprocessar?retranscrever=${retranscrever}`, {});
-  }
-
-  excluirGravacao(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/gravacoes/${id}`);
-  }
-
-  limparArquivos(ideiaId: string): Observable<StudioTarefa> {
-    return this.http.post<StudioTarefa>(`${this.baseUrl}/ideias/${ideiaId}/limpar`, {});
-  }
-
-  listarClipes(ideiaId: string): Observable<StudioClipe[]> {
-    return this.http.get<StudioClipe[]>(`${this.baseUrl}/ideias/${ideiaId}/clipes`);
-  }
-
-  obterClipe(id: string): Observable<StudioClipeDetalhe> {
-    return this.http.get<StudioClipeDetalhe>(`${this.baseUrl}/clipes/${id}`);
-  }
-
-  atualizarClipe(id: string, dto: { classificacao: StudioClipeClassificacao; nota: number | null; observacao: string | null }): Observable<StudioClipe> {
-    return this.http.put<StudioClipe>(`${this.baseUrl}/clipes/${id}`, dto);
-  }
-
-  // Sequência, exportação e shorts --------------------------------------------
-
-  obterSequencia(videoId: string): Observable<StudioSequenciaItem[]> {
-    return this.http.get<StudioSequenciaItem[]>(`${this.baseUrl}/videos/${videoId}/sequencia`);
-  }
-
-  salvarSequencia(videoId: string, itens: StudioSequenciaItem[]): Observable<StudioSequenciaItem[]> {
-    const corpo = itens.map((i, k) => ({
-      clipeId: i.clipeId,
-      ordem: k + 1,
-      inicio: i.inicio,
-      fim: i.fim,
-      cortes: i.cortes as Intervalo[],
-      papel: i.papel,
-      enquadramentoX: i.enquadramentoX,
-      rotulo: i.rotulo,
-    }));
-    return this.http.put<StudioSequenciaItem[]>(`${this.baseUrl}/videos/${videoId}/sequencia`, corpo);
-  }
-
-  exportar(videoId: string, dto: { normalizarVolume: boolean; gerarSrt: boolean }): Observable<StudioTarefa> {
-    return this.http.post<StudioTarefa>(`${this.baseUrl}/videos/${videoId}/exportar`, dto);
-  }
-
-  sugerirShorts(videoId: string): Observable<StudioShortSugestao[]> {
-    return this.http.post<StudioShortSugestao[]>(`${this.baseUrl}/videos/${videoId}/sugerir-shorts`, {});
-  }
-
-  aceitarShort(videoId: string, s: Pick<StudioShortSugestao, 'clipeId' | 'inicio' | 'fim' | 'titulo'>): Observable<StudioVideo> {
-    return this.http.post<StudioVideo>(`${this.baseUrl}/videos/${videoId}/aceitar-short`, s);
-  }
-
-  // Tarefas -------------------------------------------------------------------
-
-  listarTarefas(referenciaId?: string): Observable<StudioTarefa[]> {
-    const q = referenciaId ? `?referenciaId=${referenciaId}` : '';
-    return this.http.get<StudioTarefa[]>(`${this.baseUrl}/tarefas${q}`);
-  }
-
-  cancelarTarefa(id: string): Observable<void> {
-    return this.http.post<void>(`${this.baseUrl}/tarefas/${id}/cancelar`, {});
   }
 }

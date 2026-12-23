@@ -2,74 +2,58 @@ using System.ComponentModel;
 
 namespace Cultiva.API.Domain.Enums;
 
-/// <summary>O que a ideia deve render: vídeo longo, shorts ou os dois.</summary>
-public enum StudioFormato
-{
-    Longo = 1,
-    Short = 2,
-    [Description("Longo e shorts")] LongoEShorts = 3
-}
-
-public enum StudioIdeiaStatus
-{
-    Ideia = 1,
-    Aprovada = 2,
-    [Description("Em produção")] EmProducao = 3,
-    Publicada = 4,
-    Arquivada = 5
-}
-
-public enum StudioVideoTipo
-{
-    Longo = 1,
-    Short = 2
-}
-
-public enum StudioVideoStatus
+/// <summary>Colunas do quadro do Studio.</summary>
+public enum StudioFase
 {
     Planejamento = 1,
-    Gravado = 2,
-    Decupagem = 3,
-    Exportado = 4,
-    Publicado = 5
+    [Description("Produção")] Producao = 2,
+    Thumbnail = 3,
+    [Description("Publicação")] Publicacao = 4,
+    [Description("Pós-publicação")] PosPublicacao = 5
 }
 
-public enum StudioProporcao
+/// <summary>Etapas prontas do workflow. As criadas pelo usuário são Personalizada.</summary>
+public enum StudioEtapaTipo
 {
-    [Description("Horizontal 16:9")] Horizontal16x9 = 1,
-    [Description("Vertical 9:16")] Vertical9x16 = 2
+    Ideia = 1,
+    Roteiro = 2,
+    [Description("Gravação")] Gravacao = 3,
+    [Description("Edição")] Edicao = 4,
+    [Description("Transcrição do áudio")] Transcricao = 5,
+    [Description("Fotos base da thumb")] ThumbFotos = 6,
+    [Description("Conceito da thumb")] ThumbConceito = 7,
+    [Description("Gerar as thumbs")] ThumbGeracao = 8,
+    [Description("Texto das thumbs")] ThumbTexto = 9,
+    [Description("Exportar as thumbs")] ThumbExportar = 10,
+    [Description("Título e descrição")] Metadados = 11,
+    [Description("Publicar o vídeo")] Publicar = 12,
+    Shorts = 13,
+    [Description("Divulgação")] Divulgacao = 14,
+    Resultados = 15,
+    Personalizada = 99
 }
 
-public enum StudioGravacaoStatus
+public enum StudioEtapaStatus
 {
     Pendente = 1,
-    Importando = 2,
-    Transcrevendo = 3,
-    Pronta = 4,
-    Erro = 5
+    [Description("Em andamento")] EmAndamento = 2,
+    [Description("Concluída")] Concluida = 3,
+    [Description("Não se aplica")] Pulada = 4
 }
 
-public enum StudioClipeClassificacao
+public enum StudioTranscricaoStatus
 {
-    [Description("Com fala")] Fala = 1,
-    [Description("Sem fala")] SemFala = 2,
-    Descartado = 3
+    [Description("Na fila")] Pendente = 1,
+    Transcrevendo = 2,
+    Pronta = 3,
+    Erro = 4,
+    Cancelada = 5
 }
 
-public enum StudioPapel
-{
-    Hook = 1,
-    Corpo = 2,
-    [Description("Transição")] Transicao = 3,
-    [Description("Finalização")] Finalizacao = 4
-}
-
+/// <summary>Os números 1 a 4 eram do Studio antigo (importar, transcrever clipes, exportar, limpar).</summary>
 public enum StudioTarefaTipo
 {
-    Importar = 1,
-    Transcrever = 2,
-    Exportar = 3,
-    Limpar = 4
+    [Description("Transcrever áudio")] TranscreverAudio = 5
 }
 
 public enum StudioTarefaStatus

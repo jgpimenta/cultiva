@@ -6,14 +6,14 @@ public class StudioConfiguracao : BaseEntity
     public Guid UsuarioId { get; set; }
     public Usuario Usuario { get; set; } = null!;
 
-    /// <summary>Instruções fixas do canal usadas em toda geração de roteiro.</summary>
+    /// <summary>Instruções fixas do canal, usadas em toda chamada de IA do Studio.</summary>
     public string? InstrucoesCanal { get; set; }
 
-    /// <summary>Intervalo entre palavras (s) a partir do qual vira corte de silêncio.</summary>
-    public decimal LimiarSilencio { get; set; } = 0.6m;
+    /// <summary>Texto fixo no fim de toda descrição do YouTube (redes, links, contato).</summary>
+    public string? RodapeDescricao { get; set; }
 
-    /// <summary>Margem (s) mantida antes e depois da fala em cada corte.</summary>
-    public decimal Respiro { get; set; } = 0.15m;
+    /// <summary>Prompt padrão do usuário para gerar título, descrição e capítulos.</summary>
+    public string? PromptMetadados { get; set; }
 
     /// <summary>SHA-256 (hex) do token do agente. O token em si só é mostrado uma vez.</summary>
     public string? AgenteTokenHash { get; set; }

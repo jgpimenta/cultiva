@@ -1,8 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, inject, input, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { firstValueFrom } from 'rxjs';
+import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { YoutubeVideo } from '../../core/models/youtube.model';
+import { YoutubeService } from '../../core/services/youtube.service';
+import { exportarPdf } from '../../shared/exportar-pdf';
 import { YtHistoricoComponent } from './youtube-componentes';
+import { YoutubeEstado } from './youtube-estado';
+import { GrupoColetas, YtRelatorioComponent, agruparPorVideo } from './youtube-relatorio.component';
 import { SoNoComputadorComponent } from '../../shared/ui/cv-ui';
 import {
   ChaveOrdem,
@@ -15,6 +21,9 @@ import {
   fmtTop,
   ordenar,
 } from './youtube-utils';
+
+/** Quantas coletas de cada vídeo saem no PDF. */
+const COLETAS_NO_PDF = 3;
 
 interface Coluna {
   chave: ChaveOrdem;
@@ -35,18 +44,29 @@ interface Coluna {
 @Component({
   selector: 'app-yt-tabela',
   standalone: true,
-  imports: [DatePipe, MatIconModule, YtHistoricoComponent, SoNoComputadorComponent],
+  imports: [DatePipe, MatButtonModule, MatIconModule, YtHistoricoComponent, YtRelatorioComponent, SoNoComputadorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './youtube-tabela.component.html',
   styleUrl: './youtube-tabela.component.scss',
 })
 export class YtTabelaComponent {
+  private readonly api = inject(YoutubeService);
+  private readonly estado = inject(YoutubeEstado);
+  private readonly cdr = inject(ChangeDetectorRef);
+
   readonly videos = input.required<YoutubeVideo[]>();
   readonly projetoId = input.required<string>();
   readonly shorts = input(false);
 
   readonly ordem = signal<{ chave: ChaveOrdem; crescente: boolean }>({ chave: 'dtPostagem', crescente: false });
   readonly aberto = signal<string | null>(null);
+
+  readonly exportando = signal(false);
+  readonly erroExportacao = signal<string | null>(null);
+  /** Dados do PDF; só preenchido enquanto a exportação está em andamento. */
+  readonly relatorio = signal<GrupoColetas[] | null>(null);
+  readonly canal = computed(() => this.estado.conta()?.canalTitulo ?? this.estado.conta()?.projetoTitulo ?? 'YouTube');
+  private readonly relatorioRef = viewChild(YtRelatorioComponent);
 
   private readonly todasColunas: Coluna[] = [
     { chave: 'videoId', rotulo: 'ID', titulo: 'ID do vídeo (abre o link completo)', texto: true },
@@ -108,6 +128,31 @@ export class YtTabelaComponent {
 
   inverterOrdem(): void {
     this.ordem.update((o) => ({ ...o, crescente: !o.crescente }));
+  }
+
+  /** Exporta a tabela, na ordem da tela, com as últimas coletas de cada vídeo. */
+  async exportar(): Promise<void> {
+    if (this.exportando()) return;
+
+    this.exportando.set(true);
+    this.erroExportacao.set(null);
+    try {
+      const tipo = this.shorts() ? 'shorts' : 'longos';
+      const coletas = await firstValueFrom(this.api.ultimasColetas(this.projetoId(), tipo, COLETAS_NO_PDF));
+      const porVideo = agruparPorVideo(coletas);
+      this.relatorio.set(this.linhas().map((video) => ({ video, coletas: porVideo.get(video.id) ?? [] })));
+      this.cdr.detectChanges();
+
+      const { nativeElement: host } = this.relatorioRef()!.host;
+      const hoje = new Date().toLocaleDateString('pt-BR').replaceAll('/', '-');
+      const nome = `${this.canal()} - ${this.shorts() ? 'Shorts' : 'Vídeos longos'} - ${hoje}`;
+      await exportarPdf(host.firstElementChild as HTMLElement, host, nome, '8mm');
+    } catch {
+      this.erroExportacao.set('Não foi possível gerar o PDF. Tente de novo.');
+    } finally {
+      this.relatorio.set(null);
+      this.exportando.set(false);
+    }
   }
 
   alternar(video: YoutubeVideo): void {

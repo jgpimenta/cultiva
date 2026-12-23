@@ -156,13 +156,17 @@ builder.Services.AddHttpClient(YoutubeApiClient.NomeSondaShorts, http =>
 builder.Services.AddSingleton<YoutubeProtecao>();
 builder.Services.AddScoped<YoutubeService>();
 
-// Studio (produção de vídeos)
-builder.Services.AddScoped<StudioIdeiaService>();
-builder.Services.AddScoped<StudioVideoService>();
+// Canais de terceiros (dados públicos via API key): dotnet user-secrets set "YouTube:ApiKey" "..."
+builder.Services.AddHttpClient<YoutubeDadosPublicosClient>(http => http.Timeout = TimeSpan.FromSeconds(60))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All });
+builder.Services.AddScoped<YoutubeCanalPublicoService>();
+
+// Studio (workflow de produção de vídeos)
 builder.Services.AddScoped<StudioConfiguracaoService>();
+builder.Services.AddScoped<StudioModeloService>();
+builder.Services.AddScoped<StudioProducaoService>();
+builder.Services.AddScoped<StudioTranscricaoService>();
 builder.Services.AddScoped<StudioTarefaService>();
-builder.Services.AddScoped<StudioGravacaoService>();
-builder.Services.AddScoped<StudioSequenciaService>();
 builder.Services.AddScoped<StudioIaService>();
 
 // ─── Controllers e OpenAPI ──────────────────────────────────────────────────

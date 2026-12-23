@@ -1,6 +1,11 @@
-<a class="voltar" routerLink="/studio"><mat-icon>arrow_back</mat-icon> Ideias</a>
+<a class="voltar" routerLink="/studio"><mat-icon>arrow_back</mat-icon> Vídeos</a>
 
-<app-page-header title="Configuração do Studio" subtitle="Agente no seu PC, estilo do canal para a IA e regras de corte" />
+<app-page-header title="Configuração do Studio" subtitle="Estilo do canal para a IA, texto fixo da descrição e agente que transcreve o áudio">
+  <button mat-stroked-button type="button" routerLink="/studio/workflow">
+    <mat-icon>checklist</mat-icon>
+    Etapas
+  </button>
+</app-page-header>
 
 @if (erro(); as mensagem) {
   <app-alert tone="danger" [message]="mensagem" />
@@ -15,7 +20,7 @@
       <div>
         <h3>Agente do Studio</h3>
         <p>
-          Programa que roda no PC onde estão os vídeos: gera as versões leves, transcreve e exporta.
+          Programa que roda no seu PC e transcreve o áudio dos vídeos, sem copiar nem alterar seus arquivos.
           Ele inicia com o Windows e fica como um ícone perto do relógio.
         </p>
       </div>
@@ -42,7 +47,7 @@
           }
           @case (false) {
             <app-status-chip label="Não encontrado" tone="danger" />
-            <span class="sub">O player e o "abrir pasta" só funcionam no PC onde o agente roda.</span>
+            <span class="sub">A escolha do áudio só funciona no PC onde o agente roda.</span>
           }
           @default {
             <app-status-chip label="Respondendo" tone="success" />
@@ -96,7 +101,7 @@
         <span class="bloco__icone roxo"><mat-icon>auto_awesome</mat-icon></span>
         <div>
           <h3>Estilo do canal</h3>
-          <p>A IA usa estas instruções para gerar e revisar roteiros e sugerir shorts.</p>
+          <p>A IA segue estas instruções ao criar título, descrição e capítulos.</p>
         </div>
         <button mat-button type="button" (click)="usarPadrao()">Usar o padrão</button>
       </header>
@@ -108,22 +113,15 @@
 
     <section class="cv-card bloco">
       <header class="bloco__topo">
-        <span class="bloco__icone azul"><mat-icon>content_cut</mat-icon></span>
+        <span class="bloco__icone azul"><mat-icon>notes</mat-icon></span>
         <div>
-          <h3>Corte automático de silêncio</h3>
-          <p>Pausas entre palavras maiores que o limite são cortadas, deixando um respiro antes e depois.</p>
+          <h3>Texto fixo da descrição</h3>
+          <p>Redes sociais, links e contato. Entra no fim da descrição de todos os vídeos.</p>
         </div>
       </header>
-      <div class="numeros">
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Pausa mínima (s)</mat-label>
-          <input matInput type="number" step="0.05" formControlName="limiarSilencio" />
-        </mat-form-field>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Respiro (s)</mat-label>
-          <input matInput type="number" step="0.05" formControlName="respiro" />
-        </mat-form-field>
-      </div>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="largo">
+        <textarea matInput formControlName="rodapeDescricao" rows="6" placeholder="Instagram: https://...&#10;Contato: ..."></textarea>
+      </mat-form-field>
     </section>
 
     <div class="rodape">

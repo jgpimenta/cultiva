@@ -1,0 +1,363 @@
+<app-page-header
+  title="Canais YouTube"
+  subtitle="Dados públicos de qualquer canal, coletados quando você quiser e guardados em histórico."
+/>
+
+<section class="cv-card adicionar">
+  <form (submit)="$event.preventDefault(); adicionar()">
+    <label class="campo">
+      <mat-icon>search</mat-icon>
+      <input
+        type="text"
+        [value]="entrada()"
+        (input)="entrada.set($any($event.target).value)"
+        placeholder="@handle, link do canal ou nome"
+        aria-label="Canal do YouTube"
+        [disabled]="adicionando()"
+      />
+    </label>
+    <button mat-flat-button color="primary" type="submit" [disabled]="adicionando() || !entrada().trim()">
+      <mat-icon>add</mat-icon>
+      {{ adicionando() ? 'Coletando...' : 'Adicionar e coletar' }}
+    </button>
+  </form>
+</section>
+
+@if (mensagem(); as m) {
+  <div class="mensagem">
+    <app-alert [tone]="m.tom" [message]="m.texto" />
+  </div>
+}
+
+@if (carregando()) {
+  <p class="carregando">Carregando...</p>
+} @else if (canais().length === 0) {
+  <section class="cv-card vazio">
+    <mat-icon>smart_display</mat-icon>
+    <p>Nenhum canal na lista. Informe o @handle, o link ou o nome de um canal acima.</p>
+  </section>
+} @else {
+  @for (canal of canais(); track canal.id) {
+    @let u = canal.ultimaColeta;
+    @let tp = tipo(canal);
+
+    <section class="cv-card canal" #cartao>
+      <!-- Cabeçalho do canal -->
+      <header class="topo">
+        <div class="identidade">
+          @if (canal.thumbnail) {
+            <img class="avatar" [src]="canal.thumbnail" alt="" />
+          } @else {
+            <span class="avatar sem-foto"><mat-icon>smart_display</mat-icon></span>
+          }
+          <div class="nome">
+            <h2>{{ canal.titulo }}</h2>
+            <span class="meta">
+              <a [href]="canal.link" target="_blank" rel="noopener">{{ canal.handle ?? canal.canalId }}</a>
+              @if (dataUtc(canal.dtCriacaoCanal); as d) {
+                <span class="ponto">·</span> criado em {{ d | date: 'dd/MM/yyyy' }}
+              }
+              @if (u) {
+                <span class="ponto">·</span> coletado em
+                {{ dataUtc(u.dtColeta) | date: (u.manual ? 'dd/MM/yyyy' : 'dd/MM/yyyy HH:mm') }}
+                @if (u.manual) {
+                  <app-status-chip label="manual" tone="purple" />
+                }
+              }
+            </span>
+          </div>
+        </div>
+
+        <div class="acoes">
+          <button mat-flat-button color="primary" type="button" [disabled]="coletandoId() !== null" (click)="coletar(canal)">
+            <mat-icon>refresh</mat-icon>
+            {{ coletandoId() === canal.id ? 'Coletando...' : 'Coletar agora' }}
+          </button>
+          @if (u) {
+            <button
+              mat-stroked-button
+              type="button"
+              [disabled]="exportandoId() !== null || (historicoId() === canal.id && carregandoHistorico())"
+              (click)="exportar(canal, cartao)"
+              title="Exportar para PDF o que está aberto neste canal"
+            >
+              <mat-icon>picture_as_pdf</mat-icon>
+              {{ exportandoId() === canal.id ? 'Preparando...' : 'Exportar PDF' }}
+            </button>
+          }
+          <button mat-icon-button type="button" (click)="remover(canal)" title="Remover da lista" aria-label="Remover da lista">
+            <mat-icon>delete_outline</mat-icon>
+          </button>
+        </div>
+      </header>
+
+      @if (u) {
+        <!-- Números do canal -->
+        <div class="kpis">
+          <div class="kpi">
+            <span class="rotulo"><mat-icon>group</mat-icon>Inscritos</span>
+            <strong>{{ u.inscritos == null ? '—' : fmtNumero(u.inscritos) }}</strong>
+          </div>
+          <div class="kpi">
+            <span class="rotulo"><mat-icon>smart_display</mat-icon>Vídeos longos</span>
+            <strong>{{ fmtNumero(u.longos.total) }}</strong>
+          </div>
+          <div class="kpi">
+            <span class="rotulo"><mat-icon>bolt</mat-icon>Shorts</span>
+            <strong>{{ fmtNumero(u.shorts.total) }}</strong>
+          </div>
+          <div class="kpi">
+            <span class="rotulo"><mat-icon>video_library</mat-icon>Vídeos publicados</span>
+            <strong>{{ fmtNumero(u.videosPublicados ?? u.totalVideos) }}</strong>
+          </div>
+        </div>
+
+        <!-- Longos x Shorts -->
+        <div class="tipo">
+          <app-segmented [opcoes]="opcoesTipo(u)" [selecionado]="tp" (mudou)="escolherTipo(canal, $event)" />
+        </div>
+
+        @let dt = dadosTipo(u, tp);
+        @if (dt.metricas; as m) {
+          @if (dt.total === 0) {
+            <p class="nada">Este canal não tem {{ nomeTipo(tp) }}{{ u.manual ? ' até esta data' : '' }}.</p>
+          } @else {
+            <div class="painel">
+              <div class="metricas">
+                <div>
+                  <span class="rotulo">Vídeos por mês</span>
+                  <strong>{{ fmtDecimal(m.mediaVideosMes) }}</strong>
+                  @if (dataUtc(m.dtPrimeiroVideo); as d) {
+                    <span class="sub">desde {{ d | date: 'dd/MM/yyyy' }}</span>
+                  }
+                </div>
+                <div>
+                  <span class="rotulo">Intervalo típico</span>
+                  <strong>{{ fmtDias(m.medianaIntervaloDias) }}</strong>
+                  <span class="sub">entre duas postagens</span>
+                </div>
+                <div>
+                  <span class="rotulo">Média nos últimos 10</span>
+                  <strong>{{ fmtDias(m.mediaIntervaloUltimos10Dias) }}</strong>
+                  <span class="sub">entre postagens</span>
+                </div>
+                <div>
+                  <span class="rotulo">Último vídeo</span>
+                  <strong>{{ dataUtc(m.dtUltimoVideo) | date: 'dd/MM/yyyy' }}</strong>
+                  @if (u.manual) {
+                    <span class="sub">até {{ dataUtc(u.dtColeta) | date: 'dd/MM/yyyy' }}</span>
+                  }
+                </div>
+              </div>
+
+              @if (m.ultimosVideos.length > 1) {
+                <div class="bloco">
+                  <span class="titulo-bloco">Dias entre os últimos {{ m.ultimosVideos.length }} vídeos <small>do mais novo ao mais antigo</small></span>
+                  <div class="chips">
+                    @for (v of m.ultimosVideos; track v.videoId) {
+                      <a
+                        class="chip-dia"
+                        [class.fora]="foraDoPadrao(m, v)"
+                        [href]="linkVideo(tp, v.videoId)"
+                        target="_blank"
+                        rel="noopener"
+                        [title]="v.titulo + ' · ' + (dataUtc(v.dtPublicacao) | date: 'dd/MM/yyyy') + ' · ' + fmtNumero(v.visualizacoes) + ' views'"
+                      >
+                        {{ v.diasDesdeAnterior == null ? '1º vídeo' : v.diasDesdeAnterior + 'd' }}
+                      </a>
+                    }
+                  </div>
+                </div>
+              }
+
+              <div class="colunas">
+                <div class="bloco">
+                  <span class="titulo-bloco">Visualizações por mês <small>vídeos publicados no mês</small></span>
+                  @if (m.visualizacoesMensais; as meses) {
+                    <table class="mini">
+                      <thead>
+                        <tr>
+                          <th>Mês</th>
+                          <th class="num">Vídeos</th>
+                          <th class="num">Média</th>
+                          <th class="num">Total</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (mes of meses; track mes.mes) {
+                          <tr>
+                            <td>{{ fmtMes(mes.mes) }} @if (mes.parcial) {<small class="sub">parcial</small>}</td>
+                            <td class="num">{{ mes.videos }}</td>
+                            <td class="num destaque">{{ fmtNumero(mes.mediaVisualizacoes) }}</td>
+                            <td class="num">{{ fmtNumero(mes.visualizacoes) }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  } @else {
+                    <p class="sub">Só nas coletas automáticas: as visualizações da época não foram anotadas. Clique em "Coletar agora".</p>
+                  }
+                </div>
+
+                <div class="bloco">
+                  <span class="titulo-bloco">Intervalos fora do padrão <small>padrão: {{ fmtDias(m.medianaIntervaloDias) }}</small></span>
+                  @if (m.intervalosForaPadrao.length === 0) {
+                    <p class="ok"><mat-icon>check_circle</mat-icon> Nenhum: ritmo de postagem regular.</p>
+                  } @else {
+                    <ul class="fora-padrao">
+                      @for (f of m.intervalosForaPadrao; track f.dtAnterior) {
+                        <li [title]="f.tituloAnterior + ' → ' + f.tituloSeguinte">
+                          <strong>{{ f.dias }} dias</strong>
+                          <span class="sub">{{ dataUtc(f.dtAnterior) | date: 'dd/MM/yy' }} → {{ dataUtc(f.dtSeguinte) | date: 'dd/MM/yy' }}</span>
+                        </li>
+                      }
+                    </ul>
+                    <p class="sub legenda">Mais de 3× o padrão e pelo menos 14 dias acima dele.</p>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+        } @else {
+          <p class="nada">Esta coleta não tem a lista de vídeos. Clique em "Coletar agora" para calcular.</p>
+        }
+
+        @if (u.observacao) {
+          <div class="anotacao">
+            <mat-icon>sticky_note_2</mat-icon>
+            <p>{{ u.observacao }}</p>
+          </div>
+        }
+
+        <!-- 5 vídeos mais vistos (exibir/ocultar) -->
+        @if (dt.topVideos.length > 0) {
+          @let chaveTop = canal.id + tp;
+          <button type="button" class="alternar-top" (click)="alternarTop(chaveTop)" [attr.aria-expanded]="topAberto(chaveTop)">
+            <mat-icon>{{ topAberto(chaveTop) ? 'expand_less' : 'expand_more' }}</mat-icon>
+            5 vídeos mais vistos
+            @if (u.manual) {
+              <small>anotados à mão</small>
+            }
+          </button>
+          @if (topAberto(chaveTop)) {
+            <ol class="top">
+              @for (v of dt.topVideos; track v.posicao) {
+                <li>
+                  <span class="posicao">{{ v.posicao }}</span>
+                  @if (v.thumbnail) {
+                    <img [src]="v.thumbnail" alt="" [class.vertical]="tp === 'shorts'" />
+                  } @else {
+                    <span class="sem-thumb" [class.vertical]="tp === 'shorts'"><mat-icon>image_not_supported</mat-icon></span>
+                  }
+                  <div class="info">
+                    @if (v.link) {
+                      <a [href]="v.link" target="_blank" rel="noopener">{{ v.titulo }}</a>
+                    } @else {
+                      <span>{{ v.titulo }}</span>
+                    }
+                    <span class="sub">
+                      <strong>{{ fmtNumero(v.visualizacoes) }}</strong> visualizações
+                      @if (dataUtc(v.dtPublicacao); as d) {
+                        · {{ d | date: 'dd/MM/yyyy' }}
+                      }
+                    </span>
+                  </div>
+                </li>
+              }
+            </ol>
+          }
+        }
+
+      }
+
+      <!-- Histórico de coletas (exibir/ocultar) -->
+      <button type="button" class="alternar-top" (click)="alternarHistorico(canal)" [attr.aria-expanded]="historicoId() === canal.id">
+        <mat-icon>{{ historicoId() === canal.id ? 'expand_less' : 'expand_more' }}</mat-icon>
+        Histórico de coletas ({{ canal.totalColetas }})
+        @if (historicoId() === canal.id) {
+          <small>métricas de {{ nomeTipo(tp) }}</small>
+        }
+      </button>
+      @if (historicoId() === canal.id) {
+        <div class="historico">
+          @if (carregandoHistorico()) {
+            <p class="carregando">Carregando...</p>
+          } @else {
+            <div class="tabela">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Coletado em</th>
+                    <th class="num">Inscritos</th>
+                    <th class="num">{{ tp === 'shorts' ? 'Shorts' : 'Longos' }}</th>
+                    <th class="num">Vídeos/mês</th>
+                    <th class="num">Intervalo típico</th>
+                    <th class="num">Últimos 10</th>
+                    <th class="num">Fora do padrão</th>
+                    <th>Anotações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (c of historico(); track c.id; let i = $index) {
+                    @let h = dadosTipo(c, tp);
+                    @let chaveHist = c.id + tp;
+                    <tr>
+                      <td class="data">
+                        {{ dataUtc(c.dtColeta) | date: (c.manual ? 'dd/MM/yyyy' : 'dd/MM/yyyy HH:mm') }}
+                        @if (c.manual) {
+                          <app-status-chip label="manual" tone="purple" />
+                        }
+                        @if (h.topVideos.length > 0) {
+                          <button type="button" class="alternar-top pequeno" (click)="alternarTop(chaveHist)" [attr.aria-expanded]="topAberto(chaveHist)">
+                            <mat-icon>{{ topAberto(chaveHist) ? 'expand_less' : 'expand_more' }}</mat-icon>
+                            5 vídeos mais vistos
+                          </button>
+                        }
+                      </td>
+                      <td class="num">
+                        {{ c.inscritos == null ? '—' : fmtNumero(c.inscritos) }}
+                        @if (variacaoInscritos(i); as v) {
+                          <span class="variacao" [class.negativa]="v < 0">{{ fmtVariacao(v) }}</span>
+                        }
+                      </td>
+                      <td class="num">{{ fmtNumero(h.total) }}</td>
+                      <td class="num">{{ fmtDecimal(h.metricas?.mediaVideosMes) }}</td>
+                      <td class="num">{{ fmtDias(h.metricas?.medianaIntervaloDias) }}</td>
+                      <td class="num">{{ fmtDias(h.metricas?.mediaIntervaloUltimos10Dias) }}</td>
+                      <td class="num">
+                        @if (h.metricas; as hm) {
+                          <span [class.alerta]="hm.intervalosForaPadrao.length > 0">{{ hm.intervalosForaPadrao.length }}</span>
+                        } @else {
+                          —
+                        }
+                      </td>
+                      <td class="obs">{{ c.observacao }}</td>
+                    </tr>
+                    @if (topAberto(chaveHist)) {
+                      <tr class="linha-top">
+                        <td colspan="8">
+                          <ol class="top-compacto">
+                            @for (v of h.topVideos; track v.posicao) {
+                              <li>
+                                @if (v.link) {
+                                  <a [href]="v.link" target="_blank" rel="noopener" [title]="v.titulo">{{ v.titulo }}</a>
+                                } @else {
+                                  <span class="titulo" [title]="v.titulo">{{ v.titulo }}</span>
+                                }
+                                <span class="sub">{{ fmtNumero(v.visualizacoes) }} views</span>
+                              </li>
+                            }
+                          </ol>
+                        </td>
+                      </tr>
+                    }
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+}

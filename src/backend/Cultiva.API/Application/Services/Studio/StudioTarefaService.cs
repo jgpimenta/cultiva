@@ -38,24 +38,14 @@ public class StudioTarefaService
         return tarefa;
     }
 
-    public async Task<List<StudioTarefaDTO>> ListarAsync(Guid usuarioId, Guid? referenciaId, int limite = 20) =>
-        await _context.StudioTarefas.AsNoTracking()
-            .Where(t => t.UsuarioId == usuarioId && (referenciaId == null || t.ReferenciaId == referenciaId))
+    /// <summary>Tarefa mais recente de uma transcrição.</summary>
+    public Task<StudioTarefa?> UltimaAsync(Guid usuarioId, Guid referenciaId) =>
+        _context.StudioTarefas
+            .Where(t => t.UsuarioId == usuarioId && t.ReferenciaId == referenciaId)
             .OrderByDescending(t => t.DtCriacao)
-            .Take(limite)
-            .Select(t => Mapear(t))
-            .ToListAsync();
+            .FirstOrDefaultAsync();
 
-    public async Task CancelarAsync(Guid usuarioId, Guid id)
-    {
-        var t = await _context.StudioTarefas.FirstOrDefaultAsync(x => x.Id == id && x.UsuarioId == usuarioId)
-            ?? throw new ArgumentException($"Tarefa com ID {id} não encontrada.");
-        if (t.Status is StudioTarefaStatus.Concluida or StudioTarefaStatus.Erro or StudioTarefaStatus.Cancelada) return;
-        t.Status = StudioTarefaStatus.Cancelada;
-        t.DtFim = DateTime.UtcNow;
-        t.Mensagem = "Cancelada pelo usuário.";
-        await _context.SaveChangesAsync();
-    }
+    public static bool Ativa(StudioTarefa? t) => t?.Status is StudioTarefaStatus.Pendente or StudioTarefaStatus.EmExecucao;
 
     // ── Agente ──────────────────────────────────────────────────────────────
 
@@ -72,6 +62,7 @@ public class StudioTarefaService
         t.DtInicio = DateTime.UtcNow;
         t.Progresso = 0;
         t.Mensagem = "Iniciando...";
+        await MudarTranscricaoAsync(t, StudioTranscricaoStatus.Transcrevendo);
         await _context.SaveChangesAsync();
 
         return new AgenteTarefaDTO
@@ -94,6 +85,7 @@ public class StudioTarefaService
             t.Status = StudioTarefaStatus.Pendente;
             t.Mensagem = "Retomada após o agente reiniciar.";
             t.Progresso = 0;
+            await MudarTranscricaoAsync(t, StudioTranscricaoStatus.Pendente);
         }
         await _context.SaveChangesAsync();
         return presas.Count;
@@ -107,16 +99,6 @@ public class StudioTarefaService
 
         t.Progresso = Math.Min((byte)100, dto.Progresso);
         t.Mensagem = Cortar(dto.Mensagem);
-
-        if (dto.StatusGravacao is { } status && t.Tipo is StudioTarefaTipo.Importar or StudioTarefaTipo.Transcrever)
-        {
-            var g = await _context.StudioGravacoes.FirstOrDefaultAsync(x => x.Id == t.ReferenciaId);
-            if (g is not null)
-            {
-                g.Status = status;
-                g.Mensagem = t.Mensagem;
-            }
-        }
         await _context.SaveChangesAsync();
         return true;
     }
@@ -131,33 +113,16 @@ public class StudioTarefaService
         t.Mensagem = Cortar(dto.Mensagem) ?? (dto.Sucesso ? "Concluída." : "Erro no agente.");
         t.ResultadoJson = dto.Resultado?.GetRawText();
         t.DtFim = DateTime.UtcNow;
-
-        switch (t.Tipo)
-        {
-            case StudioTarefaTipo.Importar or StudioTarefaTipo.Transcrever:
-                var g = await _context.StudioGravacoes.Include(x => x.Clipes)
-                    .FirstOrDefaultAsync(x => x.Id == t.ReferenciaId);
-                if (g is not null)
-                {
-                    g.Status = dto.Sucesso ? StudioGravacaoStatus.Pronta : StudioGravacaoStatus.Erro;
-                    g.Mensagem = t.Mensagem;
-                    g.TotalClipes = g.Clipes.Count(c => c.Ativo);
-                    g.DuracaoTotalSeg = g.Clipes.Where(c => c.Ativo).Sum(c => c.DuracaoSeg);
-                }
-                break;
-
-            case StudioTarefaTipo.Exportar when dto.Sucesso:
-                var v = await _context.StudioVideos.FirstOrDefaultAsync(x => x.Id == t.ReferenciaId);
-                if (v is not null && v.Status < StudioVideoStatus.Exportado)
-                {
-                    v.Status = StudioVideoStatus.Exportado;
-                    v.DtAtualizacao = DateTime.UtcNow;
-                }
-                break;
-        }
+        if (!dto.Sucesso) await MudarTranscricaoAsync(t, StudioTranscricaoStatus.Erro);
 
         await _context.SaveChangesAsync();
         _logger.LogInformation("Tarefa {TarefaId} ({Tipo}) terminou: {Status}", t.Id, t.Tipo, t.Status);
+    }
+
+    private async Task MudarTranscricaoAsync(StudioTarefa t, StudioTranscricaoStatus status)
+    {
+        var transcricao = await _context.StudioTranscricoes.FirstOrDefaultAsync(x => x.Id == t.ReferenciaId);
+        if (transcricao is not null) transcricao.Status = status;
     }
 
     private async Task<StudioTarefa> ObterAsync(Guid usuarioId, Guid id) =>
@@ -169,12 +134,9 @@ public class StudioTarefaService
     public static StudioTarefaDTO Mapear(StudioTarefa t) => new()
     {
         Id = t.Id,
-        Tipo = t.Tipo,
-        ReferenciaId = t.ReferenciaId,
         Status = t.Status,
         Progresso = t.Progresso,
         Mensagem = t.Mensagem,
-        ResultadoJson = t.ResultadoJson,
         DtCriacao = t.DtCriacao,
         DtInicio = t.DtInicio,
         DtFim = t.DtFim

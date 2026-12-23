@@ -27,6 +27,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/youtube/youtube.routes').then((m) => m.YOUTUBE_ROUTES),
       },
       {
+        path: 'youtube-canais',
+        loadComponent: () =>
+          import('./features/youtube-canais/youtube-canais.component').then((m) => m.YoutubeCanaisComponent),
+      },
+      {
         path: 'studio',
         loadChildren: () => import('./features/studio/studio.routes').then((m) => m.STUDIO_ROUTES),
       },

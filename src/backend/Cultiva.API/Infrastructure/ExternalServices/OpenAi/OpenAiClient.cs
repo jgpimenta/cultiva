@@ -99,8 +99,8 @@ public class OpenAiClient
         }
     }
 
-    /// <summary>Pede uma resposta em texto livre, com busca na web se configurado.</summary>
-    public async Task<string> GerarTextoAsync(string instrucoes, string pergunta, CancellationToken ct = default)
+    /// <summary>Pede uma resposta em texto livre. buscaWeb vazio = o que estiver em UsarBuscaWeb.</summary>
+    public async Task<string> GerarTextoAsync(string instrucoes, string pergunta, CancellationToken ct = default, bool? buscaWeb = null)
     {
         var corpo = new JsonObject
         {
@@ -108,7 +108,7 @@ public class OpenAiClient
             ["instructions"] = instrucoes,
             ["input"] = pergunta
         };
-        if (_opcoes.UsarBuscaWeb)
+        if (buscaWeb ?? _opcoes.UsarBuscaWeb)
             corpo["tools"] = new JsonArray(new JsonObject { ["type"] = "web_search" });
         AplicarRaciocinio(corpo);
 

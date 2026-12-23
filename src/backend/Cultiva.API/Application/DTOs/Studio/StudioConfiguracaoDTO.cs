@@ -3,14 +3,19 @@ namespace Cultiva.API.Application.DTOs.Studio;
 public class StudioConfiguracaoDTO
 {
     public string? InstrucoesCanal { get; set; }
-    public decimal LimiarSilencio { get; set; } = 0.6m;
-    public decimal Respiro { get; set; } = 0.15m;
+    public string? RodapeDescricao { get; set; }
 
     // Só leitura
     public string InstrucoesPadrao { get; set; } = string.Empty;
     public bool AgenteTemToken { get; set; }
     public DateTime? AgenteTokenGeradoEm { get; set; }
     public StudioAgenteStatusDTO Agente { get; set; } = new();
+}
+
+public class StudioPromptMetadadosDTO
+{
+    /// <summary>Vazio = sem prompt próprio.</summary>
+    public string? Prompt { get; set; }
 }
 
 public class StudioAgenteStatusDTO

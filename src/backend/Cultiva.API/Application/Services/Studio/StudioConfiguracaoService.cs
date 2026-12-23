@@ -14,12 +14,11 @@ public class StudioConfiguracaoService
     public static readonly TimeSpan JanelaConectado = TimeSpan.FromSeconds(45);
 
     public const string InstrucoesPadrao = """
+        - Canal brasileiro de YouTube sobre lugares, história e curiosidades.
         - Tom de conversa, leve e bem-humorado, como quem mostra um lugar para um amigo.
-        - Hook com curiosidade, contraste ou mistério nos primeiros segundos; nunca começar com "olá, pessoal".
-        - Frases curtas, fáceis de falar em voz alta, sem palavras difíceis.
-        - CTA (inscrever-se, curtir, comentar) dentro da narrativa, de forma natural e engraçada, nunca no começo do vídeo.
-        - Finalização que fecha a história e puxa para o próximo vídeo.
-        - Português do Brasil.
+        - Frases curtas e palavras simples, em português do Brasil.
+        - Curiosidade e contraste no começo; nada de "olá, pessoal".
+        - Não inventar datas, nomes nem fatos. Na dúvida, escrever [CONFERIR: ...].
         """;
 
     private readonly CultivaDbContext _context;
@@ -34,20 +33,21 @@ public class StudioConfiguracaoService
 
     public async Task<StudioConfiguracaoDTO> AtualizarAsync(Guid usuarioId, StudioConfiguracaoDTO dto)
     {
-        if (dto.LimiarSilencio is < 0.2m or > 5m)
-            throw new ArgumentException("O limiar de silêncio vai de 0,2 a 5 segundos.");
-        if (dto.Respiro is < 0m or > 1m)
-            throw new ArgumentException("O respiro vai de 0 a 1 segundo.");
-        if (dto.Respiro * 2 >= dto.LimiarSilencio)
-            throw new ArgumentException("O respiro precisa ser menor que a metade do limiar de silêncio.");
-
         var c = await ObterOuCriarAsync(usuarioId);
-        c.InstrucoesCanal = StudioIdeiaService.Limpar(dto.InstrucoesCanal);
-        c.LimiarSilencio = dto.LimiarSilencio;
-        c.Respiro = dto.Respiro;
+        c.InstrucoesCanal = Limpar(dto.InstrucoesCanal);
+        c.RodapeDescricao = Limpar(dto.RodapeDescricao);
         c.DtAtualizacao = DateTime.UtcNow;
         await _context.SaveChangesAsync();
         return Mapear(c);
+    }
+
+    /// <summary>Separado das outras preferências: é editado na etapa do vídeo, não na tela de configuração.</summary>
+    public async Task SalvarPromptMetadadosAsync(Guid usuarioId, string? prompt)
+    {
+        var c = await ObterOuCriarAsync(usuarioId);
+        c.PromptMetadados = Limpar(prompt);
+        c.DtAtualizacao = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
     }
 
     /// <summary>Gera um token novo (o anterior deixa de valer). Só é mostrado agora.</summary>
@@ -104,8 +104,7 @@ public class StudioConfiguracaoService
     private static StudioConfiguracaoDTO Mapear(StudioConfiguracao c) => new()
     {
         InstrucoesCanal = c.InstrucoesCanal,
-        LimiarSilencio = c.LimiarSilencio,
-        Respiro = c.Respiro,
+        RodapeDescricao = c.RodapeDescricao,
         InstrucoesPadrao = InstrucoesPadrao,
         AgenteTemToken = c.AgenteTokenHash is not null,
         AgenteTokenGeradoEm = c.AgenteTokenGeradoEm,
@@ -119,6 +118,9 @@ public class StudioConfiguracaoService
         NomeMaquina = c.AgenteNomeMaquina,
         Versao = c.AgenteVersao
     };
+
+    /// <summary>Texto vazio vira null.</summary>
+    public static string? Limpar(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
     private static string Hash(string token) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));

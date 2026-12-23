@@ -16,9 +16,14 @@ export interface PastaLocal {
   caminho: string;
 }
 
+export interface ArquivoLocal extends PastaLocal {
+  tamanho: number;
+  modificadoEm: string;
+}
+
 /**
  * Agente local do Studio (http://localhost:5180, no mesmo PC do navegador):
- * player dos proxies, capas, "abrir pasta" e navegação de pastas.
+ * situação do agente e escolha do áudio que será transcrito.
  */
 @Injectable({ providedIn: 'root' })
 export class StudioAgenteService implements OnDestroy {
@@ -58,23 +63,12 @@ export class StudioAgenteService implements OnDestroy {
       .subscribe((s) => this.saude.set(s));
   }
 
-  urlProxy(clipeId: string): string {
-    return `${this.baseUrl}/proxy/${clipeId}`;
-  }
-
-  urlCapa(clipeId: string): string {
-    return `${this.baseUrl}/capa/${clipeId}`;
-  }
-
-  abrirPasta(caminho: string): Observable<void> {
-    return this.http.post<void>(`${this.baseUrl}/abrir-pasta`, { caminho });
-  }
-
-  listarPastas(raiz: string | null): Observable<{ pastas: PastaLocal[]; videos: number }> {
+  /** Pastas e arquivos de áudio ou vídeo; sem raiz, as unidades do PC. */
+  listarPastas(raiz: string | null): Observable<{ pastas: PastaLocal[]; arquivos: ArquivoLocal[] }> {
     const q = raiz ? `?raiz=${encodeURIComponent(raiz)}` : '';
-    return this.http.get<{ pastas: PastaLocal[]; videos: number }>(`${this.baseUrl}/pastas${q}`).pipe(
+    return this.http.get<{ pastas: PastaLocal[]; arquivos: ArquivoLocal[] }>(`${this.baseUrl}/pastas${q}`).pipe(
       timeout(5000),
-      map((r) => ({ pastas: r.pastas ?? [], videos: r.videos ?? 0 })),
+      map((r) => ({ pastas: r.pastas ?? [], arquivos: r.arquivos ?? [] })),
     );
   }
 

@@ -33,6 +33,12 @@ export class YoutubeService {
     return this.http.get<YoutubeVideo[]>(`${this.baseUrl}/videos/${projetoId}`, { params });
   }
 
+  /** As últimas coletas de todos os vídeos: um item por coleta, da mais nova para a mais antiga em cada vídeo. */
+  ultimasColetas(projetoId: string, tipo: 'longos' | 'shorts', quantidade: number): Observable<YoutubeVideo[]> {
+    const params = new HttpParams().set('tipo', tipo).set('quantidade', quantidade);
+    return this.http.get<YoutubeVideo[]>(`${this.baseUrl}/videos/${projetoId}/coletas`, { params });
+  }
+
   historico(projetoId: string, videoId: string): Observable<YoutubeVideo[]> {
     return this.http.get<YoutubeVideo[]>(`${this.baseUrl}/videos/${projetoId}/${videoId}/historico`);
   }

@@ -8,6 +8,19 @@
   color: var(--cv-text-muted);
 }
 
+.exportacao {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--cv-space-3);
+  margin-bottom: var(--cv-space-3);
+
+  .erro {
+    font-size: 12px;
+    color: var(--cv-danger-text);
+  }
+}
+
 // Todos os indicadores numa única linha por vídeo; se a tela for estreita, rola na horizontal
 .rolagem {
   overflow-x: auto;

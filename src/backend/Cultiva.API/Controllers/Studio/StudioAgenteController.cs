@@ -18,18 +18,18 @@ public class StudioAgenteController : ControllerBase
 
     private readonly StudioConfiguracaoService _config;
     private readonly StudioTarefaService _tarefas;
-    private readonly StudioGravacaoService _gravacoes;
+    private readonly StudioTranscricaoService _transcricoes;
     private readonly ILogger<StudioAgenteController> _logger;
 
     public StudioAgenteController(
         StudioConfiguracaoService config,
         StudioTarefaService tarefas,
-        StudioGravacaoService gravacoes,
+        StudioTranscricaoService transcricoes,
         ILogger<StudioAgenteController> logger)
     {
         _config = config;
         _tarefas = tarefas;
-        _gravacoes = gravacoes;
+        _transcricoes = transcricoes;
         _logger = logger;
     }
 
@@ -84,26 +84,15 @@ public class StudioAgenteController : ControllerBase
         catch (Exception ex) { return Erro(ex, "Erro ao concluir a tarefa."); }
     }
 
-    [HttpPost("gravacoes/{id:guid}/clipes")]
-    [ProducesResponseType(typeof(List<AgenteClipeRegistradoDTO>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> RegistrarClipes(Guid id, [FromBody] List<AgenteClipeDTO> arquivos)
-    {
-        try
-        {
-            var c = await _config.AutenticarAgenteAsync(Token);
-            return Ok(await _gravacoes.RegistrarClipesAsync(c.UsuarioId, id, arquivos));
-        }
-        catch (Exception ex) { return Erro(ex, "Erro ao registrar os clipes."); }
-    }
-
-    [HttpPost("clipes/{id:guid}/transcricao")]
+    /// <summary>Palavras com tempo do áudio transcrito. Envie antes de concluir a tarefa.</summary>
+    [HttpPost("tarefas/{id:guid}/transcricao")]
     [RequestSizeLimit(20 * 1024 * 1024)]
     public async Task<IActionResult> Transcricao(Guid id, [FromBody] AgenteTranscricaoDTO dto)
     {
         try
         {
             var c = await _config.AutenticarAgenteAsync(Token);
-            await _gravacoes.SalvarTranscricaoAsync(c.UsuarioId, id, dto);
+            await _transcricoes.SalvarResultadoAsync(c.UsuarioId, id, dto);
             return NoContent();
         }
         catch (Exception ex) { return Erro(ex, "Erro ao salvar a transcrição."); }
